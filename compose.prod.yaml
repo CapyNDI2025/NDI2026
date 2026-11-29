@@ -1,0 +1,23 @@
+services:
+  web:
+    image: ${IMAGE_NAME:?Définir IMAGE_NAME dans .env (ex: ghcr.io/ton-compte/ndi2026:latest)}
+    container_name: ndi2026-web
+    restart: unless-stopped
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+    networks:
+      - npm_network
+
+  watchtower:
+    image: containrrr/watchtower:latest
+    container_name: ndi2026-watchtower
+    restart: unless-stopped
+    command: --label-enable --cleanup --interval 60
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${HOME}/.docker/config.json:/config.json:ro
+
+networks:
+  npm_network:
+    external: true
+    name: ${NPM_NETWORK:-nginx-proxy-manager_default}

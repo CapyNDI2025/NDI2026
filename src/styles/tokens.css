@@ -1,0 +1,21 @@
+:root {
+  /* Palette */
+  --bg: #0B0B0D;
+  --surface: #141418;
+  --surface-hover: #1C1C22;
+  --text: #F4F4F6;
+  --text-muted: #9A9AA6;
+  --accent: #FF5500;
+  --border: rgba(255, 255, 255, 0.08);
+
+  /* Typographie */
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Rayons, ombres et courbes */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
