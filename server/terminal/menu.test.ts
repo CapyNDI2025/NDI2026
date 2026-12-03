@@ -2,7 +2,7 @@
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
 import { expectTerminalText } from '../testing/terminal.ts'
-import { commandsFooter, curlCommand, menuLines, SCREENS } from './menu.ts'
+import { commandLines, commandsFooter, curlCommand, menuLines, SCREENS } from './menu.ts'
 
 describe('menu', () => {
   it('builds read and write curl commands for the site', () => {
@@ -23,5 +23,15 @@ describe('menu', () => {
 
     expect(footer).toContain('COMMANDES')
     for (const entry of SCREENS) expect(footer).toContain(`curl -sL https://namib.example.org${entry.path}\n`)
+  })
+
+  it('breaks a command before its URL only when it would overflow 80 columns', () => {
+    const entry = { label: 'Refuser', path: '/dossier/12', form: 'action=refuser&motif=Votre motif' }
+
+    expect(commandLines('http://qg.fr', entry)).toEqual(['curl -sL -d "action=refuser&motif=Votre motif" http://qg.fr/dossier/12'])
+    expect(commandLines('https://station-qg.namib.example.org', entry)).toEqual([
+      'curl -sL -d "action=refuser&motif=Votre motif" \\',
+      '  https://station-qg.namib.example.org/dossier/12',
+    ])
   })
 })

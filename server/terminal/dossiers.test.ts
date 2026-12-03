@@ -2,7 +2,7 @@
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
 import { demoState } from '../testing/terminal.ts'
-import { accountByNumber, actorName, numberedAccounts, numberOf, shortDate, statusBadge } from './dossiers.ts'
+import { accountByNumber, actorName, numberedAccounts, numberOf, requireAccount, shortDate, statusBadge } from './dossiers.ts'
 
 describe('dossiers', () => {
   it('numbers dossiers in arrival order', () => {
@@ -27,5 +27,10 @@ describe('dossiers', () => {
     expect(actorName(demoState(), 'staff-admin')).toBe('Camille Durand (QG)')
     expect(actorName(demoState(), 'demo-pending')).toBe('Noé Petit')
     expect(actorName(demoState(), 'system')).toBe('Automatique')
+  })
+
+  it('requires a dossier that must exist', () => {
+    expect(requireAccount(demoState(), 'demo-member').request.fullName).toBe('Léa Martin')
+    expect(() => requireAccount(demoState(), 'absent')).toThrow('Dossier absent')
   })
 })
