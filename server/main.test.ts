@@ -40,6 +40,10 @@ function post(url: string, body: unknown, headers: Record<string, string> = {}):
   return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) })
 }
 
+function clockAs(url: string, client: string): Promise<Response> {
+  return post(`${url}/api/lifecycle/clock`, { reset: true }, { 'X-Forwarded-For': `192.0.2.1, ${client}` })
+}
+
 async function snapshotOf(response: Response): Promise<Snapshot> {
   return (await response.json()) as Snapshot
 }
@@ -95,17 +99,15 @@ describe('start', () => {
   })
 
   it('with TRUST_PROXY, gives each forwarded client its own bucket; without it they share one', async () => {
-    const clock = (url: string, client: string) =>
-      post(`${url}/api/lifecycle/clock`, { reset: true }, { 'X-Forwarded-For': `192.0.2.1, ${client}` })
     const trusted = await boot({ TRUST_PROXY: '1' })
     const shared = await boot()
 
-    for (let attempt = 0; attempt < 30; attempt += 1) await clock(trusted, '198.51.100.1')
-    expect((await clock(trusted, '198.51.100.1')).status).toBe(429)
-    expect((await clock(trusted, '198.51.100.2')).status).toBe(401)
+    for (let attempt = 0; attempt < 30; attempt += 1) await clockAs(trusted, '198.51.100.1')
+    expect((await clockAs(trusted, '198.51.100.1')).status).toBe(429)
+    expect((await clockAs(trusted, '198.51.100.2')).status).toBe(401)
 
-    for (let attempt = 0; attempt < 30; attempt += 1) await clock(shared, '198.51.100.1')
-    expect((await clock(shared, '198.51.100.2')).status).toBe(429)
+    for (let attempt = 0; attempt < 30; attempt += 1) await clockAs(shared, '198.51.100.1')
+    expect((await clockAs(shared, '198.51.100.2')).status).toBe(429)
   })
 
   it('answers 500 and logs the request when the app fails unexpectedly', async () => {
