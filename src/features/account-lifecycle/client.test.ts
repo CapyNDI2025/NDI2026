@@ -295,6 +295,7 @@ describe('subscribe', () => {
 
   it.each([
     ['ignores a snapshot older in server time', at(1_000), [at(2_000, DAY_MS)]],
+    ['accepts a snapshot from the same server millisecond', at(2_000), [at(2_000, DAY_MS), at(2_000)]],
     ['accepts a smaller `now` after a demo clock reset', at(2_500), [at(2_000, DAY_MS), at(2_500)]],
   ])('%s', (_label, next, expected) => {
     const { client, sources } = setup()
