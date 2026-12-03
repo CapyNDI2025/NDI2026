@@ -89,11 +89,22 @@ function expectCommitted({ service, repository, save, broadcast }: Harness, time
   expect(broadcast).toHaveBeenLastCalledWith('snapshot', snapshot)
 }
 
-function expectUntouched({ service, repository, save, broadcast }: Harness): void {
+/** Mémoire et base toujours sur `BASE`, rien de diffusé (que la sauvegarde ait été tentée ou non). */
+function expectAtBase({ service, repository, broadcast }: Harness): void {
   expect(service.snapshot().state).toEqual(BASE)
   expect(repository.load()).toEqual(BASE)
-  expect(save).not.toHaveBeenCalled()
   expect(broadcast).not.toHaveBeenCalled()
+}
+
+function expectUntouched(harness: Harness): void {
+  expectAtBase(harness)
+  expect(harness.save).not.toHaveBeenCalled()
+}
+
+function failNextSave(harness: Harness, message: string): void {
+  harness.save.mockImplementationOnce(() => {
+    throw new Error(message)
+  })
 }
 
 describe('createLifecycleService — démarrage', () => {
@@ -230,13 +241,9 @@ describe('createLifecycleService — mutations', () => {
 
   it('garde la mémoire alignée sur la base si la sauvegarde échoue', () => {
     const harness = start()
-    harness.save.mockImplementationOnce(() => {
-      throw new Error('disque plein')
-    })
+    failNextSave(harness, 'disque plein')
     expect(() => harness.service.dispatch(SUBMITTED.id, START_REVIEW, ADMIN.id)).toThrow('disque plein')
-    expect(harness.service.snapshot().state).toEqual(BASE)
-    expect(harness.repository.load()).toEqual(BASE)
-    expect(harness.broadcast).not.toHaveBeenCalled()
+    expectAtBase(harness)
   })
 })
 
@@ -265,5 +272,23 @@ describe('createLifecycleService — tick', () => {
     expect(accountOf(closed, SCHEDULED.id)?.closedAt).toBe(CLOSE_AT)
     expect(lastKind(closed)).toBe('account_closed')
     expectCommitted(harness, 2)
+  })
+
+  it('journalise un échec de sauvegarde sans lever (minuteur), puis réessaie au tick suivant', () => {
+    const harness = start()
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    failNextSave(harness, 'SQLITE_BUSY')
+    realNow = CLOSE_AT - REMINDER_BEFORE_MS - DAY_MS
+    expect(() => harness.service.tick()).not.toThrow()
+    expect(logged).toHaveBeenCalledExactlyOnceWith(
+      '[lifecycle] échec du traitement des échéances, nouvel essai au prochain tick',
+      expect.objectContaining({ message: 'SQLITE_BUSY' }),
+    )
+    expectAtBase(harness)
+
+    harness.service.tick()
+    expect(lastKind(harness.service.snapshot().state)).toBe('closure_reminder')
+    expect(harness.repository.load()).toEqual(harness.service.snapshot().state)
+    expect(harness.broadcast).toHaveBeenCalledOnce()
   })
 })

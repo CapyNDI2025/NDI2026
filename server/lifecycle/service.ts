@@ -73,9 +73,14 @@ export function createLifecycleService(deps: ServiceDeps): LifecycleService & { 
       apply(engine.completeOnboarding(state, accountId, stepId, userId, now())),
     advanceClock: (userId, ms) => apply(asAdmin(state, userId, (current) => engine.advanceClock(current, ms))),
     resetClock: (userId) => apply(asAdmin(state, userId, engine.resetClock)),
+    /** Appelé par un minuteur : une erreur (disque plein, SQLITE_BUSY) est journalisée, le tick suivant retente. */
     tick: () => {
-      const next = engine.tick(state, ids, now())
-      if (next !== state) commit(next)
+      try {
+        const next = engine.tick(state, ids, now())
+        if (next !== state) commit(next)
+      } catch (error) {
+        console.error('[lifecycle] échec du traitement des échéances, nouvel essai au prochain tick', error)
+      }
     },
   }
 }
