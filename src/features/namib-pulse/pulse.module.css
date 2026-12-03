@@ -60,11 +60,15 @@
 .fillBlue { background-color: var(--namib-blue); }
 
 .breathBox { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 0; }
-.breathRing { width: 112px; height: 112px; border-radius: 999px; background-color: var(--namib-blue-bg); border: 5px solid var(--namib-blue); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; color: var(--namib-blue-ink); transition: transform 1.6s var(--ease-out); }
-.breathActive { transform: scale(1.2); background-color: var(--namib-green-bg); border-color: var(--namib-green); color: var(--namib-green-ink); }
+.breathRing { position: relative; width: 112px; height: 112px; border-radius: 999px; background-color: var(--namib-blue-bg); border: 5px solid var(--namib-blue); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; color: var(--namib-blue-ink); }
+.breathActive { background-color: var(--namib-green-bg); border-color: var(--namib-green); color: var(--namib-green-ink); animation: breathe 8s ease-in-out infinite; }
+.breathIn, .breathOut { position: absolute; animation: 8s step-end infinite; }
+.breathIn { animation-name: breathInLabel; }
+.breathOut { opacity: 0; animation-name: breathOutLabel; }
 
-.ecgSvg { width: 100%; height: 52px; display: block; }
-.ecgLine { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 240; animation: ecgMove 1s linear infinite; }
+.ecgSvg { width: 100%; height: 52px; display: block; overflow: hidden; }
+.ecgLine { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ecgScroll { animation: ecgScroll 1s linear infinite; }
 .heartPulse { display: inline-flex; animation: beat 0.9s var(--ease-out) infinite; }
 
 .drawer { padding: 16px; border-top: 2px solid var(--namib-border); display: flex; flex-direction: column; gap: 10px; transition: transform 240ms var(--namib-ease-drawer); }
@@ -74,6 +78,9 @@
 .gridTwo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .overlay { position: fixed; inset: 0; z-index: 50; background-color: var(--namib-bg); padding: 20px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; overflow-y: auto; }
 
-@keyframes ecgMove { from { stroke-dashoffset: 240; } to { stroke-dashoffset: 0; } }
+@keyframes ecgScroll { from { transform: translateX(0); } to { transform: translateX(-80px); } }
+@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.22); } }
+@keyframes breathInLabel { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes breathOutLabel { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
 @keyframes beat { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.18); } }
-@media (prefers-reduced-motion: reduce) { .ecgLine, .heartPulse { animation: none; } .btn:active:not(:disabled), .tile:active:not(:disabled), .hudButton:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ecgScroll, .heartPulse, .breathActive, .breathIn, .breathOut { animation: none; } .breathOut { display: none; } .btn:active:not(:disabled), .tile:active:not(:disabled), .hudButton:active { transform: none; } }

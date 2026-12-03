@@ -10,6 +10,15 @@ interface StressLockStepProps {
   readonly onToggleBreathing: (active: boolean) => void
 }
 
+function breathingHint(locked: boolean, breathing: boolean): string {
+  if (!locked) {
+    return 'Rythme cardiaque stabilisé !'
+  }
+  return breathing
+    ? 'Inspirez quand l’anneau grandit, expirez quand il se resserre.'
+    : 'Descendez sous 100 BPM pour déverrouiller la suite.'
+}
+
 /** Card 3: animated ECG & guided breathing circle to drop BPM below 100. */
 export function StressLockStep({ bpm, breathing, onToggleBreathing }: StressLockStepProps) {
   const locked = bpm >= 100
@@ -29,11 +38,18 @@ export function StressLockStep({ bpm, breathing, onToggleBreathing }: StressLock
       <EcgWaveform bpm={bpm} />
 
       <div className={styles.breathBox}>
-        <div className={`${styles.breathRing} ${breathing ? styles.breathActive : ''}`}>
-          {breathing ? 'EXPIRER…' : 'INSPIRER'}
+        <div className={`${styles.breathRing} ${breathing ? styles.breathActive : ''}`} aria-hidden="true">
+          {breathing ? (
+            <>
+              <span className={styles.breathIn}>Inspirez</span>
+              <span className={styles.breathOut}>Expirez</span>
+            </>
+          ) : (
+            'Prêt'
+          )}
         </div>
         <p className={styles.muted}>
-          {locked ? 'Descendez sous 100 BPM pour déverrouiller la suite.' : 'Rythme cardiaque stabilisé !'}
+          {breathingHint(locked, breathing)}
         </p>
         <button
           type="button"
