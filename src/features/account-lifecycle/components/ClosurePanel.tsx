@@ -111,9 +111,19 @@ interface ScheduleFormProps {
   readonly onSchedule: (closeAt: number, retention: RetentionPolicy) => void
 }
 
-function ScheduleForm({ headingRef, earliestDate, onSchedule }: ScheduleFormProps) {
-  const baseId = useId()
-  const errorId = `${baseId}-error`
+interface ScheduleFormState {
+  readonly date: string
+  readonly retention: RetentionPolicy
+  readonly error: string | null
+  readonly setRetention: (policy: RetentionPolicy) => void
+  readonly handleDateChange: (event: ChangeEvent<HTMLInputElement>) => void
+  readonly handleSubmit: (event: SyntheticEvent) => void
+}
+
+function useScheduleForm(
+  earliestDate: string,
+  onSchedule: (closeAt: number, retention: RetentionPolicy) => void,
+): ScheduleFormState {
   const [date, setDate] = useState('')
   const [retention, setRetention] = useState<RetentionPolicy>('standard')
   const [error, setError] = useState<string | null>(null)
@@ -134,31 +144,28 @@ function ScheduleForm({ headingRef, earliestDate, onSchedule }: ScheduleFormProp
     onSchedule(result.closeAt, retention)
   }
 
+  return { date, retention, error, setRetention, handleDateChange, handleSubmit }
+}
+
+function ScheduleForm({ headingRef, earliestDate, onSchedule }: ScheduleFormProps) {
+  const baseId = useId()
+  const { date, retention, error, setRetention, handleDateChange, handleSubmit } = useScheduleForm(
+    earliestDate,
+    onSchedule,
+  )
+
   return (
     <form className={shared.panel} onSubmit={handleSubmit} noValidate>
       <h2 className={shared.title} ref={headingRef} tabIndex={-1}>
         Départ maîtrisé
       </h2>
-      <div className={shared.field}>
-        <label className={shared.label} htmlFor={`${baseId}-date`}>
-          Date de fermeture
-        </label>
-        <input
-          id={`${baseId}-date`}
-          className={shared.input}
-          type="date"
-          min={earliestDate}
-          value={date}
-          onChange={handleDateChange}
-          aria-invalid={error !== null}
-          aria-describedby={error === null ? undefined : errorId}
-        />
-        {error !== null && (
-          <p className={shared.error} id={errorId} role="alert">
-            {error}
-          </p>
-        )}
-      </div>
+      <DateField
+        baseId={baseId}
+        min={earliestDate}
+        value={date}
+        error={error}
+        onChange={handleDateChange}
+      />
       <RetentionFieldset name={`${baseId}-retention`} value={retention} onChange={setRetention} />
       <div className={shared.row}>
         <button type="submit" className={`${shared.button} ${shared.primary}`}>
@@ -166,6 +173,40 @@ function ScheduleForm({ headingRef, earliestDate, onSchedule }: ScheduleFormProp
         </button>
       </div>
     </form>
+  )
+}
+
+interface DateFieldProps {
+  readonly baseId: string
+  readonly min: string
+  readonly value: string
+  readonly error: string | null
+  readonly onChange: (event: ChangeEvent<HTMLInputElement>) => void
+}
+
+function DateField({ baseId, min, value, error, onChange }: DateFieldProps) {
+  const errorId = `${baseId}-error`
+  return (
+    <div className={shared.field}>
+      <label className={shared.label} htmlFor={`${baseId}-date`}>
+        Date de fermeture
+      </label>
+      <input
+        id={`${baseId}-date`}
+        className={shared.input}
+        type="date"
+        min={min}
+        value={value}
+        onChange={onChange}
+        aria-invalid={error !== null}
+        aria-describedby={error === null ? undefined : errorId}
+      />
+      {error !== null && (
+        <p className={shared.error} id={errorId} role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   )
 }
 
