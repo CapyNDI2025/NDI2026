@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createRouter, type Router } from './http/router.ts'
 import { sendJson, sendText } from './http/respond.ts'
+import { pathOf } from './http/path.ts'
 import { createStaticHandler } from './http/static.ts'
 
 export interface AppOptions {
@@ -10,10 +11,6 @@ export interface AppOptions {
   readonly registerRoutes: (router: Router) => void
   /** Renvoie false pour refuser une requête de mutation (429). Optionnel. */
   readonly allowMutation?: (req: IncomingMessage) => boolean
-}
-
-function pathOf(req: IncomingMessage): string {
-  return String(req.url).replace(/[?#].*$/, '')
 }
 
 function isApiPath(path: string): boolean {
@@ -47,7 +44,7 @@ export function createApp(
   const serveStatic = createStaticHandler(options.distDir)
 
   return async (req, res) => {
-    const path = pathOf(req)
+    const path = pathOf(String(req.url))
     if (handleHealth(req, res, path, options.revision)) return
     if (req.method === 'POST' && isApiPath(path) && options.allowMutation?.(req) === false) {
       sendJson(res, 429, { error: 'rate_limited' })
