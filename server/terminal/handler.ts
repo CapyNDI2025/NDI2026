@@ -8,6 +8,7 @@ import { dossierScreen } from './dossier.ts'
 import { homeScreen } from './home.ts'
 import { banner, indent, screen } from './layout.ts'
 import { commandsFooter } from './menu.ts'
+import { missionScreen } from './mission.ts'
 import { siteUrl, wantsTerminal } from './negotiate.ts'
 import { teamScreen } from './team.ts'
 
@@ -15,10 +16,11 @@ export interface TerminalDeps {
   readonly service: Pick<LifecycleService, 'snapshot'>
 }
 
-/** Ce qu'un écran reçoit : l'adresse du site, l'état partagé et le paramètre de chemin éventuel. */
+/** Ce qu'un écran reçoit : l'adresse du site, l'état partagé, l'heure de démo et le paramètre de chemin. */
 export interface ScreenRequest {
   readonly site: string
   readonly state: LifecycleState
+  readonly now: number
   readonly param: string | undefined
 }
 
@@ -33,6 +35,7 @@ function withoutParam(draw: (request: ScreenRequest) => string): Screen {
 
 const SCREEN_ROUTES: ReadonlyMap<string, Screen> = new Map(Object.entries({
   '': withoutParam(({ site, state }) => homeScreen(site, state)),
+  mission: withoutParam(({ site, now }) => missionScreen(site, new Date(now).toISOString())),
   equipe: withoutParam(({ site, state }) => teamScreen(site, state)),
   dossier: ({ site, state, param }) => {
     const account = accountByNumber(state, param)
@@ -85,7 +88,7 @@ export function createTerminal({ service }: TerminalDeps): TerminalHandler {
       sendText(res, 405, 'Méthode non autorisée sur cet écran.\n')
       return true
     }
-    const { status, body } = render(path, { site: siteUrl(req.headers), state: service.snapshot().state })
+    const { status, body } = render(path, { site: siteUrl(req.headers), ...service.snapshot() })
     sendText(res, status, body)
     return true
   }

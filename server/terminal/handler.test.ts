@@ -48,6 +48,7 @@ describe('createTerminal', () => {
   })
 
   it.each([
+    ['/mission', 'Cockpit de Léa'],
     ['/equipe', "MEMBRES DE L'EXPÉDITION"],
     ['/dossier/2', 'Dossier n°2'],
     ['/dossier/2/', 'Dossier n°2'],
@@ -58,7 +59,7 @@ describe('createTerminal', () => {
     expect(expectTerminalText(await response.text())).toContain(title)
   })
 
-  it.each(['/dossier', '/dossier/99', '/dossier/abc', '/constructor', '/__proto__', '/equipe/1'])(
+  it.each(['/dossier', '/dossier/99', '/dossier/abc', '/constructor', '/__proto__', '/equipe/1', '/mission/1'])(
     'answers %s with the terminal 404',
     async (path) => {
       const response = await fetch(`${await start()}${path}`, { headers: CURL })
