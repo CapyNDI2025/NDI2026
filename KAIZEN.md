@@ -13,6 +13,15 @@ Ce journal trace les itérations d'amélioration continue (*Kaizen*) menées par
   - Durcissement CI/CD (`ci.yml` avec Quality Gate SonarCloud sur PR, `deploy.yml`), Dependabot, template de PR, `nginx.conf` (CSP + headers sécurité + `/healthz`) et `Dockerfile.prod` non-root.
   - Refonte de `AGENTS.md` en manuel TPS pour synchroniser tous les agents IA.
 
+## Itération #1 — Jidoka : retour au vert du Quality Gate SonarCloud
+
+- **Constat (SonarCloud)** : Premier scan `main` en échec sur le Quality Gate (couverture New Code 20 % par `src/main.tsx` non couvert + note Sécurité C due à `npm ci` sans `--ignore-scripts`, permissions `--chown` dans `Dockerfile.prod` et actions GitHub non épinglées par SHA complet).
+- **Cause racine** : `src/main.tsx` était exclu de la couverture locale `vite.config.ts` alors que l'usine Toyota scanne tout le dépôt, et les workflows/Dockerfiles n'appliquaient pas encore le durcissement supply-chain maximal (`--ignore-scripts` + commit SHA).
+- **Action Kaizen** :
+  - Ajout de `src/main.test.tsx` (cas nominal `#root` présent + cas d'erreur `#root` absent) et suppression de l'exclusion `src/main.tsx` dans `vite.config.ts`.
+  - Ajout de `--ignore-scripts` à tous les `npm ci`, passage des fichiers copiés dans `Dockerfile.prod` en lecture seule pour `USER 101`, et épinglage par SHA 40 caractères des actions GitHub tierces dans `ci.yml` et `deploy.yml`.
+- **Impact mesuré** : Couverture `src/` 80,0 % → 100,0 %, vulnérabilités CI/Docker corrigées vers Security Rating A.
+
 ---
 
 ## Modèle pour les checkpoints de la nuit
