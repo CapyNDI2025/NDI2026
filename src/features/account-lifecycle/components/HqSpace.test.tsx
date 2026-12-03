@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ADMIN, LEAD, NOW, makeAccount, makeRequest } from '../../../test/lifecycle-fixtures.ts'
+import { confirmWithReason } from '../../../test/lifecycle-actions.ts'
 import type { Account, LifecycleEvent, StaffMember } from '../types.ts'
 import { HqSpace } from './HqSpace.tsx'
 
@@ -33,10 +34,10 @@ function setup(staffMember: StaffMember = ADMIN, list: readonly Account[] = acco
   return { ...handlers, rerender: (next: readonly Account[]) => view.rerender(space(staffMember, next)) }
 }
 
-async function withReason(user: ReturnType<typeof userEvent.setup>, action: string, field: string, reason: string) {
-  await user.click(screen.getByRole('button', { name: action }))
-  await user.type(screen.getByLabelText(field), reason)
-  await user.click(screen.getByRole('button', { name: 'Confirmer' }))
+async function scheduleIrisClosure(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: /Iris Blanc/ }))
+  await user.type(screen.getByLabelText('Date de fermeture'), '2026-12-20')
+  await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
 }
 
 describe('HqSpace', () => {
@@ -101,9 +102,7 @@ describe('HqSpace', () => {
     const user = userEvent.setup()
     const { onAction, rerender } = setup()
 
-    await user.click(screen.getByRole('button', { name: /Iris Blanc/ }))
-    await user.type(screen.getByLabelText('Date de fermeture'), '2026-12-20')
-    await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
+    await scheduleIrisClosure(user)
     expect(onAction).toHaveBeenCalledExactlyOnceWith('account-9', {
       type: 'schedule_closure',
       closeAt: Date.UTC(2026, 11, 20),
@@ -152,8 +151,8 @@ describe('HqSpace', () => {
     const { onAction } = setup(ADMIN, [makeAccount({ id: 'account-3', status: 'in_review' })])
 
     await user.click(screen.getByRole('button', { name: 'Valider' }))
-    await withReason(user, 'Mettre en pause', 'Motif de la mise en pause', 'Dossier incomplet')
-    await withReason(user, 'Refuser', 'Motif du refus', 'Hors périmètre')
+    await confirmWithReason(user, 'Mettre en pause', 'Motif de la mise en pause', 'Dossier incomplet')
+    await confirmWithReason(user, 'Refuser', 'Motif du refus', 'Hors périmètre')
 
     expect(onAction.mock.calls).toEqual([
       ['account-3', { type: 'approve' }],
@@ -185,9 +184,7 @@ describe('HqSpace', () => {
     expect(screen.queryByRole('button', { name: 'Prendre en charge' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Refuser' })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /Iris Blanc/ }))
-    await user.type(screen.getByLabelText('Date de fermeture'), '2026-12-20')
-    await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
+    await scheduleIrisClosure(user)
     expect(onAction).toHaveBeenCalledOnce()
   })
 

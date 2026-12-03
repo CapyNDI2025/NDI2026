@@ -1,12 +1,11 @@
 // @vitest-environment node
-import { createServer, type Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
 import { DAY_MS } from '../../src/features/account-lifecycle/config.ts'
 import type { LifecycleEvent, OnboardingStepId } from '../../src/features/account-lifecycle/types.ts'
 import { makeRequest, makeState, NOW } from '../../src/test/lifecycle-fixtures.ts'
 import { createRouter } from '../http/router.ts'
 import { createEventHub, type EventHub } from '../http/sse.ts'
+import { startTestServer } from '../testing/http-server.ts'
 import {
   registerLifecycleRoutes,
   requireParam,
@@ -53,7 +52,6 @@ function createFake(): FakeService {
   return fake
 }
 
-let server: Server | null = null
 let hub: EventHub | null = null
 let service = createFake()
 
@@ -63,22 +61,17 @@ async function start(): Promise<string> {
   hub = created
   const router = createRouter()
   registerLifecycleRoutes(router, service, created)
-  server = createServer((req, res) => {
+  const { url } = await startTestServer((req, res) => {
     router.handle(req, res).then((handled) => {
       if (!handled) res.writeHead(404).end()
     }, () => res.writeHead(500).end())
   })
-  await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve))
-  const { port } = server.address() as AddressInfo
-  return `http://127.0.0.1:${port}`
+  return url
 }
 
 afterEach(async () => {
   hub?.close()
   hub = null
-  server?.closeAllConnections()
-  await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()))
-  server = null
 })
 
 function post(url: string, body: unknown, user: string | null = 'admin-1'): Promise<Response> {
