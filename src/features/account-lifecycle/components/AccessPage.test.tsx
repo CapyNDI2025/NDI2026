@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ADMIN, makeState, NOW } from '../../../test/lifecycle-fixtures.ts'
 import type { LifecycleClient } from '../client.ts'
 import { readSession } from '../session.ts'
+import styles from './AccessPage.module.css'
 import { AccessPage } from './AccessPage.tsx'
 
 /** Seuls le chargement et l'abonnement servent ici : aucune action n'est envoyée. */
@@ -45,6 +46,17 @@ describe('AccessPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Connexion au QG…')
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
     expect(screen.queryByText('Connexion au QG…')).not.toBeInTheDocument()
+  })
+
+  it('themes the whole page, header and footer included, with a single Namib Flow scope', async () => {
+    await renderConnected()
+
+    const scope = screen.getByRole('banner').closest('[data-theme]')
+    expect(styles.namibTheme).toBeTruthy()
+    expect(scope).toHaveClass(String(styles.namibTheme))
+    expect(scope).toHaveAttribute('data-theme', 'namib')
+    expect(scope).toContainElement(screen.getByRole('contentinfo'))
+    expect(document.querySelectorAll('[data-theme]')).toHaveLength(1)
   })
 
   it('keeps the header and the intro and raises an alert when the connection fails', async () => {

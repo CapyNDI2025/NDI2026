@@ -37,10 +37,14 @@
   background-color: var(--surface-hover);
 }
 
-.current .marker,
-.blocked .marker {
+.current .marker {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.blocked .marker {
+  border-color: var(--danger, var(--accent));
+  color: var(--danger, var(--accent));
 }
 
 .blocked .label {
