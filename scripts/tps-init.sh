@@ -6,14 +6,14 @@ cd "$repo_root"
 
 git config core.hooksPath .githooks
 hooks_path="$(git config --get core.hooksPath)"
-if [ "$hooks_path" != ".githooks" ]; then
+if [[ "$hooks_path" != ".githooks" ]]; then
   echo "❌ [TPS Init] Impossible d'activer core.hooksPath=.githooks" >&2
   exit 1
 fi
 echo "✅ [TPS Init] Hooks Git activés ($hooks_path)"
 
 toyota_wf=".github/workflows/appeler-tps-challenge.yml"
-if [ -n "$(git status --porcelain -- "$toyota_wf")" ]; then
+if [[ -n "$(git status --porcelain -- "$toyota_wf")" ]]; then
   echo "❌ [TPS Andon] $toyota_wf a été modifié localement : restaurez-le immédiatement." >&2
   exit 1
 fi

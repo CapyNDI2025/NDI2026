@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ "$#" -lt 1 ] || [ -z "${1// }" ]; then
+if [[ "$#" -lt 1 || -z "${1// }" ]]; then
   echo "Usage: ./scripts/tps-ship.sh \"<type>(<scope>): <titre>\" [\"<résumé>\"]" >&2
   exit 1
 fi
@@ -12,12 +12,12 @@ repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
 branch="$(git rev-parse --abbrev-ref HEAD)"
-if [ "$branch" = "main" ] || [ "$branch" = "HEAD" ]; then
+if [[ "$branch" == "main" || "$branch" == "HEAD" ]]; then
   echo "❌ [TPS Poka-Yoke] Livraison interdite depuis '$branch'. Crée une branche courte depuis origin/main." >&2
   exit 1
 fi
 
-if [ -n "$(git status --porcelain)" ]; then
+if [[ -n "$(git status --porcelain)" ]]; then
   echo "❌ [TPS Poka-Yoke] Working tree non propre. Commit tes changements (Conventional Commits) avant ./scripts/tps-ship.sh." >&2
   exit 1
 fi
@@ -37,7 +37,7 @@ non_test_lines="$(
     END { print sum + 0 }
   '
 )"
-if [ "$non_test_lines" -gt 300 ]; then
+if [[ "$non_test_lines" -gt 300 ]]; then
   echo "❌ [TPS Poka-Yoke] Diff hors tests trop grand (${non_test_lines} lignes > 300). Découpe en plusieurs mini-PRs." >&2
   exit 1
 fi
@@ -49,7 +49,7 @@ bad_lines="$(
     | grep -E '^\+[^+]' \
     | grep -En "$pattern" || true
 )"
-if [ -n "$bad_lines" ]; then
+if [[ -n "$bad_lines" ]]; then
   echo "❌ [TPS Poka-Yoke] Anti-pattern SonarCloud détecté dans src/ :" >&2
   echo "$bad_lines" >&2
   exit 1
@@ -66,7 +66,7 @@ git push -u origin HEAD
 
 if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
   pr_number="$(gh pr view --json number -q .number 2>/dev/null || true)"
-  if [ -z "$pr_number" ]; then
+  if [[ -z "$pr_number" ]]; then
     gh pr create --base main --title "$title" --body "$body"
     pr_number="$(gh pr view --json number -q .number)"
   fi
