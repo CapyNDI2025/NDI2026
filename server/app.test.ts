@@ -95,6 +95,15 @@ describe('createApp', () => {
     expect(get.status).toBe(200)
   })
 
+  it('answers a refused terminal POST in plain text', async () => {
+    const url = await start({ allowMutation: () => false })
+
+    const post = await fetch(`${url}/postuler`, { method: 'POST' })
+
+    expect(post.status).toBe(429)
+    await expect(post.text()).resolves.toContain('Trop de transmissions')
+  })
+
   it('lets the terminal answer first and falls back to the site when it declines', async () => {
     const url = await start({
       terminal: (req, res) => {

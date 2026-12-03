@@ -1,7 +1,11 @@
 import { stripVTControlCharacters } from 'node:util'
-import { expect } from 'vitest'
+import { expect, onTestFinished } from 'vitest'
 import { seedState } from '../../src/features/account-lifecycle/seed.ts'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
+import { openDatabase } from '../db/database.ts'
+import { createEventHub } from '../http/sse.ts'
+import { createLifecycleRepository } from '../lifecycle/repository.ts'
+import { createLifecycleService } from '../lifecycle/service.ts'
 
 /** Instant fixe des tests : 3 décembre 2026, 12:00 UTC. */
 export const TEST_NOW = Date.UTC(2026, 11, 3, 12)
@@ -10,9 +14,17 @@ export function demoState(): LifecycleState {
   return seedState(TEST_NOW)
 }
 
-/** Service minimal en lecture : l'état de démo, figé à `TEST_NOW`. */
-export function readOnlyService(state: LifecycleState = demoState()) {
-  return { snapshot: () => ({ state, now: TEST_NOW }) }
+/** Vrai service du cycle de vie sur une base en mémoire, horloge figée à `TEST_NOW`, fermé en fin de test. */
+export function liveService() {
+  const db = openDatabase(':memory:')
+  onTestFinished(() => db.close())
+  let counter = 0
+  return createLifecycleService({
+    repository: createLifecycleRepository(db),
+    hub: createEventHub(),
+    ids: { next: () => `id-${(counter += 1)}` },
+    realNow: () => TEST_NOW,
+  })
 }
 
 /** Règles du défi : texte brut sans balise HTML, chaque ligne sur 80 colonnes au plus. */

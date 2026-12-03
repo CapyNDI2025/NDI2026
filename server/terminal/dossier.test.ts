@@ -41,4 +41,12 @@ describe('dossierScreen', () => {
     expect(text).toContain('Matériel    aucun')
     expect(text.split('\n').filter((line) => line.includes('Relevés météo')).length).toBeGreaterThan(1)
   })
+
+  it('opens with a confirmation notice and lists the decisions the HQ can take', () => {
+    const text = expectTerminalText(dossierScreen(SITE, demoState(), account('demo-pending'), ['✓ Décision enregistrée.']))
+
+    expect(text).toMatch(/Dossier n°3 │\n╰─+╯\n\n  ✓ Décision enregistrée\.\n\n▌ NOÉ PETIT/)
+    expect(text).toContain('DÉCISIONS DU QG')
+    expect(text).toContain(`curl -sL -d "action=examiner" ${SITE}/dossier/3`)
+  })
 })

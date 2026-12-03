@@ -1,8 +1,10 @@
 import { groupByStatus } from '../../src/features/account-lifecycle/queue.ts'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import { paint, type Tone } from './ansi.ts'
-import { banner, indent, screen } from './layout.ts'
-import { commandsFooter } from './menu.ts'
+import { banner, heading, indent, screen } from './layout.ts'
+import { decisionEntries } from './actions.ts'
+import { numberedAccounts } from './dossiers.ts'
+import { commandsFooter, menuLines, type MenuEntry } from './menu.ts'
 
 const HORIZON: readonly (readonly [string, Tone])[] = [
   ['                                                     \\  |  /', 'sun'],
@@ -38,6 +40,23 @@ export function liveSummary(state: LifecycleState): string {
   ].join('  ·  ')
 }
 
+const APPLY: MenuEntry = {
+  label: "Rejoindre l'expédition : votre dossier entre dans la file du QG",
+  path: '/postuler',
+  form: 'nom=Ada Lovelace&role=science',
+}
+
+/** Actions proposées : candidater, puis la prochaine décision possible sur le dossier le plus récent qui l'attend. */
+export function actionEntries(state: LifecycleState): readonly MenuEntry[] {
+  const suggestions = numberedAccounts(state).flatMap((account, index) =>
+    decisionEntries(state, account, index + 1)
+      .slice(0, 1)
+      .map((entry) => ({ ...entry, label: `${entry.label} · dossier n°${index + 1}` })),
+  )
+  const decision = suggestions.at(-1)
+  return decision === undefined ? [APPLY] : [APPLY, decision]
+}
+
 export function homeScreen(site: string, state: LifecycleState): string {
   return screen([
     banner('NAMIB FLOW', 'Station QG · version terminal'),
@@ -46,6 +65,7 @@ export function homeScreen(site: string, state: LifecycleState): string {
     indent(PURPOSE),
     [''],
     indent([liveSummary(state)]),
+    ['', heading('Agir · visible en direct sur le site'), ...indent(menuLines(site, actionEntries(state)))],
     commandsFooter(site),
   ])
 }
