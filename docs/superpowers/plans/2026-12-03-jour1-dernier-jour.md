@@ -42,6 +42,16 @@ Restitution : vidéo ou GIF de 2 min max, lien de l'application, 2 comptes de te
 
 ---
 
+## Architecture
+
+- **Serveur sans dépendance npm** : Node 22 exécute le TypeScript directement (type stripping) avec `node:http`, `node:sqlite` (`DatabaseSync`) et `node:fs`. `package.json` ne change pas. Syntaxe effaçable uniquement (pas d'`enum`, de `namespace` ni de propriété de paramètre de constructeur).
+- **Persistance** : SQLite (WAL hors `:memory:`), migrations appliquées une seule fois, écritures dans une transaction.
+- **Temps réel** : SSE sur `GET /api/lifecycle/stream`. Le client charge l'état (`GET /api/lifecycle/state`), puis s'abonne ; chaque changement réémet l'état complet.
+- **Mode local de secours** : au démarrage, `detectApiMode` interroge `GET /api/health` (1,5 s maximum). Sans réponse valide, la même application fonctionne dans le navigateur (`LifecycleStore`, `localStorage`).
+- **Identité de démo** : pas d'authentification réelle. Le client envoie `X-Demo-User: <userId>`, choisi à la connexion et gardé par onglet (`sessionStorage`).
+
+---
+
 ## Vague A — en parallèle (dépend uniquement du contrat)
 
 ### Task A1 : machine à états (`machine.ts`)
@@ -199,25 +209,88 @@ Ordre des contrôles : acteur non autorisé → `forbidden` ; statut source inva
 - [ ] Tests : rendu et callbacks de chaque composant.
 - [ ] Implémenter, `check`, commit `feat(lifecycle): add login, inbox and demo clock`.
 
-## Vague B — après la fusion de A1 à A4
+## Vague B — backend et contrats
 
-### Task B1 : moteur (`engine.ts`)
+**État sur `main`** : livrés `server/http/{respond,router,static,sse}.ts`, `server/db/database.ts` et les modules métier (`machine`, `notifications`, `schedule`, `onboarding`, `validation`, `state-schema`). `seed.ts` est en PR #26, pas encore sur `main`. Les tâches B1 à B4 restent à faire.
 
-- `submitRequest(state, request, ids: { accountId: string; entryId: string; notificationId: string }, now): LifecycleState`
-- `dispatch(state, accountId, event, ctx: TransitionContext, notificationId: string): Result<LifecycleState>` : applique `applyEvent` et ajoute la notification.
-- `tick(state, now, nextId: () => string): LifecycleState` : **rappels d'abord**, puis fermetures (Review Focus 3).
-- `inboxFor(state, userId): readonly Notification[]` (tri décroissant).
+Règles serveur : fonctions ≤ 40 lignes, complexité ≤ 12, profondeur ≤ 3, zéro `any`, journalisation par `console.warn` / `console.error` seulement, tests sur un vrai serveur (port 0).
 
-### Task B2 : hook `useLifecycle.ts`
+### Task B1 : moteur (`engine.ts`, pur, partagé front et serveur, sans DOM)
 
-Lie `LifecycleStore` + horloge (`Date.now() + clockOffsetMs`, tick toutes les secondes) + session par onglet (`sessionStorage`, `SESSION_KEY`). Identifiants : `crypto.randomUUID()`.
+```ts
+export type EngineError = LifecycleError | 'not_found' | 'unknown_user'
+export function dispatch(state, accountId, event, userId, ids: IdSource, now): EngineResult
+export function completeOnboarding(state, accountId, stepId, userId, now): EngineResult
+export function tick(state, ids, now): LifecycleState // rappels, puis fermetures
+export function inboxFor(state, userId): readonly Notification[]
+export function bootstrapState(seed, ids, now): LifecycleState
+```
 
-## Vague C — après A et B
+Aussi : `submitRequest`, `advanceClock`, `resetClock`, `currentTime`, `resolveActor`.
 
-### Task C1 : conteneur `AccountLifecycle.tsx` + branchement dans `App.tsx`
+- `dispatch` : `unknown_user` si l'acteur n'est pas résolu, `not_found` si le compte est absent, sinon `applyEvent` puis la notification correspondante.
+- `completeOnboarding` : titulaire du compte seulement (`forbidden`), statut `active` ou `closure_scheduled` (`invalid_transition`), sans notification.
+- `tick` : `dueReminders` puis `dueClosures` (Review Focus 3). Renvoie la même référence si rien ne change. L'entrée n'est jamais mutée.
+- `IdSource` (`{ next(): string }`) est injecté : le moteur n'appelle pas `crypto` lui-même.
 
-Vues selon la session : connexion ; demande ; espace membre (tracker, récapitulatif, prise en main, fermeture, boîte) ; espace QG (file, actions, fermeture, boîte, horloge de démo). `App.tsx` : `<ErrorBoundary label="Accès expédition">`.
+### Task B2 : persistance (`server/lifecycle/repository.ts`)
 
-### Task C2 : choix de conception + README
+- `createLifecycleRepository(db)` applique `LIFECYCLE_MIGRATIONS`, puis expose :
+  - `load(): LifecycleState | null` : `null` si la base est vide ou si le contenu est invalide (`parseState`) ;
+  - `save(state): void` : écriture atomique, dans une transaction.
+- Tables : `lifecycle_staff(id, data)`, `lifecycle_accounts(id, status, updated_at, data)`, `lifecycle_notifications(id, account_id, at, data)`, `lifecycle_meta(key, value)` (clé `clock_offset_ms`). Requêtes préparées uniquement, aucune concaténation SQL.
 
-Paragraphe « choix de conception » (rendu du défi) et procédure de démo (2 onglets : membre et QG).
+### API REST (contrat, implémenté par D1 et D2)
+
+Succès : `{ state, now }` (+ champs indiqués). Erreurs : `{ error: string }`. Identité : en-tête `X-Demo-User`.
+
+| Méthode | Chemin | Corps | Succès | Erreurs |
+|---|---|---|---|---|
+| GET | `/api/lifecycle/state` | — | 200 | — |
+| POST | `/api/lifecycle/requests` | `{ request }` | 201 + `accountId` | 400 `invalid_request` + `fields` |
+| POST | `/api/lifecycle/accounts/:id/events` | `{ event }` | 200 | 401 `unknown_user`, 403 `forbidden`, 404 `not_found`, 409 `invalid_transition`, 400 `missing_reason` / `closure_too_soon` / `invalid_request` |
+| POST | `/api/lifecycle/accounts/:id/onboarding` | `{ stepId }` | 200 | mêmes erreurs que `events` |
+| POST | `/api/lifecycle/clock` | `{ advanceMs }` ou `{ reset: true }` | 200 | 401, 403 (admin seulement), 400 (ms fini, 0 < ms ≤ 30 jours) |
+| GET | `/api/lifecycle/stream` | — | SSE `snapshot` (`{ state, now }`) à la connexion, puis à chaque changement | — |
+
+### Task B4 : client HTTP (`client.ts`, front)
+
+Non présent sur `main` (attendu sur la PR #29, `feat/lifecycle-http-client`).
+
+```ts
+export interface LifecycleClient {
+  readonly load: () => Promise<LifecycleSnapshot>
+  readonly subscribe: (listener: (snapshot: LifecycleSnapshot) => void) => () => void
+  readonly submitRequest: (request: AccessRequest) => Promise<string> // accountId
+  readonly dispatch: (userId: string, accountId: string, event: LifecycleEvent) => Promise<void>
+  readonly completeOnboarding: (userId: string, accountId: string, stepId: OnboardingStepId) => Promise<void>
+  readonly advanceClock: (userId: string, ms: number) => Promise<void>
+  readonly resetClock: (userId: string) => Promise<void>
+}
+```
+
+- `createHttpClient({ baseUrl, fetchFn, openEventSource })`. Les mutations ne renvoient rien : l'état frais arrive par `subscribe` (SSE).
+- Réponse non 2xx → `ClientError(status, body.error ?? 'http_error')` ; réponse invalide → `ClientError(502, 'invalid_response')`. `parseSnapshot` s'appuie sur `parseState`.
+
+## Vague C — intégration (lot D)
+
+Règles communes : `AGENT_BRIEF.md` et `BACKEND_BRIEF.md`. Chaque agent ne touche que les fichiers de sa tâche. Tout nouveau fichier serveur doit rester cohérent avec `Dockerfile.prod` (fichiers copiés). En bash : `[[ ]]`, jamais `[ ]`. Les lots D11 à D14 (refactors de taille, revue Sonar) sont décrits dans `WAVE_D.md`.
+
+### Serveur
+
+- **D1 : `server/lifecycle/routes.ts`** : `registerLifecycleRoutes(router, service, hub)`, applique le tableau ci-dessus avec un `LifecycleService` injecté. Validation : `isAccessRequest` + `validateRequest`, `isLifecycleEvent`, `stepId ∈ ONBOARDING_STEP_IDS`, `advanceMs` fini et ≤ 30 jours. Sans `X-Demo-User` : 401.
+- **D2 : `server/app.ts`** : `createApp({ distDir, registerRoutes, allowMutation? })`. Ordre : `/healthz`, `/api/health`, 429 `rate_limited` sur les `POST /api/*` refusés, routeur, 404 JSON pour `/api/*`, fichiers statiques, puis 404 texte.
+- **D3 : `server/config.ts` + `server/runtime.ts`** : `readConfig(env)` (PORT 8080, HOST 0.0.0.0, DATABASE_PATH `data/ndi2026.sqlite`, DIST_DIR `dist`, TICK_INTERVAL_MS 15000 ; valeur invalide → erreur explicite) et `createIdSource()` (`crypto.randomUUID`).
+- **D4 : `server/http/rate-limit.ts`** : seau à jetons `createRateLimiter({ capacity, refillPerSecond, maxKeys })` (10 000 clés par défaut, les plus anciennes évincées) et `clientKey(req)`.
+
+### Client
+
+- **D5 : `session.ts`** : `readSession` / `writeSession` pour la session de démo par onglet (`SESSION_KEY`). JSON invalide → `null`.
+- **D6 : `api-mode.ts`** : `detectApiMode(fetchFn, baseUrl, timeoutMs = 1500)` renvoie `'http'` si `/api/health` répond `{ status: 'ok' }`, sinon `'local'`.
+- **D7 : `useLifecycle.ts`** : `useLifecycle(client)` renvoie `snapshot`, `error`, `busy`, `perform`, `clearError`. `errorMessage(error)` traduit les codes d'erreur en français. Base : PR #29.
+
+### Interface
+
+- **D8 : `components/AppShell.tsx`** : lien d'évitement « Aller au contenu », en-tête « Cockpit d'expédition » avec zone `headerActions`, `<main id="contenu">`, pied de page. Le `<h1>` reste dans le contenu.
+- **D9 : `src/features/comfort/`** : `useComfortMode` (persisté sous `ndi2026.comfort`), `ComfortToggle` (`aria-pressed`, « Mode fatigue »), `ComfortScope` (texte ≈ 118 %, cibles ≥ 44 px, animations coupées).
+- **D10 : `components/RequestSubmitted.tsx`** : confirmation « Demande envoyée, <prénom> ! », identifiant de suivi en police mono, bouton « Suivre ma demande ». Focus sur le titre au montage.
