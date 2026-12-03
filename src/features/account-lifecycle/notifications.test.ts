@@ -9,6 +9,7 @@ import {
 import type { LifecycleEvent } from './types.ts'
 
 const CLOSE_AT = NOW + 10 * DAY_MS
+const PAUSE_REASON = 'Certificat manquant'
 const account = makeAccount({ status: 'active', login: 'lea.martin' })
 const scheduled = makeAccount({
   status: 'closure_scheduled',
@@ -28,7 +29,7 @@ describe('notificationForSubmission', () => {
 describe('notificationForEvent : membre seul', () => {
   const cases: readonly [LifecycleEvent, string][] = [
     [{ type: 'start_review' }, 'review_started'],
-    [{ type: 'pause', reason: 'Certificat manquant' }, 'request_paused'],
+    [{ type: 'pause', reason: PAUSE_REASON }, 'request_paused'],
     [{ type: 'resume' }, 'request_resumed'],
     [{ type: 'reject', reason: 'Mission hors périmètre' }, 'request_rejected'],
   ]
@@ -40,9 +41,9 @@ describe('notificationForEvent : membre seul', () => {
   })
 
   it('inclut le motif de pause et de refus', () => {
-    const paused = notificationForEvent({ type: 'pause', reason: 'Certificat manquant' }, account, STAFF, 'n', NOW)
+    const paused = notificationForEvent({ type: 'pause', reason: PAUSE_REASON }, account, STAFF, 'n', NOW)
     const rejected = notificationForEvent({ type: 'reject', reason: 'Hors périmètre' }, account, STAFF, 'n', NOW)
-    expect(text(paused.lines)).toContain('Certificat manquant')
+    expect(text(paused.lines)).toContain(PAUSE_REASON)
     expect(text(rejected.lines)).toContain('Hors périmètre')
   })
 })
