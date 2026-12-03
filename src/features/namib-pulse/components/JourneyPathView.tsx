@@ -1,11 +1,11 @@
 import { Check, Lock } from 'lucide-react'
-import { SlideToConfirm } from '../../namib-flow/components/SlideToConfirm.tsx'
 import { JOURNEY_STEPS } from '../defaults.ts'
 import { getPulseMascot } from '../simulation.ts'
 import type { PathOffset } from '../types.ts'
 import { useNamibPulse } from '../useNamibPulse.ts'
 import styles from '../pulse.module.css'
 import { MetricIcon, QrX16Avatar, StepIllustration } from './IllustratedIcons.tsx'
+import { LifeAlerts } from './LifeAlerts.tsx'
 import { StepSheet } from './StepSheet.tsx'
 import { WatchHudBar } from './WatchHudBar.tsx'
 
@@ -105,29 +105,7 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
         </>
       )}
 
-      {state.deadMan.active && (
-        <div className={styles.overlay} role="alertdialog" aria-modal="true" aria-label="Télé-assistance vie">
-          <div className={styles.card}>
-            <h2 className={styles.title}>Tout va bien ?</h2>
-            <p className={styles.muted}>Immobilité détectée par NamibPulse X1</p>
-            <strong className={styles.bigBpm}>{state.deadMan.secondsRemaining} s</strong>
-            {state.deadMan.sosDispatched && <span className={`${styles.hudPill} ${styles.hudDanger}`}>SOS transmis au QG ({state.gpsCoords})</span>}
-          </div>
-          <SlideToConfirm label="Tout va bien ? Glissez pour confirmer" confirmedLabel="Confirmé" tone="danger" onConfirm={actions.confirmAlive} />
-        </div>
-      )}
-
-      {state.envHazard && state.activeAlert && (
-        <div className={styles.overlay} role="alertdialog" aria-modal="true" aria-label={state.activeAlert.title}>
-          <div className={`${styles.card} ${styles.tileAlert}`}>
-            <h2 className={styles.title}>{state.activeAlert.title}</h2>
-            <p>{state.activeAlert.instruction}</p>
-          </div>
-          <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={actions.ackHazard}>
-            CONFIRMER MISE EN SÉCURITÉ
-          </button>
-        </div>
-      )}
+      <LifeAlerts state={state} onConfirmAlive={actions.confirmAlive} onAckHazard={actions.ackHazard} />
     </main>
   )
 }

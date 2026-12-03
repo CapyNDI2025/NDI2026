@@ -5,6 +5,7 @@ import { useNamibPulse } from '../useNamibPulse.ts'
 import styles from '../pulse.module.css'
 import { EcgWaveform } from './EcgWaveform.tsx'
 import { MetricIcon } from './IllustratedIcons.tsx'
+import { LifeAlerts } from './LifeAlerts.tsx'
 
 interface WatchTwinViewProps {
   readonly onNavigate: (path: string) => void
@@ -84,6 +85,7 @@ export function WatchTwinView({ onNavigate }: WatchTwinViewProps) {
           ))}
         </section>
       </div>
+      <LifeAlerts state={state} onConfirmAlive={actions.confirmAlive} onAckHazard={actions.ackHazard} />
     </main>
   )
 }

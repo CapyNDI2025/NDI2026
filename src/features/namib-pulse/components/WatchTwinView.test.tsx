@@ -23,4 +23,14 @@ describe('WatchTwinView', () => {
     await user.click(screen.getByRole('button', { name: 'Retour au voyage' }))
     expect(onNavigate).toHaveBeenCalledWith('/')
   })
+
+  it('shows the dead man switch on the watch page itself', async () => {
+    const user = userEvent.setup()
+    render(<WatchTwinView onNavigate={vi.fn<(path: string) => void>()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Immobilité 15 s' }))
+    await user.click(screen.getByRole('button', { name: 'SIMULER UN DÉPASSEMENT' }))
+
+    expect(screen.getByRole('alertdialog', { name: 'Télé-assistance vie' })).toBeInTheDocument()
+  })
 })
