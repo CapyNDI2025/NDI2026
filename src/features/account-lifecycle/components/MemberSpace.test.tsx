@@ -35,6 +35,8 @@ function entry(to: Account['status'], note: string | null = null) {
 
 const closure = { closeAt: NOW + 5 * 86_400_000, retention: 'standard', reminderSentAt: null } as const
 
+const MARK_DONE = /^Marquer « .+ » comme fait$/
+
 describe('MemberSpace', () => {
   it('greets the member with the first name, role and status', () => {
     setup(makeAccount())
@@ -47,7 +49,7 @@ describe('MemberSpace', () => {
     setup(makeAccount())
     expect(screen.getByRole('region', { name: 'Suivi de ma demande' })).toBeInTheDocument()
     expect(screen.getByText('Demande bien reçue')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Marquer comme fait' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: MARK_DONE })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Programmer/ })).not.toBeInTheDocument()
   })
 
@@ -59,10 +61,10 @@ describe('MemberSpace', () => {
   it('shows recap, onboarding and closure form for an active account and forwards callbacks', async () => {
     const callbacks = setup(makeAccount({ status: 'active', login: 'lea.martin', history: [entry('active')] }))
     expect(screen.getByRole('heading', { name: 'Votre compte est actif' })).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'Prise en main' })).getAllByRole('button', { name: 'Marquer comme fait' })).not.toHaveLength(0)
+    expect(within(screen.getByRole('region', { name: 'Prise en main' })).getAllByRole('button', { name: MARK_DONE })).not.toHaveLength(0)
     expect(screen.getByRole('button', { name: /Programmer/ })).toBeInTheDocument()
     const user = userEvent.setup()
-    const buttons = screen.getAllByRole('button', { name: 'Marquer comme fait' })
+    const buttons = screen.getAllByRole('button', { name: MARK_DONE })
     expect(buttons[0]).toBeDefined()
     await user.click(buttons[0] as HTMLElement)
     expect(callbacks.onCompleteStep).toHaveBeenCalledWith('profile')
@@ -81,7 +83,7 @@ describe('MemberSpace', () => {
     setup(makeAccount({ status: 'closed', closedAt: NOW, purgeAt: NOW + 30 * 86_400_000, history: [entry('closed')] }))
     expect(screen.getByText('Données supprimées le')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Prise en main' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Marquer comme fait' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: MARK_DONE })).not.toBeInTheDocument()
     expect(screen.getByText('Demande bien reçue')).toBeInTheDocument()
   })
 

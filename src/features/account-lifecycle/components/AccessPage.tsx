@@ -1,0 +1,57 @@
+import { useEffect, useRef, useState } from 'react'
+import { AppShell } from '../../../components/AppShell.tsx'
+import { ErrorBoundary } from '../../../components/ErrorBoundary.tsx'
+import { ComfortScope } from '../../comfort/ComfortScope.tsx'
+import { ComfortToggle } from '../../comfort/ComfortToggle.tsx'
+import { useComfortMode } from '../../comfort/useComfortMode.ts'
+import type { LifecycleClient } from '../client.ts'
+import shared from '../shared.module.css'
+import { AccountLifecycle } from './AccountLifecycle.tsx'
+
+type Connection = LifecycleClient | 'failed' | null
+
+/** `sessionStorage` n'est lu qu'à l'appel : un accès refusé par le navigateur est absorbé par `session.ts`. */
+const tabStorage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = {
+  getItem: (key) => window.sessionStorage.getItem(key),
+  setItem: (key, value) => window.sessionStorage.setItem(key, value),
+  removeItem: (key) => window.sessionStorage.removeItem(key),
+}
+
+function Journey({ connection }: { readonly connection: Connection }) {
+  if (connection === null) return <output className={shared.muted}>Connexion au QG…</output>
+  if (connection === 'failed') return <p role="alert" className={shared.error}>Connexion au QG impossible : rechargez la page.</p>
+  return <AccountLifecycle client={connection} storage={tabStorage} />
+}
+
+/** Parcours « Jour 1 → Dernier jour » (`/acces`). La ref garde l'unique appel à `connect` au remontage de StrictMode. */
+export function AccessPage({ connect }: { readonly connect: () => Promise<LifecycleClient> }) {
+  const comfort = useComfortMode()
+  const pending = useRef<Promise<LifecycleClient> | null>(null)
+  const [connection, setConnection] = useState<Connection>(null)
+  useEffect(() => {
+    let active = true
+    const settle = (next: Connection) => {
+      if (active) setConnection(next)
+    }
+    pending.current ??= connect()
+    pending.current.then(settle, () => settle('failed'))
+    return () => {
+      active = false
+    }
+  }, [connect])
+  return (
+    <AppShell headerActions={<ComfortToggle enabled={comfort.enabled} onToggle={comfort.toggle} />}>
+      <ComfortScope enabled={comfort.enabled}>
+        <div className={shared.stack}>
+          <h1>Jour 1 → Dernier jour</h1>
+          <p className={shared.muted}>
+            Demandez votre accès à l'expédition, suivez sa validation par le QG, prenez en main le cockpit, puis programmez votre départ.
+          </p>
+          <ErrorBoundary label="Accès expédition">
+            <Journey connection={connection} />
+          </ErrorBoundary>
+        </div>
+      </ComfortScope>
+    </AppShell>
+  )
+}

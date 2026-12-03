@@ -96,8 +96,16 @@ describe('useNamibMission', () => {
     expect(result.current.state.deadMan.active).toBe(false)
   })
 
-  it('starts the dead man switch after prolonged phone immobility', () => {
-    const { result } = renderHook(() => useNamibMission())
+  it('pauses automatic dead man switch by default and enables it only when autoDeadMan is true', () => {
+    const { result: paused } = renderHook(() => useNamibMission())
+
+    act(() => {
+      window.dispatchEvent(new Event('devicemotion'))
+      vi.advanceTimersByTime(46_000)
+    })
+    expect(paused.current.state.deadMan.active).toBe(false)
+
+    const { result } = renderHook(() => useNamibMission({ autoDeadMan: true }))
 
     act(() => {
       window.dispatchEvent(new Event('devicemotion'))
