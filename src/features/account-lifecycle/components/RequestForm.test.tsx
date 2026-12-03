@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { pasteInto } from '../../../test/lifecycle-actions.ts'
 import type { AccessRequest } from '../types.ts'
 import { RequestForm } from './RequestForm.tsx'
 
@@ -16,22 +17,16 @@ function setup(busy = false) {
 
 type User = ReturnType<typeof userEvent.setup>
 
-// Typing character by character is not what these tests check: paste one value per field (one event, not N renders).
-async function fill(user: User, label: RegExp, value: string) {
-  await user.click(screen.getByLabelText(label))
-  await user.paste(value)
-}
-
 async function fillIdentity(user: User) {
-  await fill(user, /^Nom complet/, '  Amelie Roche ')
-  await fill(user, /^Adresse e-mail/, 'amelie@qg.fr')
+  await pasteInto(user, screen.getByLabelText(/^Nom complet/), '  Amelie Roche ')
+  await pasteInto(user, screen.getByLabelText(/^Adresse e-mail/), 'amelie@qg.fr')
   await user.click(screen.getByRole('button', { name: 'Suivant' }))
 }
 
 async function fillMission(user: User) {
   await user.selectOptions(screen.getByLabelText(/^Rôle dans l’expédition/), 'medic')
-  await fill(user, /^Début de mission/, '2026-12-10')
-  await fill(user, /^Fin de mission/, '2026-12-20')
+  await pasteInto(user, screen.getByLabelText(/^Début de mission/), '2026-12-10')
+  await pasteInto(user, screen.getByLabelText(/^Fin de mission/), '2026-12-20')
   await user.click(screen.getByRole('button', { name: 'Suivant' }))
 }
 
@@ -53,7 +48,7 @@ describe('RequestForm', () => {
     await user.click(equipment.getByRole('checkbox', { name: 'Trousse médicale' }))
     await user.click(equipment.getByRole('checkbox', { name: 'Balise GPS de détresse' }))
     await user.click(equipment.getByRole('checkbox', { name: 'Balise GPS de détresse' }))
-    await fill(user, /^Motivation/, '  Soutien médical pour la traversée. ')
+    await pasteInto(user, screen.getByLabelText(/^Motivation/), '  Soutien médical pour la traversée. ')
     await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }))
     expect(onSubmit).toHaveBeenCalledWith({
       fullName: 'Ada',
@@ -98,8 +93,8 @@ describe('RequestForm', () => {
     const { user } = setup()
     await fillIdentity(user)
     await user.selectOptions(screen.getByLabelText(/^Rôle dans l’expédition/), 'explorer')
-    await fill(user, /^Début de mission/, '2026-12-01')
-    await fill(user, /^Fin de mission/, '2026-12-05')
+    await pasteInto(user, screen.getByLabelText(/^Début de mission/), '2026-12-01')
+    await pasteInto(user, screen.getByLabelText(/^Fin de mission/), '2026-12-05')
     await user.click(screen.getByRole('button', { name: 'Suivant' }))
     expect(screen.getByRole('region', { name: '1 erreur à corriger' })).toHaveFocus()
     expect(screen.getAllByText(/ne peut pas être dans le passé/)).toHaveLength(2)
@@ -112,7 +107,7 @@ describe('RequestForm', () => {
     const { user, onSubmit } = setup()
     await fillIdentity(user)
     await fillMission(user)
-    await fill(user, /^Motivation/, 'court')
+    await pasteInto(user, screen.getByLabelText(/^Motivation/), 'court')
     await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }))
     expect(screen.getByRole('region', { name: '1 erreur à corriger' })).toHaveFocus()
     expect(screen.getByLabelText(/^Motivation/)).toHaveAccessibleDescription(/entre 10 et 500/)
