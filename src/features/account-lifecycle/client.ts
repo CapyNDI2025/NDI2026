@@ -34,6 +34,7 @@ export class ClientError extends Error {
 
 export interface EventSourceLike {
   addEventListener(type: 'snapshot', listener: (event: MessageEvent<string>) => void): void
+  addEventListener(type: 'error', listener: () => void): void
   close(): void
 }
 
@@ -41,11 +42,14 @@ export interface HttpClientOptions {
   readonly baseUrl: string
   readonly fetchFn: typeof fetch
   readonly openEventSource: (url: string) => EventSourceLike
+  /** Délai avant de rouvrir le flux après une erreur (2000 ms par défaut). */
+  readonly reconnectDelayMs?: number
 }
 
 type UnknownRecord = Readonly<Record<string, unknown>>
 
 const API = '/api/lifecycle'
+const DEFAULT_RECONNECT_DELAY_MS = 2_000
 const DEMO_USER_HEADER = 'X-Demo-User'
 
 const isRecord = (value: unknown): value is UnknownRecord => typeof value === 'object' && value !== null
@@ -76,30 +80,62 @@ function snapshotOrThrow(body: unknown): LifecycleSnapshot {
   return snapshot
 }
 
-/** Ouvre un seul flux partagé : au premier abonné, fermé au départ du dernier. */
-function createSharedStream(open: () => EventSourceLike): LifecycleClient['subscribe'] {
-  const listeners = new Set<(snapshot: LifecycleSnapshot) => void>()
-  let source: EventSourceLike | null = null
+type Listener = (snapshot: LifecycleSnapshot) => void
 
-  const onMessage = (event: MessageEvent<string>): void => {
-    const snapshot = parseMessage(event.data)
-    if (snapshot) listeners.forEach((listener) => listener(snapshot))
+/**
+ * Flux partagé : ouvert au premier abonné, fermé au départ du dernier, rouvert sur `error`.
+ * Le dernier snapshot connu est rejoué à chaque nouvel abonné (le serveur ne diffuse qu'au changement).
+ */
+function createSharedStream(open: () => EventSourceLike, reload: () => Promise<LifecycleSnapshot>, delayMs: number) {
+  const listeners = new Set<Listener>()
+  let source: EventSourceLike | null = null
+  let retry: ReturnType<typeof setTimeout> | undefined
+  let latest: LifecycleSnapshot | null = null
+
+  const publish = (snapshot: LifecycleSnapshot): void => {
+    latest = snapshot
+    listeners.forEach((listener) => listener(snapshot))
   }
 
-  return (listener) => {
-    const entry = (snapshot: LifecycleSnapshot): void => listener(snapshot)
-    listeners.add(entry)
-    if (!source) {
-      source = open()
-      source.addEventListener('snapshot', onMessage)
-    }
-    return () => {
-      listeners.delete(entry)
-      if (listeners.size === 0) {
-        source?.close()
-        source = null
+  const connect = (): void => {
+    const next = open()
+    source = next
+    next.addEventListener('snapshot', (event) => {
+      const snapshot = parseMessage(event.data)
+      if (snapshot) publish(snapshot)
+    })
+    next.addEventListener('error', () => {
+      next.close()
+      source = null
+      retry = setTimeout(reconnect, delayMs)
+    })
+  }
+
+  function reconnect(): void {
+    retry = undefined
+    connect()
+    reload().then(publish, () => undefined)
+  }
+
+  return {
+    subscribe(listener: Listener): () => void {
+      const entry: Listener = (snapshot) => listener(snapshot)
+      listeners.add(entry)
+      if (latest) entry(latest)
+      if (!source && !retry) connect()
+      return () => {
+        listeners.delete(entry)
+        if (listeners.size === 0) {
+          clearTimeout(retry)
+          retry = undefined
+          source?.close()
+          source = null
+        }
       }
-    }
+    },
+    remember: (snapshot: LifecycleSnapshot): void => {
+      latest = snapshot
+    },
   }
 }
 
@@ -114,10 +150,12 @@ function parseMessage(data: string): LifecycleSnapshot | null {
 const account = (accountId: string, action: string): string => `/accounts/${encodeURIComponent(accountId)}/${action}`
 
 export function createHttpClient(options: HttpClientOptions): LifecycleClient {
-  const { baseUrl, fetchFn, openEventSource } = options
+  const { baseUrl, fetchFn, openEventSource, reconnectDelayMs = DEFAULT_RECONNECT_DELAY_MS } = options
 
   async function call(path: string, init: RequestInit): Promise<unknown> {
-    const response = await fetchFn(`${baseUrl}${API}${path}`, init)
+    const response = await fetchFn(`${baseUrl}${API}${path}`, init).catch(() => {
+      throw new ClientError(0, 'network_error')
+    })
     const body = await readJson(response)
     if (!response.ok) throw new ClientError(response.status, errorCode(body))
     if (body === null) throw invalidResponse()
@@ -134,9 +172,16 @@ export function createHttpClient(options: HttpClientOptions): LifecycleClient {
     await post(path, body, userId)
   }
 
+  const load = async (): Promise<LifecycleSnapshot> => {
+    const snapshot = snapshotOrThrow(await call('/state', { method: 'GET' }))
+    stream.remember(snapshot)
+    return snapshot
+  }
+  const stream = createSharedStream(() => openEventSource(`${baseUrl}${API}/stream`), load, reconnectDelayMs)
+
   return {
-    load: async () => snapshotOrThrow(await call('/state', { method: 'GET' })),
-    subscribe: createSharedStream(() => openEventSource(`${baseUrl}${API}/stream`)),
+    load,
+    subscribe: stream.subscribe,
     submitRequest: async (request) => {
       const body = await post('/requests', { request })
       if (!isRecord(body) || typeof body.accountId !== 'string') throw invalidResponse()
