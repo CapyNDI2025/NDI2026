@@ -21,6 +21,7 @@ NamibPulse accompagne un explorateur seul pendant 121 jours dans le désert du N
 - `/montre` : le jumeau numérique de la montre NamibPulse X1, avec le bouton « Simuler un dépassement » (stress, soif, faim, immobilité).
 - `/hq` : Star Command, la vue du QG, en lecture seule.
 - `/acces` : le parcours « Jour 1 → Dernier jour » d'un membre d'expédition, de la demande d'accès à la fermeture programmée de son compte.
+- `/log` : le journal des déploiements, ce que chaque merge sur `main` a mis en ligne, jour par jour, avec la version actuellement en ligne.
 
 `/`, `/montre` et `/hq` partagent le même état.
 
