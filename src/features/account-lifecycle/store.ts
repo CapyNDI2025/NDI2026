@@ -16,6 +16,8 @@ interface BrowserStoreOptions {
 }
 
 const STATE_CHANGED = 'state-changed'
+/** Copie de la dernière valeur illisible écartée au profit de `fallback()`. */
+export const CORRUPT_KEY = `${STORAGE_KEY}.corrupt`
 
 export function createMemoryStore(initial: LifecycleState): LifecycleStore {
   let state = initial
@@ -35,18 +37,40 @@ export function createMemoryStore(initial: LifecycleState): LifecycleStore {
   }
 }
 
+/** Valeur stockée → état, ou motif du refus. */
+function decode(raw: string): LifecycleState | string {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return 'JSON invalide'
+  }
+  return parseState(parsed) ?? 'schéma refusé'
+}
+
+/**
+ * Met de côté une valeur illisible avant que le premier `setState` ne l'écrase. Une copie déjà présente est
+ * gardée : c'est la plus ancienne, prise avant la perte (les suivantes ne sont souvent que des relectures).
+ */
+function quarantine(storage: Storage, raw: string, reason: string): void {
+  console.warn(`[lifecycle] état local illisible (${reason}) : remplacé par l'état de démonstration`)
+  if (storage.getItem(CORRUPT_KEY) !== null) return
+  try {
+    storage.setItem(CORRUPT_KEY, raw)
+  } catch (error) {
+    console.warn("[lifecycle] copie de l'état illisible impossible", error)
+  }
+}
+
 function readState(storage: Storage, fallback: () => LifecycleState): LifecycleState {
   const raw = storage.getItem(STORAGE_KEY)
   if (raw === null) {
     return fallback()
   }
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(raw)
-  } catch {
-    return fallback()
-  }
-  return parseState(parsed) ?? fallback()
+  const decoded = decode(raw)
+  if (typeof decoded !== 'string') return decoded
+  quarantine(storage, raw, decoded)
+  return fallback()
 }
 
 function isStateChangedMessage(data: unknown): boolean {
@@ -55,7 +79,8 @@ function isStateChangedMessage(data: unknown): boolean {
 
 /**
  * Store navigateur : `localStorage` pour la persistance, `BroadcastChannel` pour le temps réel entre onglets.
- * Un état absent, corrompu ou d'une autre version est remplacé par `fallback()` (état de démonstration).
+ * Un état absent, corrompu ou d'une autre version est remplacé par `fallback()` (état de démonstration) ;
+ * une valeur illisible est d'abord copiée sous `CORRUPT_KEY` et signalée en console.
  */
 export function createBrowserStore({ storage, channel, fallback }: BrowserStoreOptions): LifecycleStore {
   const memory = createMemoryStore(readState(storage, fallback))
