@@ -32,6 +32,7 @@ const STAFF_ROLES: Readonly<Record<StaffRole, true>> = { admin: true, lead: true
 
 const NOTIFICATION_KINDS: Readonly<Record<NotificationKind, true>> = {
   request_received: true,
+  request_acknowledged: true,
   review_started: true,
   request_paused: true,
   request_resumed: true,

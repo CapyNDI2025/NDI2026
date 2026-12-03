@@ -14,6 +14,7 @@ describe('readConfig', () => {
       databasePath: 'data/ndi2026.sqlite',
       distDir: 'dist',
       tickIntervalMs: 15000,
+      revision: 'dev',
     })
   })
 
@@ -33,6 +34,7 @@ describe('readConfig', () => {
         DATABASE_PATH: '/var/lib/ndi/app.sqlite',
         DIST_DIR: 'build',
         TICK_INTERVAL_MS: '1000',
+        APP_REVISION: 'abc1234',
       }),
     ).toEqual({
       port: 3000,
@@ -40,23 +42,24 @@ describe('readConfig', () => {
       databasePath: '/var/lib/ndi/app.sqlite',
       distDir: 'build',
       tickIntervalMs: 1000,
+      revision: 'abc1234',
     })
   })
 
-  it('accepts the port bounds 1 and 65535', () => {
-    expect(readConfig({ PORT: '1' }).port).toBe(1)
+  it('accepts the port bounds 0 (ephemeral port, chosen by the system) and 65535', () => {
+    expect(readConfig({ PORT: '0' }).port).toBe(0)
     expect(readConfig({ PORT: '65535' }).port).toBe(65535)
   })
 
   it('trims surrounding whitespace from text values', () => {
-    expect(readConfig({ HOST: '  127.0.0.1 ', DIST_DIR: ' build ' })).toMatchObject({
+    expect(readConfig({ HOST: '  127.0.0.1 ', DIST_DIR: ' build ', APP_REVISION: ' abc ' })).toMatchObject({
       host: '127.0.0.1',
       distDir: 'build',
+      revision: 'abc',
     })
   })
 
   it.each([
-    ['PORT', '0'],
     ['PORT', '65536'],
     ['PORT', '-1'],
     ['PORT', '80.5'],
@@ -78,7 +81,7 @@ describe('readConfig', () => {
 
   it('reports the offending value in the error message', () => {
     expect(() => readConfig({ PORT: 'abc' })).toThrow(
-      'Invalid configuration: PORT must be an integer from 1 to 65535 (received "abc")',
+      'Invalid configuration: PORT must be an integer from 0 to 65535 (received "abc")',
     )
   })
 

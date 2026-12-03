@@ -1,0 +1,107 @@
+import { act, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { StrictMode } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ADMIN, makeState, NOW } from '../../../test/lifecycle-fixtures.ts'
+import type { LifecycleClient } from '../client.ts'
+import { readSession } from '../session.ts'
+import { AccessPage } from './AccessPage.tsx'
+
+/** Seuls le chargement et l'abonnement servent ici : aucune action n'est envoyée. */
+function stubClient(subscribe: LifecycleClient['subscribe'] = () => () => undefined): LifecycleClient {
+  const client: Pick<LifecycleClient, 'load' | 'subscribe'> = {
+    load: vi.fn<LifecycleClient['load']>(() => Promise.resolve({ state: makeState(), now: NOW })),
+    subscribe,
+  }
+  return client as LifecycleClient
+}
+
+const crash: LifecycleClient['subscribe'] = () => {
+  throw new Error('Flux temps réel indisponible')
+}
+
+function connectTo(client: LifecycleClient) {
+  return vi.fn<() => Promise<LifecycleClient>>(() => Promise.resolve(client))
+}
+
+/** Rend la page puis attend l'écran d'accueil du parcours, une fois le client connecté. */
+async function renderConnected(client = stubClient()) {
+  const user = userEvent.setup()
+  render(<AccessPage connect={connectTo(client)} />)
+  expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
+  return user
+}
+
+describe('AccessPage', () => {
+  afterEach(() => {
+    sessionStorage.clear()
+    localStorage.clear()
+  })
+
+  it('announces the connection, then shows the journey under the page intro', async () => {
+    render(<AccessPage connect={connectTo(stubClient())} />)
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Jour 1 → Dernier jour' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Connexion au QG…')
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
+    expect(screen.queryByText('Connexion au QG…')).not.toBeInTheDocument()
+  })
+
+  it('keeps the header and the intro and raises an alert when the connection fails', async () => {
+    render(<AccessPage connect={() => Promise.reject(new Error('QG injoignable'))} />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Connexion au QG impossible')
+    expect(screen.getByRole('heading', { level: 1, name: 'Jour 1 → Dernier jour' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mode fatigue' })).toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('connects only once under StrictMode', async () => {
+    const connect = connectTo(stubClient())
+    render(
+      <StrictMode>
+        <AccessPage connect={connect} />
+      </StrictMode>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
+    expect(connect).toHaveBeenCalledOnce()
+  })
+
+  it('ignores a connection that settles after the page is gone', async () => {
+    const client = stubClient()
+    const settle: Array<(value: LifecycleClient) => void> = []
+    const { unmount } = render(<AccessPage connect={() => new Promise((resolve) => settle.push(resolve))} />)
+
+    unmount()
+    await act(async () => settle.forEach((resolve) => resolve(client)))
+
+    expect(client.load).not.toHaveBeenCalled()
+    expect(screen.queryByRole('main')).not.toBeInTheDocument()
+  })
+
+  it('keeps the demo session in the tab storage', async () => {
+    const user = await renderConnected()
+
+    await user.click(screen.getByRole('button', { name: /Camille Durand/ }))
+    expect(readSession(sessionStorage)).toEqual({ userId: ADMIN.id })
+    await user.click(screen.getByRole('button', { name: 'Changer de compte' }))
+    expect(readSession(sessionStorage)).toBeNull()
+  })
+
+  it('toggles the comfort mode from the header', async () => {
+    const user = await renderConnected()
+
+    const toggle = screen.getByRole('button', { name: 'Mode fatigue' })
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('isolates a crashing journey behind its error boundary', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    render(<AccessPage connect={connectTo(stubClient(crash))} />)
+
+    expect(await screen.findByText('Erreur dans Accès expédition')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Jour 1 → Dernier jour' })).toBeInTheDocument()
+  })
+})

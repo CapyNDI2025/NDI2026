@@ -1,8 +1,56 @@
+import { useCallback, useEffect, useState } from 'react'
+import { ErrorBoundary } from './components/ErrorBoundary.tsx'
+import { AccessPage } from './features/account-lifecycle/components/AccessPage.tsx'
+import { connectBrowserClient } from './features/account-lifecycle/create-client.ts'
+import { isAccessRoute } from './features/account-lifecycle/route.ts'
+import { JourneyPathView } from './features/namib-pulse/components/JourneyPathView.tsx'
+import { StarCommandLiveView } from './features/namib-pulse/components/StarCommandLiveView.tsx'
+import { WatchTwinView } from './features/namib-pulse/components/WatchTwinView.tsx'
+
+function isRoute(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`)
+}
+
 function App() {
+  const [pathname, setPathname] = useState(() => window.location.pathname)
+
+  useEffect(() => {
+    const onPopState = (): void => setPathname(window.location.pathname)
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  const navigate = useCallback((nextPath: string): void => {
+    if (nextPath !== window.location.pathname) {
+      window.history.pushState({}, '', nextPath)
+      setPathname(nextPath)
+    }
+  }, [])
+
+  if (isAccessRoute(pathname)) {
+    return <AccessPage connect={connectBrowserClient} />
+  }
+
+  if (isRoute(pathname, '/montre')) {
+    return (
+      <ErrorBoundary label="NamibPulse X1">
+        <WatchTwinView onNavigate={navigate} />
+      </ErrorBoundary>
+    )
+  }
+
+  if (isRoute(pathname, '/hq')) {
+    return (
+      <ErrorBoundary label="Star Command">
+        <StarCommandLiveView onNavigate={navigate} />
+      </ErrorBoundary>
+    )
+  }
+
   return (
-    <main>
-      <h1>NDI 2026</h1>
-    </main>
+    <ErrorBoundary label="NamibPulse">
+      <JourneyPathView onNavigate={navigate} />
+    </ErrorBoundary>
   )
 }
 

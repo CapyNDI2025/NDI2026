@@ -100,6 +100,7 @@ export interface TransitionContext {
 
 export type NotificationKind =
   | 'request_received'
+  | 'request_acknowledged'
   | 'review_started'
   | 'request_paused'
   | 'request_resumed'

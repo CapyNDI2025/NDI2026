@@ -1,19 +1,6 @@
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 .item {
-  width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  text-align: left;
+  --option-gap: 4px 12px;
+  --option-justify: flex-start;
 }
 
 .item[aria-pressed='true'] {

@@ -6,6 +6,8 @@ import { createStaticHandler } from './http/static.ts'
 
 export interface AppOptions {
   readonly distDir: string
+  /** Révision déployée, exposée par `/api/health`. */
+  readonly revision: string
   readonly registerRoutes: (router: Router) => void
   /** Renvoie false pour refuser une requête de mutation (429). Optionnel. */
   readonly allowMutation?: (req: IncomingMessage) => boolean
@@ -16,14 +18,19 @@ function isApiPath(path: string): boolean {
 }
 
 /** Répond aux sondes de santé ; renvoie true si la requête est traitée. */
-function handleHealth(req: IncomingMessage, res: ServerResponse, path: string): boolean {
+function handleHealth(
+  req: IncomingMessage,
+  res: ServerResponse,
+  path: string,
+  revision: string,
+): boolean {
   if (req.method !== 'GET') return false
   if (path === '/healthz') {
     sendText(res, 200, 'ok')
     return true
   }
   if (path === '/api/health') {
-    sendJson(res, 200, { status: 'ok' })
+    sendJson(res, 200, { status: 'ok', revision })
     return true
   }
   return false
@@ -38,7 +45,7 @@ export function createApp(
 
   return async (req, res) => {
     const path = pathOf(String(req.url))
-    if (handleHealth(req, res, path)) return
+    if (handleHealth(req, res, path, options.revision)) return
     if (req.method === 'POST' && isApiPath(path) && options.allowMutation?.(req) === false) {
       sendJson(res, 429, { error: 'rate_limited' })
       return

@@ -1,0 +1,74 @@
+import { once } from 'node:events'
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { createApp } from './app.ts'
+import { type EnvironmentVariables, readConfig } from './config.ts'
+import { openDatabase } from './db/database.ts'
+import { clientKey, createRateLimiter } from './http/rate-limit.ts'
+import { createEventHub } from './http/sse.ts'
+import { createLifecycleRepository } from './lifecycle/repository.ts'
+import { registerLifecycleRoutes } from './lifecycle/routes.ts'
+import { createLifecycleService } from './lifecycle/service.ts'
+import { createIdSource } from './runtime.ts'
+
+/** Serveur démarré : son adresse effective et son arrêt complet. */
+export interface RunningServer {
+  readonly url: string
+  /** Arrête les échéances, termine les flux temps réel, ferme le serveur HTTP puis la base. */
+  readonly close: () => Promise<void>
+}
+
+/** Mutations par client : rafale de 30, puis une par seconde. */
+const MUTATION_LIMIT = { capacity: 30, refillPerSecond: 1 }
+
+/** Écoute sur `host:port` (port 0 : port libre choisi par le système) et renvoie l'URL effective. */
+async function listen(server: Server, port: number, host: string): Promise<string> {
+  server.listen(port, host)
+  await once(server, 'listening')
+  const address = server.address() as AddressInfo
+  return `http://${host}:${address.port}`
+}
+
+/** Refuse les nouvelles connexions, coupe celles qui restent et attend la fermeture effective. */
+async function shutdown(server: Server): Promise<void> {
+  const closed = once(server, 'close')
+  server.close()
+  server.closeAllConnections()
+  await closed
+}
+
+/**
+ * Assemble et démarre le serveur complet à partir de l'environnement fourni.
+ * `process.env` n'est jamais lu ici : c'est le rôle de `index.ts`.
+ */
+export async function start(env: EnvironmentVariables): Promise<RunningServer> {
+  const config = readConfig(env)
+  const db = openDatabase(config.databasePath)
+  const hub = createEventHub()
+  const service = createLifecycleService({
+    repository: createLifecycleRepository(db),
+    hub,
+    ids: createIdSource(),
+    realNow: Date.now,
+  })
+  const limiter = createRateLimiter(MUTATION_LIMIT)
+  const app = createApp({
+    distDir: config.distDir,
+    revision: config.revision,
+    registerRoutes: (router) => registerLifecycleRoutes(router, service, hub),
+    allowMutation: (req) => limiter.allow(clientKey(req), Date.now()),
+  })
+  const server = createServer((req, res) => void app(req, res))
+  const url = await listen(server, config.port, config.host)
+  const timer = setInterval(service.tick, config.tickIntervalMs)
+  timer.unref()
+  return {
+    url,
+    close: async () => {
+      clearInterval(timer)
+      hub.close()
+      await shutdown(server)
+      db.close()
+    },
+  }
+}

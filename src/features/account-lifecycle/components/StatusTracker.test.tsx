@@ -66,6 +66,11 @@ describe('StatusTracker', () => {
     ])
   })
 
+  it('titles the history neutrally, since staff read it too', () => {
+    renderTracker('in_review')
+    expect(screen.getByText('Historique de la demande')).toBeInTheDocument()
+  })
+
   it('uses a custom region label when provided', () => {
     render(<StatusTracker view={trackerView(makeAccount())} history={[]} label="Suivi de la demande de Léa" />)
     expect(screen.getByRole('region', { name: 'Suivi de la demande de Léa' })).toBeInTheDocument()

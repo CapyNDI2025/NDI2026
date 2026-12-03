@@ -5,6 +5,8 @@ export interface ServerConfig {
   readonly databasePath: string
   readonly distDir: string
   readonly tickIntervalMs: number
+  /** Commit de l'image en cours d'exécution (`APP_REVISION`), `dev` hors déploiement. */
+  readonly revision: string
 }
 
 /** Valeurs brutes des variables d'environnement (`undefined` si absente). */
@@ -52,10 +54,11 @@ function readText(env: EnvironmentVariables, name: string, fallback: string): st
  */
 export function readConfig(env: EnvironmentVariables): ServerConfig {
   return {
-    port: readInteger(env, 'PORT', 8080, { min: 1, max: 65535 }),
+    port: readInteger(env, 'PORT', 8080, { min: 0, max: 65535 }),
     host: readText(env, 'HOST', '0.0.0.0'),
     databasePath: readText(env, 'DATABASE_PATH', 'data/ndi2026.sqlite'),
     distDir: readText(env, 'DIST_DIR', 'dist'),
     tickIntervalMs: readInteger(env, 'TICK_INTERVAL_MS', 15000, { min: 1000, max: MAX_TIMER_MS }),
+    revision: readText(env, 'APP_REVISION', 'dev'),
   }
 }

@@ -1,0 +1,127 @@
+import { describe, expect, it, vi } from 'vitest'
+import { ADMIN, LEAD, NOW, makeAccount, makeRequest, makeState } from '../../test/lifecycle-fixtures.ts'
+import { ClientError } from './client.ts'
+import type { LifecycleClient, LifecycleSnapshot } from './client.ts'
+import { createLocalClient } from './client-local.ts'
+import { DAY_MS } from './config.ts'
+import type { IdSource } from './engine.ts'
+import { createMemoryStore } from './store.ts'
+import type { AccessRequest, LifecycleEvent, LifecycleState } from './types.ts'
+
+const MEMBER = 'account-1'
+const ACTIVE = 'account-2'
+const CLOSE_AT = NOW + 10 * DAY_MS
+
+const START_REVIEW: LifecycleEvent = { type: 'start_review' }
+const APPROVE: LifecycleEvent = { type: 'approve' }
+const SCHEDULE: LifecycleEvent = { type: 'schedule_closure', closeAt: CLOSE_AT, retention: 'standard' }
+
+function counter(): IdSource {
+  let count = 0
+  return { next: () => `id-${++count}` }
+}
+
+function setup(initial: LifecycleState = makeState({ accounts: [] })) {
+  const store = createMemoryStore(initial)
+  const client = createLocalClient({ store, ids: counter(), realNow: () => NOW })
+  return { store, client }
+}
+
+function accountOf(state: LifecycleState, id: string) {
+  return state.accounts.find((account) => account.id === id)
+}
+
+describe('createLocalClient : parcours complet', () => {
+  it('suit la demande, la prise en charge, la validation, la prise en main, la fermeture et le rappel', async () => {
+    const { store, client } = setup()
+    const seen: number[] = []
+    const unsubscribe = client.subscribe((snapshot) => seen.push(snapshot.now))
+
+    const accountId = await client.submitRequest(makeRequest())
+    expect(accountOf(store.getState(), accountId)?.status).toBe('submitted')
+
+    await client.dispatch(ADMIN.id, accountId, START_REVIEW)
+    await client.dispatch(ADMIN.id, accountId, APPROVE)
+    expect(accountOf(store.getState(), accountId)?.status).toBe('active')
+
+    await client.completeOnboarding(accountId, accountId, 'profile')
+    expect(accountOf(store.getState(), accountId)?.onboardingDone).toEqual(['profile'])
+
+    await client.dispatch(accountId, accountId, SCHEDULE)
+    expect(accountOf(store.getState(), accountId)?.status).toBe('closure_scheduled')
+
+    await client.advanceClock(ADMIN.id, 8 * DAY_MS)
+    const reminded = store.getState()
+    expect(accountOf(reminded, accountId)?.closure?.reminderSentAt).toBe(NOW + 8 * DAY_MS)
+    expect(reminded.notifications.filter((item) => item.kind === 'closure_reminder')).toHaveLength(1)
+
+    await client.advanceClock(ADMIN.id, 3 * DAY_MS)
+    expect(accountOf(store.getState(), accountId)?.status).toBe('closed')
+
+    await client.resetClock(ADMIN.id)
+    const loaded = await client.load()
+    expect(loaded).toEqual({ state: store.getState(), now: NOW })
+    expect(loaded.state.clockOffsetMs).toBe(0)
+    expect(seen).toHaveLength(8)
+    expect(seen.at(-1)).toBe(NOW)
+
+    unsubscribe()
+    await client.resetClock(ADMIN.id)
+    expect(seen).toHaveLength(8)
+  })
+
+  it('diffuse à chaque abonné un instantané daté de l’horloge décalée', async () => {
+    const { client } = setup()
+    const listener = vi.fn<(snapshot: LifecycleSnapshot) => void>()
+    client.subscribe(listener)
+    await client.advanceClock(ADMIN.id, DAY_MS)
+    expect(listener).toHaveBeenCalledWith(expect.objectContaining({ now: NOW + DAY_MS }))
+  })
+})
+
+describe('createLocalClient : erreurs identiques à l’API', () => {
+  const base = makeState({
+    accounts: [makeAccount(), makeAccount({ id: ACTIVE, status: 'active', login: 'lea.martin' })],
+  })
+  const badRequest: AccessRequest = makeRequest({ fullName: '' })
+
+  const cases: readonly (readonly [string, (client: LifecycleClient) => Promise<unknown>, number, string])[] = [
+    ['demande invalide', (c) => c.submitRequest(badRequest), 400, 'invalid_request'],
+    ['événement : utilisateur inconnu', (c) => c.dispatch('nobody', MEMBER, START_REVIEW), 401, 'unknown_user'],
+    ['événement : rôle insuffisant', (c) => c.dispatch(LEAD.id, MEMBER, START_REVIEW), 403, 'forbidden'],
+    ['événement : compte introuvable', (c) => c.dispatch(ADMIN.id, 'ghost', START_REVIEW), 404, 'not_found'],
+    ['événement : transition impossible', (c) => c.dispatch(ADMIN.id, MEMBER, { type: 'resume' }), 409, 'invalid_transition'],
+    [
+      'événement : motif manquant',
+      (c) => c.dispatch(ADMIN.id, MEMBER, { type: 'pause', reason: ' ' }),
+      400,
+      'missing_reason',
+    ],
+    [
+      'événement : fermeture trop proche',
+      (c) => c.dispatch(ACTIVE, ACTIVE, { type: 'schedule_closure', closeAt: NOW + DAY_MS, retention: 'standard' }),
+      400,
+      'closure_too_soon',
+    ],
+    ['prise en main : pas le titulaire', (c) => c.completeOnboarding(ADMIN.id, ACTIVE, 'profile'), 403, 'forbidden'],
+    ['prise en main : compte non actif', (c) => c.completeOnboarding(MEMBER, MEMBER, 'profile'), 409, 'invalid_transition'],
+    ['horloge : utilisateur inconnu', (c) => c.advanceClock('nobody', DAY_MS), 401, 'unknown_user'],
+    ['horloge : réservée à l’admin', (c) => c.advanceClock(LEAD.id, DAY_MS), 403, 'forbidden'],
+    ['horloge : durée nulle', (c) => c.advanceClock(ADMIN.id, 0), 400, 'invalid_request'],
+    ['horloge : durée non finie', (c) => c.advanceClock(ADMIN.id, Number.NaN), 400, 'invalid_request'],
+    ['horloge : durée excessive', (c) => c.advanceClock(ADMIN.id, 31 * DAY_MS), 400, 'invalid_request'],
+    ['remise à zéro : utilisateur inconnu', (c) => c.resetClock('nobody'), 401, 'unknown_user'],
+    ['remise à zéro : réservée à l’admin', (c) => c.resetClock(ACTIVE), 403, 'forbidden'],
+  ]
+
+  it.each(cases)('%s', async (_label, action, status, code) => {
+    const { store, client } = setup(base)
+    const listener = vi.fn<(snapshot: LifecycleSnapshot) => void>()
+    client.subscribe(listener)
+    const failure: unknown = await action(client).catch((error: unknown) => error)
+    expect(failure).toBeInstanceOf(ClientError)
+    expect(failure).toMatchObject({ status, code })
+    expect(store.getState()).toBe(base)
+    expect(listener).not.toHaveBeenCalled()
+  })
+})

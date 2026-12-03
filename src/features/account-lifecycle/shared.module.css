@@ -83,6 +83,26 @@
   outline-offset: 2px;
 }
 
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--list-gap, 8px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.option {
+  composes: button;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: var(--option-justify, space-between);
+  gap: var(--option-gap, 8px);
+  text-align: left;
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -97,7 +117,7 @@
 .input {
   background-color: var(--bg);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 1px solid var(--text-muted);
   border-radius: var(--radius-sm);
   padding: 10px 12px;
   font-family: var(--font-body);
@@ -106,7 +126,7 @@
 
 .error {
   color: var(--accent);
-  font-size: 13px;
+  font-size: 14px;
   margin: 0;
 }
 
@@ -118,7 +138,7 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-muted);
 }
 

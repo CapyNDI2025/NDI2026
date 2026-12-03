@@ -29,28 +29,47 @@ function validateDate(value: string, earliestDate: string): { readonly closeAt: 
   return { closeAt }
 }
 
-/** Après une action utilisateur le bloc est remplacé : le focus passe au titre du nouvel état. */
-function useFocusOnStatusChange(account: Account): RefObject<HTMLHeadingElement | null> {
+/**
+ * Après une action faite dans ce panneau (programmer, annuler), le bloc est remplacé :
+ * le focus passe au titre du nouvel état. Un changement venu d'ailleurs ne vole pas le focus.
+ */
+function useFocusOnOwnAction(account: Account) {
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const acted = useRef(false)
   const previous = useRef({ id: account.id, status: account.status })
   useEffect(() => {
-    if (previous.current.id === account.id && previous.current.status !== account.status) {
-      headingRef.current?.focus()
+    const { id, status } = previous.current
+    if (id !== account.id || status !== account.status) {
+      if (id === account.id && acted.current) {
+        headingRef.current?.focus()
+      }
+      acted.current = false
     }
     previous.current = { id: account.id, status: account.status }
   }, [account.id, account.status])
-  return headingRef
+  function markAction() {
+    acted.current = true
+  }
+  return { headingRef, markAction }
 }
 
 export function ClosurePanel({ account, earliestDate, countdown, canManage, onSchedule, onCancel }: ClosurePanelProps) {
-  const headingRef = useFocusOnStatusChange(account)
+  const { headingRef, markAction } = useFocusOnOwnAction(account)
+  function schedule(closeAt: number, retention: RetentionPolicy) {
+    markAction()
+    onSchedule(closeAt, retention)
+  }
+  function cancel() {
+    markAction()
+    onCancel()
+  }
   if (account.status === 'active') {
     return canManage ? (
       <ScheduleForm
         key={account.id}
         headingRef={headingRef}
         earliestDate={earliestDate}
-        onSchedule={onSchedule}
+        onSchedule={schedule}
       />
     ) : null
   }
@@ -79,7 +98,7 @@ export function ClosurePanel({ account, earliestDate, countdown, canManage, onSc
         </dl>
         {canManage && (
           <div className={shared.row}>
-            <button type="button" className={shared.button} onClick={onCancel}>
+            <button type="button" className={shared.button} onClick={cancel}>
               {EVENT_LABELS.cancel_closure}
             </button>
           </div>
@@ -111,9 +130,19 @@ interface ScheduleFormProps {
   readonly onSchedule: (closeAt: number, retention: RetentionPolicy) => void
 }
 
-function ScheduleForm({ headingRef, earliestDate, onSchedule }: ScheduleFormProps) {
-  const baseId = useId()
-  const errorId = `${baseId}-error`
+interface ScheduleFormState {
+  readonly date: string
+  readonly retention: RetentionPolicy
+  readonly error: string | null
+  readonly setRetention: (policy: RetentionPolicy) => void
+  readonly handleDateChange: (event: ChangeEvent<HTMLInputElement>) => void
+  readonly handleSubmit: (event: SyntheticEvent) => void
+}
+
+function useScheduleForm(
+  earliestDate: string,
+  onSchedule: (closeAt: number, retention: RetentionPolicy) => void,
+): ScheduleFormState {
   const [date, setDate] = useState('')
   const [retention, setRetention] = useState<RetentionPolicy>('standard')
   const [error, setError] = useState<string | null>(null)
@@ -134,31 +163,28 @@ function ScheduleForm({ headingRef, earliestDate, onSchedule }: ScheduleFormProp
     onSchedule(result.closeAt, retention)
   }
 
+  return { date, retention, error, setRetention, handleDateChange, handleSubmit }
+}
+
+function ScheduleForm({ headingRef, earliestDate, onSchedule }: ScheduleFormProps) {
+  const baseId = useId()
+  const { date, retention, error, setRetention, handleDateChange, handleSubmit } = useScheduleForm(
+    earliestDate,
+    onSchedule,
+  )
+
   return (
     <form className={shared.panel} onSubmit={handleSubmit} noValidate>
       <h2 className={shared.title} ref={headingRef} tabIndex={-1}>
         Départ maîtrisé
       </h2>
-      <div className={shared.field}>
-        <label className={shared.label} htmlFor={`${baseId}-date`}>
-          Date de fermeture
-        </label>
-        <input
-          id={`${baseId}-date`}
-          className={shared.input}
-          type="date"
-          min={earliestDate}
-          value={date}
-          onChange={handleDateChange}
-          aria-invalid={error !== null}
-          aria-describedby={error === null ? undefined : errorId}
-        />
-        {error !== null && (
-          <p className={shared.error} id={errorId} role="alert">
-            {error}
-          </p>
-        )}
-      </div>
+      <DateField
+        baseId={baseId}
+        min={earliestDate}
+        value={date}
+        error={error}
+        onChange={handleDateChange}
+      />
       <RetentionFieldset name={`${baseId}-retention`} value={retention} onChange={setRetention} />
       <div className={shared.row}>
         <button type="submit" className={`${shared.button} ${shared.primary}`}>
@@ -166,6 +192,40 @@ function ScheduleForm({ headingRef, earliestDate, onSchedule }: ScheduleFormProp
         </button>
       </div>
     </form>
+  )
+}
+
+interface DateFieldProps {
+  readonly baseId: string
+  readonly min: string
+  readonly value: string
+  readonly error: string | null
+  readonly onChange: (event: ChangeEvent<HTMLInputElement>) => void
+}
+
+function DateField({ baseId, min, value, error, onChange }: DateFieldProps) {
+  const errorId = `${baseId}-error`
+  return (
+    <div className={shared.field}>
+      <label className={shared.label} htmlFor={`${baseId}-date`}>
+        Date de fermeture
+      </label>
+      <input
+        id={`${baseId}-date`}
+        className={shared.input}
+        type="date"
+        min={min}
+        value={value}
+        onChange={onChange}
+        aria-invalid={error !== null}
+        aria-describedby={error === null ? undefined : errorId}
+      />
+      {error !== null && (
+        <p className={shared.error} id={errorId} role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   )
 }
 

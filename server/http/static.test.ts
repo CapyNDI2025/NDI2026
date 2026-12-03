@@ -1,13 +1,12 @@
 // @vitest-environment node
 import fs from 'node:fs'
-import { createServer, type IncomingMessage, request, type Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import { type IncomingMessage, request } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { startTestServer } from '../testing/http-server.ts'
 import { createStaticHandler } from './static.ts'
 
-let server: Server | null = null
 let tmp: string | null = null
 
 /** Racine servie : `<tmp>/site` (index.html, assets/app.js) ; `<tmp>/secret.txt` est hors racine. */
@@ -20,7 +19,7 @@ async function serveSite(tweak: (req: IncomingMessage) => void = () => undefined
   fs.writeFileSync(path.join(root, 'blob.xyz'), 'bin')
   fs.writeFileSync(path.join(tmp, 'secret.txt'), 'SECRET')
   const handler = createStaticHandler(root)
-  server = createServer((req, res) => {
+  const { url } = await startTestServer((req, res) => {
     tweak(req)
     handler(req, res).then((handled) => {
       if (!handled) {
@@ -29,8 +28,7 @@ async function serveSite(tweak: (req: IncomingMessage) => void = () => undefined
       }
     })
   })
-  await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve))
-  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  return url
 }
 
 /** Requête avec chemin brut (fetch normalise `..`, ce qui masquerait l'attaque). */
@@ -48,8 +46,6 @@ function rawGet(base: string, rawPath: string, method = 'GET'): Promise<{ status
 }
 
 afterEach(async () => {
-  await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()))
-  server = null
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true })
   tmp = null
 })

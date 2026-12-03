@@ -33,7 +33,7 @@ export function Inbox({ notifications }: InboxProps) {
       {notifications.length === 0 ? (
         <p className={shared.muted}>Aucun message</p>
       ) : (
-        <ul className={styles.list}>
+        <ul className={`${shared.list} ${styles.list}`}>
           {notifications.map((notification) => (
             <li key={notification.id} className={styles.item}>
               <details>

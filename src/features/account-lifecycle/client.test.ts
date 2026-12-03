@@ -1,18 +1,27 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeRequest, makeState } from '../../test/lifecycle-fixtures.ts'
 import { ClientError, createHttpClient, parseSnapshot } from './client.ts'
-import type { EventSourceLike, LifecycleSnapshot } from './client.ts'
+import type { EventSourceLike, LifecycleClient, HttpClientOptions, LifecycleSnapshot } from './client.ts'
 
 const SNAPSHOT: LifecycleSnapshot = { state: makeState(), now: 1_000 }
 const BASE = 'http://api.test'
+
+type Listener = (snapshot: LifecycleSnapshot) => void
 
 type SnapshotListener = (event: MessageEvent<string>) => void
 
 class FakeSource implements EventSourceLike {
   closed = false
   private listener: SnapshotListener | null = null
-  addEventListener(_type: 'snapshot', listener: SnapshotListener): void {
-    this.listener = listener
+  private errorListener: (() => void) | null = null
+  addEventListener(type: 'snapshot', listener: SnapshotListener): void
+  addEventListener(type: 'error', listener: () => void): void
+  addEventListener(type: 'snapshot' | 'error', listener: SnapshotListener | (() => void)): void {
+    if (type === 'error') this.errorListener = listener as () => void
+    else this.listener = listener as SnapshotListener
+  }
+  fail(): void {
+    this.errorListener?.()
   }
   close(): void {
     this.closed = true
@@ -26,7 +35,7 @@ function reply(status: number, body: unknown): Response {
   return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status })
 }
 
-function setup(response: Response = reply(200, SNAPSHOT)) {
+function setup(response: Response = reply(200, SNAPSHOT), extra: Partial<HttpClientOptions> = {}) {
   const fetchFn = vi.fn<typeof fetch>(() => Promise.resolve(response.clone()))
   const sources: FakeSource[] = []
   const openEventSource = vi.fn<(url: string) => EventSourceLike>(() => {
@@ -34,7 +43,7 @@ function setup(response: Response = reply(200, SNAPSHOT)) {
     sources.push(source)
     return source
   })
-  return { client: createHttpClient({ baseUrl: BASE, fetchFn, openEventSource }), fetchFn, openEventSource, sources }
+  return { client: createHttpClient({ baseUrl: BASE, fetchFn, openEventSource, ...extra }), fetchFn, openEventSource, sources }
 }
 
 function lastCall(fetchFn: ReturnType<typeof setup>['fetchFn']): { url: string; init: RequestInit } {
@@ -92,6 +101,19 @@ describe('load', () => {
   })
 })
 
+describe('network failure', () => {
+  it.each([
+    ['load', (client: LifecycleClient) => client.load()],
+    ['a mutation', (client: LifecycleClient) => client.advanceClock('u', 1)],
+  ])('maps a rejected fetch to network_error on %s', async (_label, run) => {
+    const { client, fetchFn } = setup()
+    fetchFn.mockRejectedValue(new TypeError('Failed to fetch'))
+    const failure = await run(client).catch((error: unknown) => error)
+    expect(failure).toBeInstanceOf(ClientError)
+    expect(failure).toMatchObject({ status: 0, code: 'network_error' })
+  })
+})
+
 describe('mutations', () => {
   it('submits a request and returns the account id', async () => {
     const request = makeRequest()
@@ -134,6 +156,16 @@ describe('mutations', () => {
     const { url, init } = lastCall(fetchFn)
     expect(url).toBe(`${BASE}/api/lifecycle/clock`)
     expect(JSON.parse(String(init.body))).toEqual({ reset: true })
+  })
+
+  it.each([
+    ['completeOnboarding', (client: LifecycleClient) => client.completeOnboarding('demo-user', 'acc-1', 'profile')],
+    ['advanceClock', (client: LifecycleClient) => client.advanceClock('demo-user', 1)],
+    ['resetClock', (client: LifecycleClient) => client.resetClock('demo-user')],
+  ])('sends the demo user header on %s', async (_label, run) => {
+    const { client, fetchFn } = setup()
+    await run(client)
+    expect(lastCall(fetchFn).init.headers).toEqual({ 'Content-Type': 'application/json', 'X-Demo-User': 'demo-user' })
   })
 
   it('propagates server errors', async () => {
@@ -201,5 +233,81 @@ describe('subscribe', () => {
     off()
     sources[0]?.emit(JSON.stringify(SNAPSHOT))
     expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('replays the last event snapshot to a late subscriber', () => {
+    const { client, sources } = setup()
+    client.subscribe(vi.fn<Listener>())
+    sources[0]?.emit(JSON.stringify(SNAPSHOT))
+    const late = vi.fn<Listener>()
+    client.subscribe(late)
+    expect(late).toHaveBeenCalledExactlyOnceWith(SNAPSHOT)
+  })
+
+  it('replays the snapshot fetched by load, and keeps ignoring invalid ones', async () => {
+    const { client, sources } = setup()
+    await client.load()
+    const first = vi.fn<Listener>()
+    client.subscribe(first)
+    sources[0]?.emit('{broken')
+    expect(first).toHaveBeenCalledExactlyOnceWith(SNAPSHOT)
+  })
+})
+
+describe('reconnection', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('closes, waits, reopens and reloads after an error', async () => {
+    vi.useFakeTimers()
+    const { client, fetchFn, openEventSource, sources } = setup()
+    const listener = vi.fn<Listener>()
+    client.subscribe(listener)
+    sources[0]?.fail()
+    expect(sources[0]?.closed).toBe(true)
+    await vi.advanceTimersByTimeAsync(1_999)
+    expect(openEventSource).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(openEventSource).toHaveBeenCalledTimes(2)
+    expect(lastCall(fetchFn).url).toBe(`${BASE}/api/lifecycle/state`)
+    expect(listener).toHaveBeenCalledExactlyOnceWith(SNAPSHOT)
+    sources[1]?.fail()
+    expect(sources[1]?.closed).toBe(true)
+  })
+
+  it('honours a custom delay and survives a failed reload', async () => {
+    vi.useFakeTimers()
+    const { client, fetchFn, openEventSource, sources } = setup(undefined, { reconnectDelayMs: 50 })
+    fetchFn.mockRejectedValue(new TypeError('offline'))
+    const listener = vi.fn<Listener>()
+    client.subscribe(listener)
+    sources[0]?.fail()
+    await vi.advanceTimersByTimeAsync(50)
+    expect(openEventSource).toHaveBeenCalledTimes(2)
+    sources[1]?.emit(JSON.stringify(SNAPSHOT))
+    expect(listener).toHaveBeenCalledExactlyOnceWith(SNAPSHOT)
+  })
+
+  it('does not open a second source for a subscriber arriving during the wait', async () => {
+    vi.useFakeTimers()
+    const { client, openEventSource, sources } = setup()
+    client.subscribe(vi.fn<Listener>())
+    sources[0]?.fail()
+    client.subscribe(vi.fn<Listener>())
+    expect(openEventSource).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(openEventSource).toHaveBeenCalledTimes(2)
+  })
+
+  it('gives up when the last listener leaves during the wait', async () => {
+    vi.useFakeTimers()
+    const { client, fetchFn, openEventSource, sources } = setup()
+    const off = client.subscribe(vi.fn<Listener>())
+    sources[0]?.fail()
+    off()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(openEventSource).toHaveBeenCalledTimes(1)
+    expect(fetchFn).not.toHaveBeenCalled()
   })
 })

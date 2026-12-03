@@ -81,7 +81,7 @@ describe('parseState', () => {
     ['an unknown onboarding step', withAccount({ onboardingDone: ['sleep'] })],
     ['a history entry with an unknown origin', withAccount({ history: [{ ...SCHEDULED.history[0], from: 'lost' }] })],
     ['a history entry with a numeric note', withAccount({ history: [{ ...SCHEDULED.history[0], note: 3 }] })],
-  ])('rejects %s', (_label, raw) => {
+  ])('rejects a state: %s', (_label, raw) => {
     expect(parseState(raw)).toBeNull()
   })
 })
@@ -99,7 +99,7 @@ describe('isAccessRequest', () => {
     ['an unknown equipment', { ...makeRequest(), equipment: ['jetpack'] }],
     ['a non-array equipment', { ...makeRequest(), equipment: 'gps-beacon' }],
     ['a missing motivation', { ...makeRequest(), motivation: undefined }],
-  ])('rejects %s', (_label, raw) => {
+  ])('rejects a request: %s', (_label, raw) => {
     expect(isAccessRequest(raw)).toBe(false)
   })
 })
@@ -119,7 +119,7 @@ describe('isLifecycleEvent', () => {
     ['a rejection with a numeric reason', { type: 'reject', reason: 42 }],
     ['a closure with a string date', { type: 'schedule_closure', closeAt: 'demain', retention: 'standard' }],
     ['a closure with an unknown retention', { type: 'schedule_closure', closeAt: NOW, retention: 'forever' }],
-  ])('rejects %s', (_label, raw) => {
+  ])('rejects an event: %s', (_label, raw) => {
     expect(isLifecycleEvent(raw)).toBe(false)
   })
 })

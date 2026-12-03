@@ -32,6 +32,16 @@ function renderPanel(account: Account, options: PanelOptions = {}) {
   return { onSchedule, onCancel, container: view.container }
 }
 
+function rerenderProps() {
+  return {
+    earliestDate: EARLIEST,
+    countdown: null,
+    canManage: true,
+    onSchedule: vi.fn<(closeAt: number, retention: RetentionPolicy) => void>(),
+    onCancel: vi.fn<() => void>(),
+  }
+}
+
 const active = makeAccount({ status: 'active', login: 'lea.martin' })
 
 function scheduled(reminderSentAt: number | null, retention: 'standard' | 'extended' = 'standard') {
@@ -162,13 +172,7 @@ describe('ClosurePanel', () => {
 
   it('resets the form when another account is displayed', async () => {
     const user = userEvent.setup()
-    const props = {
-      earliestDate: EARLIEST,
-      countdown: null,
-      canManage: true,
-      onSchedule: vi.fn<(closeAt: number, retention: RetentionPolicy) => void>(),
-      onCancel: vi.fn<() => void>(),
-    }
+    const props = rerenderProps()
     const { rerender } = render(<ClosurePanel account={active} {...props} />)
     const input = screen.getByLabelText('Date de fermeture')
     fireEvent.change(input, { target: { value: '2026-12-20' } })
@@ -184,26 +188,32 @@ describe('ClosurePanel', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('moves focus to the new heading on a status change, not on an account change', () => {
-    const props = {
-      earliestDate: EARLIEST,
-      countdown: null,
-      canManage: true,
-      onSchedule: vi.fn<(closeAt: number, retention: RetentionPolicy) => void>(),
-      onCancel: vi.fn<() => void>(),
-    }
+  it('focuses the new heading only after an action made in this panel', async () => {
+    const user = userEvent.setup()
+    const props = rerenderProps()
     const { rerender } = render(<ClosurePanel account={active} {...props} />)
     expect(document.body).toHaveFocus()
 
+    fireEvent.change(screen.getByLabelText('Date de fermeture'), { target: { value: '2026-12-20' } })
+    await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
     rerender(<ClosurePanel account={scheduled(null)} {...props} />)
-    const banner = screen.getByRole('heading', { name: 'Fermeture programmée' })
-    expect(banner).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Fermeture programmée' })).toHaveFocus()
 
+    await user.click(screen.getByRole('button', { name: 'Annuler la fermeture' }))
     rerender(<ClosurePanel account={active} {...props} />)
-    const form = screen.getByRole('heading', { name: 'Départ maîtrisé' })
-    expect(form).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Départ maîtrisé' })).toHaveFocus()
+  })
 
-    form.blur()
+  it('does not steal focus when the status changes from elsewhere or the account changes', () => {
+    const props = rerenderProps()
+    const { rerender } = render(<ClosurePanel account={active} {...props} />)
+
+    rerender(<ClosurePanel account={scheduled(null)} {...props} />)
+    expect(document.body).toHaveFocus()
+
+    rerender(<ClosurePanel account={makeAccount({ status: 'closed', closedAt: NOW, purgeAt: NOW + DAY_MS })} {...props} />)
+    expect(document.body).toHaveFocus()
+
     rerender(<ClosurePanel account={makeAccount({ id: 'account-3', status: 'closure_scheduled', closure: scheduled(null).closure })} {...props} />)
     expect(document.body).toHaveFocus()
   })
