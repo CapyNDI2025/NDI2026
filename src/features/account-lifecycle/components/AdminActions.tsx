@@ -17,7 +17,10 @@ const REASON_FIELD_LABELS: Readonly<Record<ReasonEventType, string>> = {
 interface AdminActionsProps {
   readonly account: Account
   readonly available: readonly LifecycleEventType[]
-  readonly onAction: (event: LifecycleEvent) => void
+  /** Une action est en cours : les boutons sont désactivés. */
+  readonly busy?: boolean
+  /** Renvoie `true` si l'action a abouti : le formulaire de motif ne se ferme qu'à ce moment-là. */
+  readonly onAction: (event: LifecycleEvent) => Promise<boolean>
 }
 
 interface PendingReason {
@@ -32,11 +35,12 @@ function isReasonEvent(type: ReviewEventType): type is ReasonEventType {
 interface ActionButtonsProps {
   readonly types: readonly ReviewEventType[]
   readonly openType: ReasonEventType | null
+  readonly busy?: boolean
   readonly triggers: RefObject<Partial<Record<ReviewEventType, HTMLButtonElement | null>>>
   readonly onClick: (type: ReviewEventType) => void
 }
 
-function ActionButtons({ types, openType, triggers, onClick }: ActionButtonsProps) {
+function ActionButtons({ types, openType, busy, triggers, onClick }: ActionButtonsProps) {
   return (
     <div className={shared.row}>
       {types.map((type) => (
@@ -48,6 +52,7 @@ function ActionButtons({ types, openType, triggers, onClick }: ActionButtonsProp
           type="button"
           className={`${shared.button} ${type === 'approve' ? shared.primary : ''}`}
           aria-expanded={isReasonEvent(type) ? openType === type : undefined}
+          disabled={busy}
           onClick={() => onClick(type)}
         >
           {EVENT_LABELS[type]}
@@ -57,7 +62,7 @@ function ActionButtons({ types, openType, triggers, onClick }: ActionButtonsProp
   )
 }
 
-function useReviewActions(account: Account, onAction: (event: LifecycleEvent) => void) {
+function useReviewActions(account: Account, onAction: AdminActionsProps['onAction']) {
   const [pending, setPending] = useState<PendingReason | null>(null)
   const zone = useRef<HTMLHeadingElement>(null)
   const triggers = useRef<Partial<Record<ReviewEventType, HTMLButtonElement | null>>>({})
@@ -68,7 +73,7 @@ function useReviewActions(account: Account, onAction: (event: LifecycleEvent) =>
       setPending({ accountId: account.id, type })
       return
     }
-    onAction({ type })
+    void onAction({ type })
     zone.current?.focus()
   }
 
@@ -77,16 +82,18 @@ function useReviewActions(account: Account, onAction: (event: LifecycleEvent) =>
     triggers.current[type]?.focus()
   }
 
-  function confirm(type: ReasonEventType, reason: string) {
-    setPending(null)
-    onAction({ type, reason })
-    zone.current?.focus()
+  /** En cas d'échec, le formulaire reste ouvert avec le motif saisi. */
+  async function confirm(type: ReasonEventType, reason: string) {
+    if (await onAction({ type, reason })) {
+      setPending(null)
+      zone.current?.focus()
+    }
   }
 
   return { zone, triggers, openType, handleClick, cancel, confirm }
 }
 
-export function AdminActions({ account, available, onAction }: AdminActionsProps) {
+export function AdminActions({ account, available, busy, onAction }: AdminActionsProps) {
   const { zone, triggers, openType, handleClick, cancel, confirm } = useReviewActions(account, onAction)
   const visible = REVIEW_EVENTS.filter((type) => available.includes(type))
 
@@ -95,12 +102,15 @@ export function AdminActions({ account, available, onAction }: AdminActionsProps
       <h3 ref={zone} className={shared.srOnly} tabIndex={-1}>
         Actions de revue
       </h3>
-      <ActionButtons types={visible} openType={openType} triggers={triggers} onClick={handleClick} />
+      <ActionButtons types={visible} openType={openType} busy={busy} triggers={triggers} onClick={handleClick} />
       {openType !== null && (
         <ReasonForm
           key={openType}
           title={REASON_FIELD_LABELS[openType]}
-          onConfirm={(reason) => confirm(openType, reason)}
+          busy={busy}
+          onConfirm={(reason) => {
+            void confirm(openType, reason)
+          }}
           onCancel={() => cancel(openType)}
         />
       )}

@@ -43,6 +43,20 @@ describe('OnboardingGuide', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/terminée/)
   })
 
+  it('waits for the end of the action before moving focus to the next step', async () => {
+    const onComplete = vi.fn<(id: OnboardingStepId) => void>()
+    const progressed = makeAccount({ onboardingDone: ['profile'] })
+    const { rerender } = render(<OnboardingGuide account={makeAccount()} onComplete={onComplete} />)
+    await userEvent.setup().click(screen.getAllByRole('button', { name: MARK_DONE })[0] as HTMLElement)
+
+    rerender(<OnboardingGuide account={progressed} busy onComplete={onComplete} />)
+    const next = screen.getAllByRole('button', { name: MARK_DONE })[0]
+    expect(next).toBeDisabled()
+
+    rerender(<OnboardingGuide account={progressed} busy={false} onComplete={onComplete} />)
+    expect(next).toHaveFocus()
+  })
+
   it('exposes a progress bar with its value and a label', () => {
     render(<OnboardingGuide account={makeAccount({ onboardingDone: ['profile'] })} onComplete={vi.fn<(id: string) => void>()} />)
 

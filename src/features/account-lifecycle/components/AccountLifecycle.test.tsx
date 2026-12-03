@@ -2,12 +2,28 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ADMIN, makeAccount, makeRequest, makeState, NOW } from '../../../test/lifecycle-fixtures.ts'
+import { confirmWithReason, deferred } from '../../../test/lifecycle-actions.ts'
 import { ClientError } from '../client.ts'
 import type { LifecycleClient, LifecycleSnapshot } from '../client.ts'
 import { DAY_MS } from '../config.ts'
 import { formatDateTime, isoDateToEpoch } from '../format.ts'
 import { readSession, writeSession } from '../session.ts'
+import type { LifecycleView } from '../useLifecycle.ts'
 import { AccountLifecycle } from './AccountLifecycle.tsx'
+
+/** Un test peut remplacer `perform` du vrai hook : `busy` ne bouge plus, seule la garde du conteneur protège. */
+const hook = vi.hoisted((): { perform: LifecycleView['perform'] | null } => ({ perform: null }))
+
+vi.mock('../useLifecycle.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../useLifecycle.ts')>()
+  return {
+    ...actual,
+    useLifecycle: (client: LifecycleClient) => {
+      const view = actual.useLifecycle(client)
+      return hook.perform === null ? view : { ...view, perform: hook.perform }
+    },
+  }
+})
 
 const PENDING = makeAccount({ id: 'account-pending', request: makeRequest({ fullName: 'Noé Petit' }) })
 const ACTIVE = makeAccount({ id: 'account-active', status: 'active', login: 'lea.martin' })
@@ -55,6 +71,11 @@ function setup({ load = () => Promise.resolve({ state: STATE, now: NOW }), userI
   return { client, user, push }
 }
 
+/** Le compte du nouveau venu arrive dans l'état publié. */
+function pushNewcomer(push: ReturnType<typeof setup>['push']) {
+  push({ state: { ...STATE, accounts: [...STATE.accounts, makeAccount({ id: 'account-new', request: NEWCOMER })] }, now: NOW })
+}
+
 async function submitNewcomerRequest(user: User) {
   await user.click(screen.getByLabelText(/^Nom complet/))
   await user.keyboard(`${NEWCOMER.fullName}{Tab}${NEWCOMER.email}{Enter}`)
@@ -69,6 +90,7 @@ async function submitNewcomerRequest(user: User) {
 describe('AccountLifecycle', () => {
   afterEach(() => {
     sessionStorage.clear()
+    hook.perform = null
   })
 
   it('shows a loading message, then the demo accounts with an empty alert region', async () => {
@@ -81,7 +103,7 @@ describe('AccountLifecycle', () => {
   it('opens the HQ space for a staff member, follows the demo clock and sends their actions', async () => {
     const { client, user, push } = setup()
     await user.click(await screen.findByRole('button', { name: /Camille Durand/ }))
-    expect(screen.getByRole('heading', { name: 'Espace QG' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Espace QG' })).toHaveFocus()
     expect(readSession(sessionStorage)).toEqual({ userId: ADMIN.id })
 
     push({ state: { ...STATE, clockOffsetMs: DAY_MS }, now: NOW + DAY_MS })
@@ -98,7 +120,7 @@ describe('AccountLifecycle', () => {
   it('lets a member complete an onboarding step and schedule the closure', async () => {
     const { client, user } = setup()
     await user.click(await screen.findByRole('button', { name: /Léa Martin/ }))
-    expect(screen.getByRole('heading', { name: 'Bonjour Léa' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Bonjour Léa' })).toHaveFocus()
 
     await user.click(screen.getByRole('button', { name: 'Marquer « Compléter mon profil » comme fait' }))
     await user.type(screen.getByLabelText('Date de fermeture'), '2026-12-20')
@@ -120,7 +142,9 @@ describe('AccountLifecycle', () => {
   it('walks a newcomer from the access request to the live tracking of their file', async () => {
     const { client, user, push } = setup()
     await user.click(await screen.findByRole('button', { name: 'Demander un accès' }))
+    expect(screen.getByRole('heading', { name: 'Demande d’accès à l’expédition' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(screen.getByRole('heading', { name: 'Connexion' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Demander un accès' }))
     await submitNewcomerRequest(user)
     expect(client.submitRequest).toHaveBeenCalledWith(NEWCOMER)
@@ -129,8 +153,25 @@ describe('AccountLifecycle', () => {
     expect(readSession(sessionStorage)).toEqual({ userId: 'account-new' })
     expect(screen.getByRole('heading', { name: 'Demande envoyée, Noa !' })).toBeInTheDocument()
 
-    push({ state: { ...STATE, accounts: [...STATE.accounts, makeAccount({ id: 'account-new', request: NEWCOMER })] }, now: NOW })
-    expect(screen.getByRole('heading', { name: 'Bonjour Noa' })).toBeInTheDocument()
+    pushNewcomer(push)
+    expect(screen.getByRole('heading', { name: 'Bonjour Noa' })).toHaveFocus()
+  })
+
+  it('leaves the focus alone on the first render and on an update from another tab', async () => {
+    const { push } = setup({ userId: 'account-new' })
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).not.toHaveFocus()
+
+    pushNewcomer(push)
+    expect(screen.getByRole('heading', { name: 'Bonjour Noa' })).not.toHaveFocus()
+  })
+
+  it('spends the focus request on the next screen only, not on a later update from another tab', async () => {
+    const { user, push } = setup()
+    await user.click(await screen.findByRole('button', { name: /Léa Martin/ }))
+    expect(screen.getByRole('heading', { name: 'Bonjour Léa' })).toHaveFocus()
+
+    push({ state: { ...STATE, accounts: [PENDING] }, now: NOW })
+    expect(screen.getByRole('heading', { name: 'Connexion' })).not.toHaveFocus()
   })
 
   it('reports a refused action in the alert region, then clears it when switching account', async () => {
@@ -140,9 +181,73 @@ describe('AccountLifecycle', () => {
     expect(await screen.findByText("Vous n'avez pas le droit d'effectuer cette action.")).toHaveAttribute('role', 'alert')
 
     await user.click(screen.getByRole('button', { name: 'Changer de compte' }))
-    expect(screen.getByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Connexion' })).toHaveFocus()
     expect(screen.getByRole('alert')).toBeEmptyDOMElement()
     expect(readSession(sessionStorage)).toBeNull()
+  })
+
+  it('keeps the reason form and the typed reason when the refusal fails', async () => {
+    const { client, user } = setup({ userId: ADMIN.id })
+    client.dispatch.mockRejectedValueOnce(new ClientError(409, 'invalid_transition'))
+    await screen.findByRole('heading', { name: 'Espace QG' })
+
+    await confirmWithReason(user, 'Refuser', 'Motif du refus', 'Hors périmètre')
+
+    expect(screen.getByRole('alert')).toHaveTextContent("Cette action n'est pas possible dans l'état actuel du dossier.")
+    expect(screen.getByLabelText('Motif du refus')).toHaveValue('Hors périmètre')
+  })
+
+  it('sends a double-clicked action once, then accepts the next one', async () => {
+    const action = deferred<boolean>()
+    const perform = vi.fn<LifecycleView['perform']>(() => action.promise)
+    hook.perform = perform
+    const { user } = setup({ userId: ADMIN.id })
+    const approve = await screen.findByRole('button', { name: 'Valider' })
+
+    await user.dblClick(approve)
+    expect(perform).toHaveBeenCalledOnce()
+
+    await act(async () => action.resolve(true))
+    await user.click(approve)
+    expect(perform).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    [ADMIN.id, 'dispatch', 'Prendre en charge', 'Valider'],
+    [ACTIVE.id, 'completeOnboarding', 'Marquer « Compléter mon profil » comme fait', 'Programmer la fermeture'],
+  ] as const)('disables the actions of %s while one is running', async (userId, method, name, other) => {
+    const { client, user } = setup({ userId })
+    const action = deferred<undefined>()
+    client[method].mockReturnValueOnce(action.promise)
+    const button = await screen.findByRole('button', { name })
+
+    await user.click(button)
+    expect(button).toBeDisabled()
+    expect(screen.getByRole('button', { name: other })).toBeDisabled()
+    expect(screen.getByRole('alert').parentElement).toHaveAttribute('aria-busy', 'true')
+
+    await act(async () => action.resolve(undefined))
+    expect(button).toBeEnabled()
+  })
+
+  it('clears the alert when the access request is cancelled', async () => {
+    const { client, user } = setup()
+    client.submitRequest.mockRejectedValueOnce(new ClientError(400, 'invalid_request'))
+    await user.click(await screen.findByRole('button', { name: 'Demander un accès' }))
+    await submitNewcomerRequest(user)
+    expect(screen.getByRole('alert')).toHaveTextContent('Les informations envoyées sont invalides.')
+
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement()
+  })
+
+  it('marks the page busy until the first snapshot arrives', async () => {
+    setup()
+    const root = screen.getByRole('alert').parentElement
+    expect(root).toHaveAttribute('aria-busy', 'true')
+
+    await screen.findByRole('heading', { name: 'Connexion' })
+    expect(root).toHaveAttribute('aria-busy', 'false')
   })
 
   it('keeps the loading message and explains why the state could not be loaded', async () => {

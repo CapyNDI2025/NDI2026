@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { Ref } from 'react'
 import { EQUIPMENT_LABELS, EXPEDITION_ROLE_LABELS, STATUS_LABELS } from '../labels.ts'
 import { formatDate, isoDateToEpoch } from '../format.ts'
 import { availableEvents } from '../machine.ts'
@@ -15,11 +16,16 @@ import { StatusTracker } from './StatusTracker.tsx'
 import styles from './HqSpace.module.css'
 
 interface HqSpaceProps {
+  /** Reçoit le focus quand le conteneur le demande (ouverture de l'espace). */
+  readonly titleRef?: Ref<HTMLHeadingElement>
   readonly staffMember: StaffMember
   readonly accounts: readonly Account[]
   readonly now: number
   readonly inbox: readonly Notification[]
-  readonly onAction: (accountId: string, event: LifecycleEvent) => void
+  /** Une action est en cours : les boutons d'action sont désactivés. */
+  readonly busy?: boolean
+  /** Renvoie `true` si l'action a abouti. */
+  readonly onAction: (accountId: string, event: LifecycleEvent) => Promise<boolean>
   readonly onAdvanceClock: (ms: number) => void
   readonly onResetClock: () => void
 }
@@ -54,10 +60,12 @@ function RequestDetails({ account }: { readonly account: Account }) {
 }
 
 export function HqSpace({
+  titleRef,
   staffMember,
   accounts,
   now,
   inbox,
+  busy,
   onAction,
   onAdvanceClock,
   onResetClock,
@@ -87,7 +95,9 @@ export function HqSpace({
 
   return (
     <div className={shared.stack}>
-      <h2 className={shared.title}>Espace QG</h2>
+      <h2 className={shared.title} ref={titleRef} tabIndex={-1}>
+        Espace QG
+      </h2>
       <div className={styles.layout}>
         <section aria-label="File des demandes">
           <AdminQueue accounts={accounts} selectedId={selected?.id ?? null} onSelect={handleSelect} />
@@ -115,17 +125,21 @@ export function HqSpace({
               <AdminActions
                 account={selected}
                 available={availableEvents(selected, actor)}
+                busy={busy}
                 onAction={(event) => onAction(selected.id, event)}
               />
               <ClosurePanel
                 account={selected}
                 canManage
+                busy={busy}
                 earliestDate={earliestClosureDate(now)}
                 countdown={closureCountdown(selected, now)}
-                onSchedule={(closeAt, retention) =>
-                  onAction(selected.id, { type: 'schedule_closure', closeAt, retention })
-                }
-                onCancel={() => onAction(selected.id, { type: 'cancel_closure' })}
+                onSchedule={(closeAt, retention) => {
+                  void onAction(selected.id, { type: 'schedule_closure', closeAt, retention })
+                }}
+                onCancel={() => {
+                  void onAction(selected.id, { type: 'cancel_closure' })
+                }}
               />
             </>
           )}

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, Ref } from 'react'
 import type { AccessRequest, EquipmentId } from '../types.ts'
 import { EMPTY_DRAFT, FIRST_FIELD, PREVIOUS_STEP, STEP_INDEXES, STEPS, resolveStep } from '../validation.ts'
 import type { FieldName, RequestDraft, RequestErrors, StepIndex } from '../validation.ts'
@@ -8,14 +8,18 @@ import styles from './RequestForm.module.css'
 import { EquipmentStep, ErrorSummary, IdentityStep, MissionStep } from './RequestSteps.tsx'
 
 interface RequestFormProps {
+  /** Reçoit le focus quand le conteneur le demande (ouverture du formulaire). */
+  readonly titleRef?: Ref<HTMLHeadingElement>
   readonly today: string
+  /** Envoi en cours : le bouton d'envoi est désactivé. */
+  readonly busy?: boolean
   readonly onSubmit: (request: AccessRequest) => void
   readonly onCancel: () => void
 }
 
 const STEP_COMPONENTS = { 0: IdentityStep, 1: MissionStep, 2: EquipmentStep }
 
-export function RequestForm({ today, onSubmit, onCancel }: RequestFormProps) {
+export function RequestForm({ titleRef, today, busy, onSubmit, onCancel }: RequestFormProps) {
   const uid = useId()
   const [draft, setDraft] = useState<RequestDraft>(EMPTY_DRAFT)
   const [errors, setErrors] = useState<RequestErrors>({})
@@ -52,7 +56,7 @@ export function RequestForm({ today, onSubmit, onCancel }: RequestFormProps) {
 
   return (
     <form className={shared.panel} onSubmit={handleSubmit} noValidate aria-labelledby={`${uid}-title`}>
-      <h2 id={`${uid}-title`} className={shared.title}>Demande d’accès à l’expédition</h2>
+      <h2 id={`${uid}-title`} className={shared.title} ref={titleRef} tabIndex={-1}>Demande d’accès à l’expédition</h2>
       <ol className={styles.steps}>
         {STEP_INDEXES.map((index) => (
           <li key={index} aria-current={index === step ? 'step' : undefined}>{STEPS[index].title}</li>
@@ -73,7 +77,7 @@ export function RequestForm({ today, onSubmit, onCancel }: RequestFormProps) {
           <button type="button" className={shared.button}
             onClick={() => goTo(PREVIOUS_STEP[step], {}, FIRST_FIELD[PREVIOUS_STEP[step]])}>Précédent</button>
         )}
-        <button type="submit" className={`${shared.button} ${shared.primary}`}>
+        <button type="submit" className={`${shared.button} ${shared.primary}`} disabled={busy}>
           {step === 2 ? 'Envoyer la demande' : 'Suivant'}
         </button>
       </div>

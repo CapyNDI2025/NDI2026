@@ -14,6 +14,7 @@ interface PanelOptions {
   readonly canManage?: boolean
   readonly countdown?: string | null
   readonly earliestDate?: string
+  readonly busy?: boolean
 }
 
 function renderPanel(account: Account, options: PanelOptions = {}) {
@@ -25,6 +26,7 @@ function renderPanel(account: Account, options: PanelOptions = {}) {
       earliestDate={options.earliestDate ?? EARLIEST}
       countdown={options.countdown === undefined ? '9 j 23 h' : options.countdown}
       canManage={options.canManage ?? true}
+      busy={options.busy}
       onSchedule={onSchedule}
       onCancel={onCancel}
     />,
@@ -55,6 +57,14 @@ describe('ClosurePanel', () => {
   it('renders nothing for statuses other than active, closure_scheduled and closed', () => {
     const { container } = renderPanel(makeAccount({ status: 'in_review' }), { countdown: null })
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it.each([
+    ['form', active, 'Programmer la fermeture'],
+    ['scheduled banner', scheduled(null), 'Annuler la fermeture'],
+  ] as const)('disables the %s button while an action is running', (_, account, name) => {
+    renderPanel(account, { busy: true })
+    expect(screen.getByRole('button', { name })).toBeDisabled()
   })
 
   it('renders nothing for an active account when the user cannot manage', () => {

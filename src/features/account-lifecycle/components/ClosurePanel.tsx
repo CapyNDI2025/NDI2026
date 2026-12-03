@@ -11,6 +11,8 @@ interface ClosurePanelProps {
   readonly earliestDate: string
   readonly countdown: string | null
   readonly canManage: boolean
+  /** Une action est en cours : les boutons sont désactivés. */
+  readonly busy?: boolean
   readonly onSchedule: (closeAt: number, retention: RetentionPolicy) => void
   readonly onCancel: () => void
 }
@@ -53,7 +55,7 @@ function useFocusOnOwnAction(account: Account) {
   return { headingRef, markAction }
 }
 
-export function ClosurePanel({ account, earliestDate, countdown, canManage, onSchedule, onCancel }: ClosurePanelProps) {
+export function ClosurePanel({ account, earliestDate, countdown, canManage, busy, onSchedule, onCancel }: ClosurePanelProps) {
   const { headingRef, markAction } = useFocusOnOwnAction(account)
   function schedule(closeAt: number, retention: RetentionPolicy) {
     markAction()
@@ -69,6 +71,7 @@ export function ClosurePanel({ account, earliestDate, countdown, canManage, onSc
         key={account.id}
         headingRef={headingRef}
         earliestDate={earliestDate}
+        busy={busy}
         onSchedule={schedule}
       />
     ) : null
@@ -98,7 +101,7 @@ export function ClosurePanel({ account, earliestDate, countdown, canManage, onSc
         </dl>
         {canManage && (
           <div className={shared.row}>
-            <button type="button" className={shared.button} onClick={cancel}>
+            <button type="button" className={shared.button} disabled={busy} onClick={cancel}>
               {EVENT_LABELS.cancel_closure}
             </button>
           </div>
@@ -127,6 +130,7 @@ export function ClosurePanel({ account, earliestDate, countdown, canManage, onSc
 interface ScheduleFormProps {
   readonly headingRef: RefObject<HTMLHeadingElement | null>
   readonly earliestDate: string
+  readonly busy?: boolean
   readonly onSchedule: (closeAt: number, retention: RetentionPolicy) => void
 }
 
@@ -166,7 +170,7 @@ function useScheduleForm(
   return { date, retention, error, setRetention, handleDateChange, handleSubmit }
 }
 
-function ScheduleForm({ headingRef, earliestDate, onSchedule }: ScheduleFormProps) {
+function ScheduleForm({ headingRef, earliestDate, busy, onSchedule }: ScheduleFormProps) {
   const baseId = useId()
   const { date, retention, error, setRetention, handleDateChange, handleSubmit } = useScheduleForm(
     earliestDate,
@@ -187,7 +191,7 @@ function ScheduleForm({ headingRef, earliestDate, onSchedule }: ScheduleFormProp
       />
       <RetentionFieldset name={`${baseId}-retention`} value={retention} onChange={setRetention} />
       <div className={shared.row}>
-        <button type="submit" className={`${shared.button} ${shared.primary}`}>
+        <button type="submit" className={`${shared.button} ${shared.primary}`} disabled={busy}>
           {EVENT_LABELS.schedule_closure}
         </button>
       </div>
