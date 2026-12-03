@@ -1,0 +1,72 @@
+import type { JourneyStepMeta, NamibPulseState } from './types.ts'
+
+export const JOURNEY_STEPS: readonly JourneyStepMeta[] = [
+  { id: 'camp-check', title: 'Camp', badge: 'Réveil', offset: 'center' },
+  { id: 'pack-prep', title: 'Sac 4x4', badge: 'Matériel', offset: 'left' },
+  { id: 'dune-stress', title: 'Dune Est', badge: 'Rythme', offset: 'right' },
+  { id: 'thirst-hunger', title: 'Cagnard', badge: 'Énergie', offset: 'center' },
+  { id: 'desert-nav', title: 'Cap Erg', badge: 'Météo', offset: 'left' },
+  { id: 'helipad-finish', title: 'Hélisurface', badge: 'Bilan', offset: 'center' },
+]
+
+let fallbackSeq = 0
+
+/** Generates a unique event identifier without using Math.random. */
+export function createPulseEventId(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID()}`
+  }
+  fallbackSeq += 1
+  return `${prefix}-${fallbackSeq}`
+}
+
+/** Creates the initial NamibPulse X1 state for Day 47 of the 121-day expedition. */
+export function createInitialPulseState(nowIso = new Date().toISOString()): NamibPulseState {
+  return {
+    dayNumber: 47,
+    tickCount: 0,
+    unlockedIndex: 0,
+    activeStep: null,
+    watch: {
+      bpm: 74,
+      hydrationPct: 78,
+      energyPct: 82,
+      ambientTempC: 43,
+      vigilancePct: 97,
+    },
+    recovery: { breathing: false, drinkingSec: 0, eatingSec: 0 },
+    campTasks: [
+      { id: 'solar', label: 'Panneaux solaires', checked: false },
+      { id: 'wind', label: 'Éolienne', checked: false },
+      { id: 'sentinel', label: 'Périmètre CH2019', checked: false },
+    ],
+    expeditionMode: 'recon-3h',
+    connectedGear: [
+      { id: 'watch', label: 'NamibPulse X1', batteryPct: 96 },
+      { id: 'radio', label: 'Radio satellite', batteryPct: 91 },
+      { id: 'rover', label: 'Robot 4x4 QrX16', batteryPct: 94 },
+    ],
+    packItems: [
+      { id: 'water', label: 'Gourdes', checked: false },
+      { id: 'rations', label: 'Rations', checked: false },
+      { id: 'cables', label: 'Connectique', checked: false },
+      { id: 'kit', label: 'Secours', checked: false },
+    ],
+    activeAlert: null,
+    envHazard: null,
+    deadMan: { active: false, secondsRemaining: 15, sosDispatched: false },
+    feedback: null,
+    stats: { distanceKm: 0, peakBpm: 74, waterConsumedMl: 0 },
+    headingLabel: '045° NE',
+    gpsCoords: '24.75°S · 15.28°E',
+    events: [
+      {
+        id: createPulseEventId('boot'),
+        timestamp: nowIso,
+        severity: 'info',
+        message: 'NamibPulse X1 synchronisée au poignet.',
+      },
+    ],
+    updatedAt: nowIso,
+  }
+}
