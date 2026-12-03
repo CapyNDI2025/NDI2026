@@ -94,6 +94,9 @@ describe('RequestForm', () => {
     await user.click(screen.getByRole('button', { name: 'Suivant' }))
     expect(screen.getByLabelText('Début de mission')).toHaveFocus()
     expect(screen.getByText(/ne peut pas être dans le passé/)).toBeInTheDocument()
+    expect(screen.queryByText(/entre 10 et 500/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: /Équipement/ })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Fin de mission')).not.toHaveAttribute('aria-invalid', 'true')
   })
 
   it('shows the motivation error on the last step', async () => {
@@ -115,6 +118,28 @@ describe('RequestForm', () => {
     expect(screen.getByText('Étape 1 sur 3 : Identité')).toBeInTheDocument()
     expect(screen.getByLabelText('Adresse e-mail')).toHaveValue('amelie@qg.fr')
     expect(screen.queryByRole('button', { name: 'Précédent' })).not.toBeInTheDocument()
+  })
+
+  it('lists the three steps and marks the current one', async () => {
+    const { user } = setup()
+    const items = screen.getAllByRole('listitem')
+    expect(items.map((item) => item.textContent)).toEqual(['Identité', 'Mission', 'Équipement et motivation'])
+    expect(items[0]).toHaveAttribute('aria-current', 'step')
+    await fillIdentity(user)
+    expect(screen.getAllByRole('listitem')[1]).toHaveAttribute('aria-current', 'step')
+    expect(screen.getAllByRole('listitem')[0]).not.toHaveAttribute('aria-current')
+  })
+
+  it('moves focus to the first field of the new step, forwards and backwards', async () => {
+    const { user } = setup()
+    await fillIdentity(user)
+    expect(screen.getByLabelText('Rôle dans l’expédition')).toHaveFocus()
+    await fillMission(user)
+    expect(screen.getByRole('checkbox', { name: 'Téléphone satellite' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Précédent' }))
+    expect(screen.getByLabelText('Rôle dans l’expédition')).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Précédent' }))
+    expect(screen.getByLabelText('Nom complet')).toHaveFocus()
   })
 
   it('calls onCancel', async () => {
