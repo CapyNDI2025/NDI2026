@@ -14,9 +14,11 @@ Socle React + TypeScript + Vite conçu selon les principes du **Toyota Productio
 ## Démarrage rapide (équipe & agents IA — 100 % Docker)
 
 ```bash
-git config core.hooksPath .githooks     # Active le hook anti-commit sur main
-docker compose up -d --build            # Démarre Vite sur http://localhost:5173
+./scripts/tps-init.sh   # Active .githooks, démarre Docker et vérifie l'environnement
+gh auth login           # 1 fois par machine : débloque PR + merge auto via ./scripts/tps-ship.sh
 ```
+
+Vite est alors accessible sur `http://localhost:5173`. Pour livrer une branche courte en mode autonome complet : `./scripts/tps-ship.sh "<type>(<scope>): <titre>"`.
 
 ## Commandes principales (via Docker)
 
