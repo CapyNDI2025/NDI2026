@@ -161,6 +161,19 @@ describe('HqSpace', () => {
     ])
   })
 
+  it('drops the review section once nothing is left to review, focus moving to the sheet title', async () => {
+    const user = userEvent.setup()
+    const { rerender } = setup(ADMIN, [makeAccount({ id: 'account-3', status: 'in_review' })])
+    await user.click(screen.getByRole('button', { name: /Léa Martin/ }))
+    expect(screen.getByRole('heading', { level: 3, name: 'Actions de revue' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Valider' }))
+    rerender([makeAccount({ id: 'account-3', status: 'active' })])
+
+    expect(screen.queryByRole('heading', { name: 'Actions de revue' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Léa Martin' })).toHaveFocus()
+  })
+
   it.each([
     ['paused', 'En pause'],
     ['rejected', 'Refusée'],
@@ -183,6 +196,7 @@ describe('HqSpace', () => {
     expect(screen.queryByRole('button', { name: '+1 jour' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Prendre en charge' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Refuser' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Actions de revue' })).not.toBeInTheDocument()
 
     await scheduleIrisClosure(user)
     expect(onAction).toHaveBeenCalledOnce()
