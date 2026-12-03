@@ -1,26 +1,20 @@
 // @vitest-environment node
-import { createServer, type IncomingMessage, type Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import type { IncomingMessage } from 'node:http'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { startTestServer } from '../testing/http-server.ts'
 import { HttpError, sendJson } from './respond.ts'
 import { createRouter, type Router } from './router.ts'
 
-let server: Server | null = null
-
 async function serve(router: Router, tweak: (req: IncomingMessage) => void = () => undefined): Promise<string> {
-  server = createServer((req, res) => {
+  const { url } = await startTestServer((req, res) => {
     tweak(req)
     void router.handle(req, res).then((handled) => handled || res.writeHead(404).end('not-handled'))
   })
-  await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve))
-  const { port } = server.address() as AddressInfo
-  return `http://127.0.0.1:${port}`
+  return url
 }
 
 afterEach(async () => {
   vi.restoreAllMocks()
-  await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()))
-  server = null
 })
 
 describe('createRouter', () => {

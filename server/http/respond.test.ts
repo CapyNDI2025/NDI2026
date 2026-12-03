@@ -1,23 +1,13 @@
 // @vitest-environment node
-import { createServer, type IncomingMessage, type RequestListener, type Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import type { IncomingMessage, RequestListener } from 'node:http'
 import { Readable } from 'node:stream'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { startTestServer } from '../testing/http-server.ts'
 import { HttpError, readJsonBody, SECURITY_HEADERS, sendError, sendJson, sendText } from './respond.ts'
 
-let server: Server | null = null
-
 async function serve(listener: RequestListener): Promise<string> {
-  server = createServer(listener)
-  await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve))
-  const { port } = server.address() as AddressInfo
-  return `http://127.0.0.1:${port}`
+  return (await startTestServer(listener)).url
 }
-
-afterEach(async () => {
-  await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()))
-  server = null
-})
 
 /** Serveur d'écho : renvoie le corps JSON lu, ou l'erreur levée par `readJsonBody`. */
 async function serveEcho(maxBytes?: number): Promise<string> {
