@@ -6,11 +6,11 @@ Ce document explique comment déployer automatiquement l'application sur le VPS 
 - À chaque `push` sur `main`, [.github/workflows/deploy.yml](.github/workflows/deploy.yml) exécute `npm run check` et `npm run audit:deps`, puis publie l'image Docker sur `ghcr.io/<owner>/<repo>:latest` et sous le tag immuable `sha-<commit complet>`.
 - L'image de production (Node `22.23.5-alpine`, épinglé par digest, utilisateur **non-root** `node`) lance le serveur Node sur le port interne **`8080`** (inchangé) : il sert le front statique, l'API `/api/*` et le temps réel (SSE), avec les en-têtes de sécurité HTTP.
 - Santé : `/healthz` (utilisé par le `HEALTHCHECK` de l'image) et `/api/health`.
-- Données : la base SQLite est écrite dans `/app/data` (seul dossier modifiable du conteneur), monté sur le volume nommé `ndi2026-data` pour survivre aux mises à jour.
+- Données : la base SQLite est écrite dans `/app/data` (seul dossier de l'application appartenant à l'utilisateur `node`), monté sur le volume nommé `ndi2026-data` pour survivre aux mises à jour.
 - Sur le VPS, [compose.prod.yaml](compose.prod.yaml) lance :
   - `ndi2026-web` (serveur Node sur le port interne `8080`, branché au réseau Docker de Nginx Proxy Manager, volume `ndi2026-data`).
   - `ndi2026-watchtower` (vérifie toutes les 60s s'il y a une nouvelle image et met à jour uniquement `ndi2026-web`).
-- Migration depuis l'ancienne image nginx : recopier le nouveau `compose.prod.yaml` sur le VPS puis relancer une fois `docker compose -f compose.prod.yaml up -d`. Watchtower recrée le conteneur avec sa configuration existante : sans cette étape, le volume n'est pas monté et la base repart de zéro à chaque mise à jour.
+- Migration depuis l'ancienne image nginx : recopier le nouveau `compose.prod.yaml` sur le VPS puis relancer une fois `docker compose -f compose.prod.yaml up -d`. Watchtower recrée le conteneur avec sa configuration existante : sans cette étape, le volume n'est pas monté (la base repart de zéro à chaque mise à jour) et `init: true` n'est pas appliqué (arrêt lent à chaque mise à jour).
 
 
 ## Instance de test aquarius (déploiement continu par tirage)
