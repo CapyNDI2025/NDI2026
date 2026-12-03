@@ -1,4 +1,5 @@
 import { JOURNEY_STEPS } from '../defaults.ts'
+import { formatPercent } from '../format.ts'
 import { useNamibPulse } from '../useNamibPulse.ts'
 import styles from '../pulse.module.css'
 import { EcgWaveform } from './EcgWaveform.tsx'
@@ -44,10 +45,10 @@ export function StarCommandLiveView({ onNavigate }: StarCommandLiveViewProps) {
             </div>
             <EcgWaveform bpm={watch.bpm} />
             <div className={styles.gridTwo}>
-              <span><MetricIcon kind="drop" /> Eau : {watch.hydrationPct} %</span>
-              <span><MetricIcon kind="bolt" /> Énergie : {watch.energyPct} %</span>
+              <span><MetricIcon kind="drop" /> Eau : {formatPercent(watch.hydrationPct)}</span>
+              <span><MetricIcon kind="bolt" /> Énergie : {formatPercent(watch.energyPct)}</span>
               <span><MetricIcon kind="temp" /> Air : {watch.ambientTempC} °C</span>
-              <span>Vigilance : {watch.vigilancePct} %</span>
+              <span>Vigilance : {formatPercent(watch.vigilancePct)}</span>
             </div>
           </div>
         </section>

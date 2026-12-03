@@ -66,4 +66,4 @@ Exécute les étapes suivantes :
    ```bash
    docker compose -f compose.prod.yaml up -d
    ```
-5. Dans Nginx Proxy Manager, ajouter un *Proxy Host* pointant vers `http://ndi2026-web:8080`.
+5. Dans Nginx Proxy Manager, ajouter un *Proxy Host* pointant vers `http://ndi2026-web:8080` ; `compose.prod.yaml` fixe `TRUST_PROXY=1` pour que la limitation de débit identifie chaque visiteur par l'adresse que NPM ajoute à la fin de `X-Forwarded-For`, au lieu de les regrouper sous l'adresse du proxy.

@@ -71,6 +71,24 @@ describe('useNamibPulse', () => {
     expect(result.current.state.deadMan.active).toBe(false)
   })
 
+  it('validates a reached goal by itself and returns to the path two ticks later', () => {
+    const { result } = renderHook(() => useNamibPulse({ audible: false }))
+
+    act(() => {
+      result.current.actions.openStep('camp-check')
+      result.current.actions.toggleCamp('solar')
+      result.current.actions.toggleCamp('wind')
+      result.current.actions.toggleCamp('sentinel')
+    })
+    expect(result.current.state.feedback?.tone).toBe('success')
+    expect(result.current.state.unlockedIndex).toBe(1)
+
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+    expect(result.current.state.activeStep).toBeNull()
+  })
+
   it('syncs with remote tab updates and plays success feedback', () => {
     const { result } = renderHook(() => useNamibPulse())
     const remote = { ...createInitialPulseState('2026-12-03T12:00:00.000Z'), dayNumber: 77 }

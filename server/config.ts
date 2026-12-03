@@ -7,6 +7,8 @@ export interface ServerConfig {
   readonly tickIntervalMs: number
   /** Commit de l'image en cours d'exécution (`APP_REVISION`), `dev` hors déploiement. */
   readonly revision: string
+  /** Serveur derrière un reverse proxy de confiance (`TRUST_PROXY`) : lit `X-Forwarded-For`. */
+  readonly trustProxy: boolean
 }
 
 /** Valeurs brutes des variables d'environnement (`undefined` si absente). */
@@ -47,6 +49,13 @@ function readText(env: EnvironmentVariables, name: string, fallback: string): st
   return value
 }
 
+function readBoolean(env: EnvironmentVariables, name: string): boolean {
+  const raw = env[name]
+  if (raw === undefined) return false
+  if (raw !== '1' && raw !== 'true') throw invalid(name, raw, '1 or true when set')
+  return true
+}
+
 /**
  * Lit la configuration à partir d'un environnement passé en paramètre (fonction pure :
  * `process.env` n'est jamais lu ici). Une valeur absente prend la valeur par défaut ;
@@ -60,5 +69,6 @@ export function readConfig(env: EnvironmentVariables): ServerConfig {
     distDir: readText(env, 'DIST_DIR', 'dist'),
     tickIntervalMs: readInteger(env, 'TICK_INTERVAL_MS', 15000, { min: 1000, max: MAX_TIMER_MS }),
     revision: readText(env, 'APP_REVISION', 'dev'),
+    trustProxy: readBoolean(env, 'TRUST_PROXY'),
   }
 }

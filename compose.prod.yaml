@@ -6,6 +6,8 @@ services:
     init: true
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
+    environment:
+      - TRUST_PROXY=1
     volumes:
       - ndi2026-data:/app/data
     networks:

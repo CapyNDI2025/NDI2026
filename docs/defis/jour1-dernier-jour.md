@@ -1,5 +1,26 @@
 # Défi « Jour 1 → Dernier jour » (FläktGroup) : rendu
 
+## Liens et comptes de test
+
+Le parcours est sur la route `/acces`.
+
+| Environnement | Lien | Remarque |
+|---|---|---|
+| Instance de test | https://pixelpostmortem-hq.tail2479d8.ts.net:8445/acces | Joignable uniquement depuis le tailnet de l'équipe |
+| En local | http://localhost:5173/acces | `docker compose up` |
+
+La connexion se fait sans mot de passe : on choisit son identité sur l'écran « Connexion ». Aucun secret n'est impliqué.
+
+| Rôle | Compte | Identifiant | État de départ |
+|---|---|---|---|
+| Administrateur | Camille Durand (QG : administration) | `staff-admin` | Valide, met en pause, refuse |
+| Utilisateur | Léa Martin | `lea.martin` (`demo-member`) | Compte actif |
+| Chef de mission | Sacha Morel | `staff-lead` | Destinataire des notifications |
+| Demande en attente | Noé Petit | `demo-pending` | Envoyée, il y a 2 h |
+| Demande en pause | Inès Roux | `demo-paused` | Motif : « Balise GPS en rupture : commande lancée » |
+
+Source : `src/features/account-lifecycle/seed.ts`. Un nouveau demandeur se crée aussi avec « Demander un accès ».
+
 ## Choix de conception
 
 Nous avons ancré le défi dans le sujet national : le compte est celui d'un membre d'expédition, et le QG est le rôle qui valide. Une demande
@@ -32,30 +53,96 @@ Le tout tient dans une image Docker minimale et reste simple à auditer.
 | Accessibilité : clavier, lecteur d'écran, contrastes | Libellés `useId`, `aria-live`, focus déplacé après action, `srOnly`, focus visible | `components/*.tsx`, `shared.module.css` |
 | Persistance et API | SQLite, routes REST, flux SSE, en-tête `X-Demo-User` | `server/db/database.ts`, `server/lifecycle/repository.ts`, `server/http/router.ts` |
 
-## Comptes de test
+## Les personnes concernées
 
-La connexion se fait sans mot de passe en mode démo : on choisit son identité sur l'écran d'accueil. Aucun secret n'est impliqué.
+Chez FläktGroup, trois acteurs interviennent : RH, IT et manager. Nous les transposons dans le sujet national : le membre d'expédition (le nouvel arrivant), le QG (administration) et le chef de mission. L'IT et le manager sont relancés avant la fermeture. Ici, le QG et le chef de mission le sont.
 
-| Rôle | Nom | Identifiant interne | Identifiant de connexion |
+| FläktGroup | Application | Compte de test |
+|---|---|---|
+| RH / nouvel arrivant | Membre d'expédition | Léa Martin |
+| IT | QG : administration | Camille Durand |
+| Manager | Chef ou cheffe de mission | Sacha Morel |
+
+Dans `notifications.ts`, la fonction `everyone` désigne le membre, tous les admins et tous les chefs de mission. Elle sert quatre notifications.
+
+| Notification | Destinataires |
+|---|---|
+| Récapitulatif d'activation (identifiant, accès, prochaines étapes) | Membre, QG et chef de mission |
+| Fermeture programmée | Membre, QG et chef de mission |
+| Rappel avant fermeture définitive (2 jours avant) | Membre, QG et chef de mission |
+| Compte fermé, avec la date de suppression des données | Membre, QG et chef de mission |
+
+Les autres messages ne concernent pas tout le monde. La nouvelle demande part aux admins seulement. L'accusé de réception, l'examen, la pause, la reprise et le refus partent au membre seul. L'annulation de fermeture part, elle, aux trois.
+
+Le chef de mission peut programmer ou annuler une fermeture, comme le QG (`machine.ts`). Seul le QG valide, met en pause ou refuse.
+
+## Fiabilité et confort : les ajouts récents
+
+Chaque point est vérifié dans le code.
+
+| Ajout | Ce que fait l'application | Où |
+|---|---|---|
+| Accusé de réception | Dès l'envoi, le demandeur reçoit « Demande bien reçue » dans sa boîte, avec la prochaine étape | `notifications.ts` (`notificationForAcknowledgement`), `engine.ts` |
+| Identifiants uniques | Deux homonymes obtiennent `lea.martin`, `lea.martin2`, `lea.martin3`. Le récapitulatif affiche l'identifiant final | `machine.ts` (`uniqueLogin`), `engine.ts` |
+| Garde contre la double soumission | Une action à la fois, protégée par une `ref` hors rendu : un double-clic n'envoie qu'une requête. Les boutons sont aussi désactivés pendant l'envoi | `components/AccountLifecycle.tsx` (`run`), `useLifecycle.ts` |
+| Focus après changement de compte | Après connexion, changement de compte, demande d'accès ou annulation, le focus passe au titre de l'écran suivant. Les mises à jour venues d'un autre onglet ne le déplacent pas | `components/AccountLifecycle.tsx` (`useScreenTitleFocus`) |
+| Thème clair Namib | Toute la page `/acces` est sous les jetons Namib Flow | `components/AccessPage.module.css`, `src/styles/tokens.css` |
+| Mode fatigue | Bouton dans l'en-tête : texte agrandi, cibles de 44 px, texte secondaire en pleine couleur, animations coupées. La préférence est conservée dans le navigateur | `src/features/comfort/`, `AccessPage.tsx` |
+| Repli local | Si `/api/health` ne répond pas sain, l'application passe en démonstration locale (`localStorage`, synchronisée entre onglets) avec les mêmes règles et les mêmes messages | `api-mode.ts`, `create-client.ts`, `client-local.ts` |
+| Base corrompue refusée | Au démarrage, une base illisible ou non conforme lève `CorruptStateError` : le serveur ne démarre pas, rien n'est réamorcé ni modifié | `server/lifecycle/repository.ts`, `service.ts` |
+
+Contrastes du thème Namib, calculés avec la formule WCAG 2.x à partir des jetons de `tokens.css` et de `AccessPage.module.css` :
+
+| Texte | Fond | Rapport | Seuil AA (4,5:1) |
 |---|---|---|---|
-| QG (admin) | Camille Durand | `staff-admin` | choix sur l'écran d'accueil |
-| Membre | Léa Martin | `demo-member` | `lea.martin` |
+| Texte principal `#161C24` | Cartes `#FFFFFF` | 17,13:1 | Atteint |
+| Texte principal `#161C24` | Page `#F7F8FA` | 16,12:1 | Atteint |
+| Texte secondaire `#4A5568` | Cartes `#FFFFFF` | 7,53:1 | Atteint |
+| Texte secondaire `#4A5568` | Page `#F7F8FA` | 7,08:1 | Atteint |
+| Texte secondaire `#4A5568` | Survol `#EBF0F5` | 6,56:1 | Atteint |
+| Accent `#1C5400` | Cartes `#FFFFFF` | 9,06:1 | Atteint |
+| Danger `#B91C1C` | Cartes `#FFFFFF` | 6,47:1 | Atteint |
 
-## Scénario de vidéo (2 minutes)
+Ces rapports sont calculés, pas testés automatiquement : aucun test du dépôt ne les mesure.
 
-Deux onglets côte à côte : membre à gauche (Léa Martin), QG à droite (Camille Durand).
+## Scénario de vidéo (2 minutes maximum)
+
+Deux onglets côte à côte sur `/acces` : le demandeur à gauche (nouvelle demande), le QG à droite (Camille Durand). Chaque séquence dure de 10 à 20 secondes. Le total est de 2 minutes.
 
 | Minutage | Onglet | Action | Message à faire passer |
 |---|---|---|---|
-| 00:00 - 00:10 | les deux | Présentation de l'écran d'accueil, connexion de chaque onglet | Mode démo sans mot de passe, deux rôles distincts |
-| 00:10 - 00:30 | membre | Remplissage des 3 étapes de la demande (rôle, dates de mission, équipement), envoi | Validation étape par étape, erreurs lisibles au clavier |
-| 00:30 - 00:40 | QG | La demande apparaît dans la file sans recharger, clic sur « Démarrer l'examen » | Temps réel (SSE), statut « en cours » côté membre |
-| 00:40 - 01:00 | QG puis membre | Pause avec le motif « Matériel indisponible », puis lecture du motif côté membre | Cas du sujet national, motif obligatoire |
-| 01:00 - 01:10 | QG puis membre | Reprise, puis validation | L'historique garde chaque passage |
-| 01:10 - 01:25 | membre | Récapitulatif d'activation (identifiant, accès, prochaines étapes) | Récapitulatif envoyé aux personnes concernées |
-| 01:25 - 01:35 | membre | Prise en main guidée : quelques étapes validées au clavier | Focus géré, annonces lecteur d'écran |
-| 01:35 - 01:45 | QG | Fermeture programmée à J+4 avec conservation « longue », puis aperçu du compte à rebours | RGPD : durée de conservation au choix |
-| 01:45 - 01:50 | QG | Horloge de démonstration +3 jours | Rappel J-2 envoyé automatiquement |
-| 01:50 - 02:00 | QG puis membre | Horloge +2 jours supplémentaires : fermeture effective, date de purge affichée | Fermeture effective, date de purge programmée, tout est tracé |
+| 00:00 - 00:10 | les deux | Ouvrir `/acces`. Droite : connexion en Camille Durand. Gauche : « Demander un accès » | Pas de mot de passe en démo, deux rôles distincts |
+| 00:10 - 00:30 | demandeur | Remplir les 3 étapes (rôle, dates de mission, équipement), envoyer. Le message « Demande bien reçue » apparaît | Validation étape par étape, erreurs lisibles, accusé de réception |
+| 00:30 - 00:42 | QG puis demandeur | La demande apparaît dans la file sans recharger. Clic sur « Prendre en charge » | Temps réel : statut « en cours » côté demandeur sans recharger |
+| 00:42 - 00:57 | QG puis demandeur | « Mettre en pause » avec le motif « Matériel indisponible ». Lecture du motif côté demandeur | Mise en pause, motif obligatoire |
+| 00:57 - 01:12 | QG puis demandeur | « Reprendre », puis « Valider ». Le récapitulatif d'activation s'affiche (identifiant, accès, prochaines étapes) | Récapitulatif envoyé au membre, au QG et au chef de mission |
+| 01:12 - 01:24 | demandeur | Prise en main guidée au clavier, puis activation du mode fatigue dans l'en-tête | Focus géré, annonces lecteur d'écran, confort visuel |
+| 01:24 - 01:36 | demandeur | Programmer la fermeture à J+4, conservation « 1 an » | RGPD : échéance et durée de conservation au choix |
+| 01:36 - 01:48 | QG | Horloge de démonstration « +3 jours » : le rappel de fermeture arrive dans la boîte | Rappel avant la fermeture définitive, envoyé aux trois acteurs |
+| 01:48 - 02:00 | QG puis demandeur | Horloge « +1 jour » (à répéter si la date n'est pas atteinte) : compte fermé, date de purge affichée | Fermeture effective, purge datée à 365 jours, tout est tracé |
 
-Avant d'enregistrer, remettre la démo à zéro (horloge réinitialisée, base de démonstration vierge).
+Les boutons de l'horloge sont « +1 heure », « +1 jour » et « +3 jours » (`DemoClock.tsx`).
+
+Avant d'enregistrer, supprimer `./data` pour repartir de la base de démonstration, puis relancer l'application. L'horloge peut aussi être remise à zéro avec « Revenir au présent ».
+
+## Preuves de qualité
+
+| Preuve | Contenu | Lien |
+|---|---|---|
+| Tests unitaires | Un fichier `*.test.ts` par module : machine à états, moteur, notifications, planification, validation, seed, stores et clients | `src/features/account-lifecycle/` |
+| Tests de composants | Un test par composant, dont l'accessibilité du focus et la garde contre la double soumission | `src/features/account-lifecycle/components/` |
+| Tests du serveur | Dépôt SQLite, routes REST, service, y compris le refus d'une base corrompue | `server/lifecycle/repository.test.ts`, `routes.test.ts`, `service.test.ts` |
+| Test d'intégration par HTTP | Parcours complet sur le vrai serveur : demande, prise en charge, pause et reprise, activation, fermeture programmée, rappel, fermeture | `server/lifecycle/flow.test.ts` |
+| Couverture | 100 % des instructions, branches, fonctions et lignes sur `src/features/account-lifecycle/` et `server/lifecycle/` | Commande ci-dessous |
+
+Mesure faite sur cette branche, avec Vitest et le fournisseur v8 :
+
+```
+npx vitest run --coverage \
+  --coverage.include='src/features/account-lifecycle/**' \
+  --coverage.include='server/lifecycle/**'
+```
+
+Résultat : 100 % sur chaque fichier de code (`.ts` et `.tsx`). Les feuilles de style et `types.ts` n'ont pas de code exécutable.
+
+Le contrôle complet du dépôt est `npm run check` : lint, typecheck, tests avec couverture et build.

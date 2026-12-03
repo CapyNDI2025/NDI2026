@@ -44,6 +44,26 @@ Ce journal trace les itérations d'amélioration continue (*Kaizen*) menées par
   - Merges cadencés à 3 par heure maximum (skill `tps-pr-ship`).
 - **Impact mesuré** : duplication de la PR 14,2 % → 0 % ; clones jscpd sur le dépôt 4 → 0 ; couverture des PR suivantes 100 % ; `main` : Quality Gate OK, 0 issue, 0 % de duplication.
 
+## Itération #4 — 3 déc. nuit — Jidoka : fiabilité du parcours « Jour 1 → Dernier jour » et de l'usine
+
+Mesures tirées de `git log origin/main --first-parent` (44 PR fusionnées entre #57 et #98) et des descriptions de PR citées.
+
+### Qualité : revue et tests qui trouvent ce que la CI ne voit pas
+- **Erreurs silencieuses** — *Problème* : des échecs étaient avalés (`() => undefined`, repli sans log, 404 à la place d'un `EACCES`). *Contre-mesure* : revue et audit `silent-failure-hunter` de la couche serveur (#83) et client (#84) ; chaque échec est journalisé (`[lifecycle]`), sans jamais écrire l'état (adresses e-mail) dans les logs. *Mesure* : 2 PR de correction, 148 et 132 lignes hors tests, 100 % des 4 métriques sur les fichiers touchés ; 563 tests verts sur #84.
+- **Identifiants uniques** — *Problème* : deux membres de même nom recevaient le même identifiant `prenom.nom`. *Contre-mesure* : le test d'intégration HTTP de #79 (299 lignes de tests, 0 ligne applicative) l'a révélé ; correctif #81 (`uniqueLogin` : `base`, `base2`…, comptes fermés compris). *Mesure* : correctif de 25 lignes hors tests ; le test d'intégration a été validé par 4 mutations, les 4 font échouer la suite.
+
+### Fiabilité : refuser de casser plutôt que de perdre
+- **Base corrompue (Jidoka)** — *Problème* : une base illisible était remplacée par la démo, sans log, tous les comptes perdus. *Contre-mesure* : `load()` distingue base vide (seed) et contenu invalide ; `CorruptStateError` nomme la table et la ligne, le serveur refuse de démarrer et la base reste intacte (#83). Le tick des rappels journalise un échec de sauvegarde et réessaie ; `SIGTERM`/`SIGINT` ferment proprement. *Mesure* : arrêt vérifié dans le conteneur, sortie 0, aucun WAL résiduel ; `vitest run server` stable sur 3 exécutions.
+- **Client synchronisé sans SSE** — *Problème* : sans flux SSE, une action réussissait mais l'écran restait figé. *Contre-mesure* : l'instantané renvoyé par chaque mutation est validé et publié ; les instantanés plus anciens sont ignorés ; reconnexion avec backoff borné 2 → 4 → 8 → 16 → 30 s (#84). *Mesure* : 563 tests verts, 100 % sur `client.ts`, `store.ts`, `useLifecycle.ts`.
+- **Repli de stockage** — *Problème* : avec le stockage bloqué ou sans `BroadcastChannel`, `/acces` affichait une erreur au lieu de la démo. *Contre-mesure* : sonde de lecture/écriture/suppression, puis store en mémoire (#82) ; un état illisible est copié sous `….corrupt` avant le repli (#84). *Mesure* : 5 cas paramétrés, 100 % sur `create-client.ts`, 552 tests verts.
+
+### Livraison : image prouvée, déploiement tiré, `main` protégée
+- **Garde-fou de l'image de prod** — *Problème* : l'image copiait une liste de 12 fichiers et omettait `api-errors.ts` : crash au démarrage (`ERR_MODULE_NOT_FOUND`). *Contre-mesure* : copie du dossier entier (#76) et `image-contract.test.ts` (#79), qui suit les imports de `server/` et échoue hors de ce que l'image contient. *Mesure* : le test aurait détecté ce crash ; 1 image Node unique remplace nginx (#76, #98).
+- **Images épinglées et tag `sha-`** — *Problème* : base Node et actions flottantes, `latest` seul. *Contre-mesure* : `node:22.23.5-alpine` épinglée par digest dans les deux étapes, `checkout` et `setup-node` épinglées par SHA, tag immuable `sha-<commit>` publié seulement si la CI passe (#85). *Mesure* : `docker build -f Dockerfile.prod` OK, `v22.23.5` dans l'image ; diff d'environ 30 lignes.
+- **Déploiement continu par tirage** — *Problème* : déployer vers l'instance de test sans clé SSH ni accès entrant dans un dépôt public. *Contre-mesure* : l'instance de test tire le tag `sha-` (#85, `DEPLOY.md`), `latest` reste pour Watchtower en prod. *Mesure* : 0 secret ajouté, 0 runner auto-hébergé.
+- **Cadence de merge** — *Problème* : « 1 PR / 15 min » limitait le débit ; après lecture du barème, la règle devient « fusion dès que la PR est verte ». Les 11 PR en attente sont d'abord vérifiées **combinées** avant d'être fusionnées. *Mesure* : 11 fusions entre 23 h 47 et 23 h 55 (#79 à #57), pour 44 PR fusionnées sur la nuit; l'itération #3 avait relevé 17 fusions en rafale en 9 minutes, qui annulaient des analyses CI.
+- **`main` protégée** — *Problème* : sans checks obligatoires, une PR rouge pouvait être fusionnée. *Contre-mesure* : `main` exige la CI et le Quality Gate SonarCloud. *Mesure* : sur `main`, 91 fusions de PR et 2 commits directs, tous deux le setup initial du dépôt.
+
 ---
 
 ## Modèle pour les checkpoints de la nuit
