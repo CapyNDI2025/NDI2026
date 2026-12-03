@@ -70,7 +70,7 @@ export function StatusTracker({ view, history, label = 'Suivi de ma demande' }: 
         })}
       </ol>
       <details className={styles.history}>
-        <summary className={styles.summary}>Historique de ma demande</summary>
+        <summary className={styles.summary}>Historique de la demande</summary>
         <ol className={styles.historyList}>
           {chronological.map((entry) => (
             <HistoryItem key={entry.id} entry={entry} />

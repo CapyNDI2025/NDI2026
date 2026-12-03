@@ -84,7 +84,7 @@ export function OnboardingGuide({ account, onComplete }: OnboardingGuideProps) {
       <output ref={messageRef} tabIndex={-1} className={shared.title}>
         {next === null ? COMPLETION_MESSAGE : ''}
       </output>
-      <ol className={shared.stack}>
+      <ol className={`${shared.list} ${styles.steps}`}>
         {ONBOARDING_STEPS.map((step) => (
           <StepItem
             key={step.id}

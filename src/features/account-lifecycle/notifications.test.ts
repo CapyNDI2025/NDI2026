@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ADMIN, LEAD, makeAccount, makeRequest, NOW, STAFF } from '../../test/lifecycle-fixtures.ts'
 import { DAY_MS, ONBOARDING_STEP_IDS } from './config.ts'
 import {
+  notificationForAcknowledgement,
   notificationForEvent,
   notificationForSubmission,
   reminderNotification,
@@ -23,6 +24,22 @@ describe('notificationForSubmission', () => {
     const n = notificationForSubmission(makeAccount(), STAFF, 'n1', NOW)
     expect(n).toMatchObject({ id: 'n1', at: NOW, kind: 'request_received', accountId: 'account-1', to: [ADMIN.id] })
     expect(text(n.lines)).toContain('Léa Martin')
+  })
+})
+
+describe('notificationForAcknowledgement', () => {
+  it('accuse réception au demandeur seul, en le nommant', () => {
+    const n = notificationForAcknowledgement(makeAccount(), 'n0', NOW)
+    expect(n).toMatchObject({
+      id: 'n0',
+      at: NOW,
+      kind: 'request_acknowledged',
+      accountId: 'account-1',
+      to: ['account-1'],
+      subject: 'Demande bien reçue',
+    })
+    expect(n.lines[0]).toBe('Bonjour Léa Martin,')
+    expect(text(n.lines)).toContain('Prochaine étape')
   })
 })
 

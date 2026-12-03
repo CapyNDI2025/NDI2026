@@ -1,5 +1,10 @@
 import { applyEvent, createAccount } from './machine.ts'
-import { notificationForEvent, notificationForSubmission, reminderNotification } from './notifications.ts'
+import {
+  notificationForAcknowledgement,
+  notificationForEvent,
+  notificationForSubmission,
+  reminderNotification,
+} from './notifications.ts'
 import { completeStep } from './onboarding.ts'
 import { dueClosures, dueReminders, markReminderSent } from './schedule.ts'
 import type {
@@ -133,11 +138,10 @@ function announce(account: Account, staff: readonly StaffMember[], ids: IdSource
   }
   const at = arrival?.at ?? now
   const id = ids.next()
-  return [
-    announcement === 'submission'
-      ? notificationForSubmission(account, staff, id, at)
-      : notificationForEvent(announcement, account, staff, id, at),
-  ]
+  if (announcement === 'submission') {
+    return [notificationForSubmission(account, staff, id, at), notificationForAcknowledgement(account, ids.next(), at)]
+  }
+  return [notificationForEvent(announcement, account, staff, id, at)]
 }
 
 /** Heure de la démo : heure réelle décalée par le voyage dans le temps. */
@@ -154,7 +158,7 @@ export function resolveActor(state: LifecycleState, userId: string): Actor | nul
   return findAccount(state, userId) ? { id: userId, role: 'member' } : null
 }
 
-/** Nouvelle demande : consomme trois identifiants (compte, entrée d'historique, notification aux admins). */
+/** Nouvelle demande : consomme quatre identifiants (compte, entrée d'historique, notifications aux admins et au demandeur). */
 export function submitRequest(
   state: LifecycleState,
   request: AccessRequest,
@@ -164,8 +168,11 @@ export function submitRequest(
   const accountId = ids.next()
   const actor: Actor = { id: accountId, role: 'member' }
   const account = createAccount(request, accountId, { now, actor, entryId: ids.next() })
-  const notification = notificationForSubmission(account, state.staff, ids.next(), now)
-  return { state: withNotifications({ ...state, accounts: [...state.accounts, account] }, [notification]), accountId }
+  const notifications = [
+    notificationForSubmission(account, state.staff, ids.next(), now),
+    notificationForAcknowledgement(account, ids.next(), now),
+  ]
+  return { state: withNotifications({ ...state, accounts: [...state.accounts, account] }, notifications), accountId }
 }
 
 /** Applique un événement au nom de `userId`, puis ajoute la notification correspondante. */
