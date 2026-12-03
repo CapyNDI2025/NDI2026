@@ -315,6 +315,32 @@ describe('POST /api/lifecycle/clock', () => {
   })
 })
 
+const reset = (url: string, user?: string | null): Promise<Response> => post(`${url}/api/lifecycle/reset`, {}, user)
+
+describe('POST /api/lifecycle/reset', () => {
+  it('resets the demo for the admin and returns the fresh snapshot', async () => {
+    const url = await start()
+
+    const response = await reset(url)
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ state: STATE, now: NOW })
+    expect(service.calls).toEqual([['resetDemo', 'admin-1']])
+  })
+
+  it('answers 403 forbidden to a member, and 401 without calling the service when the header is missing', async () => {
+    const url = await start()
+    service.result = { ok: false, error: 'forbidden' }
+
+    const refused = await reset(url, 'account-1')
+
+    expect(refused.status).toBe(403)
+    expect(await refused.json()).toEqual({ error: 'forbidden' })
+    expect((await reset(url, null)).status).toBe(401)
+    expect(service.calls).toEqual([['resetDemo', 'account-1']])
+  })
+})
+
 describe('GET /api/lifecycle/stream', () => {
   it('hands the connection to the hub without any initial snapshot', async () => {
     const url = await start()
