@@ -1,0 +1,112 @@
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: center;
+  color: var(--text-muted);
+}
+
+.step[aria-current='step'],
+.done {
+  color: var(--text);
+}
+
+.marker {
+  grid-row: span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  animation: settle 200ms var(--ease-out);
+}
+
+.done .marker {
+  background-color: var(--surface-hover);
+}
+
+.current .marker,
+.blocked .marker {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.blocked .label {
+  font-weight: 600;
+}
+
+.label {
+  font-weight: 500;
+}
+
+.time {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.step .time {
+  grid-column: 2;
+}
+
+.history {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.historyList {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.historyItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marker {
+    animation: none;
+  }
+}
