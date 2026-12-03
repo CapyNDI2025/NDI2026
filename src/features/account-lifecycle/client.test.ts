@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { MockInstance } from 'vitest'
 import { makeRequest, makeState } from '../../test/lifecycle-fixtures.ts'
 import { ClientError, createHttpClient, parseSnapshot } from './client.ts'
 import type { EventSourceLike, LifecycleClient, HttpClientOptions, LifecycleSnapshot } from './client.ts'
@@ -45,6 +46,16 @@ function setup(response: Response = reply(200, SNAPSHOT), extra: Partial<HttpCli
   })
   return { client: createHttpClient({ baseUrl: BASE, fetchFn, openEventSource, ...extra }), fetchFn, openEventSource, sources }
 }
+
+let warn: MockInstance<typeof console.warn>
+
+beforeEach(() => {
+  warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+})
+
+afterEach(() => {
+  warn.mockRestore()
+})
 
 function lastCall(fetchFn: ReturnType<typeof setup>['fetchFn']): { url: string; init: RequestInit } {
   const [url, init] = fetchFn.mock.calls.at(-1) ?? []
@@ -190,13 +201,16 @@ describe('subscribe', () => {
     expect(second).toHaveBeenCalledWith(SNAPSHOT)
   })
 
-  it('ignores invalid and malformed messages', () => {
+  it.each([
+    ['malformed JSON', '{broken', 'JSON invalide'],
+    ['a snapshot refused by the schema', JSON.stringify({ state: null, now: 1 }), 'snapshot refusé par le schéma'],
+  ])('ignores %s and warns about it', (_label, data, reason) => {
     const { client, sources } = setup()
-    const listener = vi.fn<(snapshot: LifecycleSnapshot) => void>()
+    const listener = vi.fn<Listener>()
     client.subscribe(listener)
-    sources[0]?.emit('{broken')
-    sources[0]?.emit(JSON.stringify({ state: null, now: 1 }))
+    sources[0]?.emit(data)
     expect(listener).not.toHaveBeenCalled()
+    expect(warn).toHaveBeenCalledExactlyOnceWith(`[lifecycle] message SSE ignoré : ${reason}`)
   })
 
   it('closes the source only when the last listener leaves', () => {

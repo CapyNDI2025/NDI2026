@@ -139,12 +139,20 @@ function createSharedStream(open: () => EventSourceLike, reload: () => Promise<L
   }
 }
 
+/** Un message rejeté est signalé par son seul motif : l'état contient des e-mails. */
+function rejectMessage(reason: string): null {
+  console.warn(`[lifecycle] message SSE ignoré : ${reason}`)
+  return null
+}
+
 function parseMessage(data: string): LifecycleSnapshot | null {
+  let raw: unknown
   try {
-    return parseSnapshot(JSON.parse(data))
+    raw = JSON.parse(data)
   } catch {
-    return null
+    return rejectMessage('JSON invalide')
   }
+  return parseSnapshot(raw) ?? rejectMessage('snapshot refusé par le schéma')
 }
 
 const account = (accountId: string, action: string): string => `/accounts/${encodeURIComponent(accountId)}/${action}`
