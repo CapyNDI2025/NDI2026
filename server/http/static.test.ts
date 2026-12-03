@@ -21,12 +21,18 @@ async function serveSite(tweak: (req: IncomingMessage) => void = () => undefined
   const handler = createStaticHandler(root)
   const { url } = await startTestServer((req, res) => {
     tweak(req)
-    handler(req, res).then((handled) => {
-      if (!handled) {
-        res.writeHead(404)
-        res.end('not-handled')
-      }
-    })
+    handler(req, res).then(
+      (handled) => {
+        if (!handled) {
+          res.writeHead(404)
+          res.end('not-handled')
+        }
+      },
+      (error: NodeJS.ErrnoException) => {
+        res.writeHead(500)
+        res.end(error.code)
+      },
+    )
   })
   return url
 }
@@ -108,6 +114,22 @@ describe('createStaticHandler', () => {
     const url = await serveSite()
 
     expect(await (await fetch(`${url}/missing.js`)).text()).toBe('not-handled')
+  })
+
+  it('still falls back to index.html for a path segment too long to be a file', async () => {
+    const url = await serveSite()
+
+    expect(await (await fetch(`${url}/${'a'.repeat(300)}`)).text()).toBe('<h1>home</h1>')
+  })
+
+  it('lets unexpected file system errors through instead of treating them as missing files', async () => {
+    const url = await serveSite()
+    fs.symlinkSync('loop.js', path.join(tmp ?? '', 'site', 'loop.js'))
+
+    const response = await fetch(`${url}/loop.js`)
+
+    expect(response.status).toBe(500)
+    expect(await response.text()).toBe('ELOOP')
   })
 
   it('returns false for non GET/HEAD methods', async () => {

@@ -14,7 +14,7 @@ export interface ServiceDeps {
 
 const OK: ServiceResult = { ok: true }
 
-/** Base vide ou illisible : données de démo amorcées à l'heure réelle, puis sauvegardées. */
+/** Base vide : données de démo amorcées à l'heure réelle, puis sauvegardées. */
 function seed({ repository, ids, realNow }: ServiceDeps): LifecycleState {
   const now = realNow()
   const seeded = engine.bootstrapState(seedState(now), ids, now)
@@ -37,6 +37,7 @@ function asAdmin(
 /**
  * Relie le moteur pur, la persistance SQLite et le temps réel. L'état vit en mémoire et
  * n'avance qu'une fois sauvegardé : la mémoire ne diverge jamais de la base.
+ * Base au contenu invalide : `CorruptStateError` remonte et le démarrage échoue, sans réamorçage.
  */
 export function createLifecycleService(deps: ServiceDeps): LifecycleService & { readonly tick: () => void } {
   const { repository, hub, ids, realNow } = deps
@@ -72,9 +73,14 @@ export function createLifecycleService(deps: ServiceDeps): LifecycleService & { 
       apply(engine.completeOnboarding(state, accountId, stepId, userId, now())),
     advanceClock: (userId, ms) => apply(asAdmin(state, userId, (current) => engine.advanceClock(current, ms))),
     resetClock: (userId) => apply(asAdmin(state, userId, engine.resetClock)),
+    /** Appelé par un minuteur : une erreur (disque plein, SQLITE_BUSY) est journalisée, le tick suivant retente. */
     tick: () => {
-      const next = engine.tick(state, ids, now())
-      if (next !== state) commit(next)
+      try {
+        const next = engine.tick(state, ids, now())
+        if (next !== state) commit(next)
+      } catch (error) {
+        console.error('[lifecycle] échec du traitement des échéances, nouvel essai au prochain tick', error)
+      }
     },
   }
 }

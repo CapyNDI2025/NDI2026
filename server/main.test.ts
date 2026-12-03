@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -17,10 +17,14 @@ interface Snapshot {
   readonly accountId?: string
 }
 
-/** Environnement de test : port éphémère, base en mémoire, `dist` temporaire ne contenant que `index.html`. */
+/**
+ * Environnement de test : port éphémère, base en mémoire, `dist` temporaire contenant `index.html`
+ * et `loop.js`, lien symbolique circulaire dont la lecture échoue de façon inattendue (ELOOP).
+ */
 function testEnv(): Record<string, string> {
   const distDir = mkdtempSync(join(tmpdir(), 'ndi-main-'))
   writeFileSync(join(distDir, 'index.html'), INDEX_HTML)
+  symlinkSync('loop.js', join(distDir, 'loop.js'))
   onTestFinished(() => rmSync(distDir, { recursive: true, force: true }))
   return { PORT: '0', HOST: '127.0.0.1', DATABASE_PATH: ':memory:', DIST_DIR: distDir, TICK_INTERVAL_MS: '1000' }
 }
@@ -88,6 +92,20 @@ describe('start', () => {
 
     expect(statuses.slice(0, 30)).toEqual(Array.from({ length: 30 }, () => 401))
     expect(statuses.at(-1)).toBe(429)
+  })
+
+  it('answers 500 and logs the request when the app fails unexpectedly', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const url = await boot()
+
+    const response = await fetch(`${url}/loop.js`)
+
+    expect(response.status).toBe(500)
+    await expect(response.json()).resolves.toEqual({ error: 'Erreur interne du serveur' })
+    expect(logged).toHaveBeenCalledWith(
+      '[server] erreur inattendue sur "GET /loop.js"',
+      expect.objectContaining({ code: 'ELOOP' }),
+    )
   })
 
   it('rejects an invalid configuration before opening anything', async () => {
