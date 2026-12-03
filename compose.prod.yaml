@@ -1,10 +1,12 @@
 services:
   web:
-    image: ${IMAGE_NAME:?Définir IMAGE_NAME dans .env (ex: ghcr.io/ton-compte/ndi2026:latest)}
+    image: "${IMAGE_NAME:?Définir IMAGE_NAME dans .env (ex: ghcr.io/ton-compte/ndi2026:latest)}"
     container_name: ndi2026-web
     restart: unless-stopped
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
+    volumes:
+      - ndi2026-data:/app/data
     networks:
       - npm_network
 
@@ -16,6 +18,9 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${HOME}/.docker/config.json:/config.json:ro
+
+volumes:
+  ndi2026-data:
 
 networks:
   npm_network:
