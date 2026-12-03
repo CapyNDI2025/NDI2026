@@ -28,6 +28,7 @@ export interface NamibMissionActions {
   readonly toggleItem: (itemId: string) => void
   readonly restoreDevice: (deviceId: 'smartphone' | 'radio' | 'qrx16') => void
   readonly validate: () => void
+  readonly dismissFeedback: () => void
   readonly next: () => void
   readonly postpone: () => void
   readonly advanceRaid: () => void
@@ -129,6 +130,7 @@ export function useNamibMission(options: { readonly audible?: boolean } = {}): N
         const reaction = Date.now() - cardShownAtRef.current
         apply((s, now) => validateCurrentCard(recordReactionTime(s, reaction, now), now))
       },
+      dismissFeedback: () => apply((s, now) => ({ ...s, feedback: null, updatedAt: now })),
       next: () => apply(continueToNextCard),
       postpone: () => apply(postponeExpedition),
       advanceRaid: () => apply(advanceRaidStep),
