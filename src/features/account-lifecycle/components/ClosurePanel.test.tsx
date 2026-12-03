@@ -32,6 +32,16 @@ function renderPanel(account: Account, options: PanelOptions = {}) {
   return { onSchedule, onCancel, container: view.container }
 }
 
+function rerenderProps() {
+  return {
+    earliestDate: EARLIEST,
+    countdown: null,
+    canManage: true,
+    onSchedule: vi.fn<(closeAt: number, retention: RetentionPolicy) => void>(),
+    onCancel: vi.fn<() => void>(),
+  }
+}
+
 const active = makeAccount({ status: 'active', login: 'lea.martin' })
 
 function scheduled(reminderSentAt: number | null, retention: 'standard' | 'extended' = 'standard') {
@@ -162,13 +172,7 @@ describe('ClosurePanel', () => {
 
   it('resets the form when another account is displayed', async () => {
     const user = userEvent.setup()
-    const props = {
-      earliestDate: EARLIEST,
-      countdown: null,
-      canManage: true,
-      onSchedule: vi.fn<(closeAt: number, retention: RetentionPolicy) => void>(),
-      onCancel: vi.fn<() => void>(),
-    }
+    const props = rerenderProps()
     const { rerender } = render(<ClosurePanel account={active} {...props} />)
     const input = screen.getByLabelText('Date de fermeture')
     fireEvent.change(input, { target: { value: '2026-12-20' } })
@@ -185,13 +189,7 @@ describe('ClosurePanel', () => {
   })
 
   it('moves focus to the new heading on a status change, not on an account change', () => {
-    const props = {
-      earliestDate: EARLIEST,
-      countdown: null,
-      canManage: true,
-      onSchedule: vi.fn<(closeAt: number, retention: RetentionPolicy) => void>(),
-      onCancel: vi.fn<() => void>(),
-    }
+    const props = rerenderProps()
     const { rerender } = render(<ClosurePanel account={active} {...props} />)
     expect(document.body).toHaveFocus()
 

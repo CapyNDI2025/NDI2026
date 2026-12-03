@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { EVENT_LABELS } from '../labels.ts'
 import type { Account, LifecycleEvent, LifecycleEventType } from '../types.ts'
 import shared from '../shared.module.css'
@@ -29,12 +29,39 @@ function isReasonEvent(type: ReviewEventType): type is ReasonEventType {
   return type === 'pause' || type === 'reject'
 }
 
-export function AdminActions({ account, available, onAction }: AdminActionsProps) {
+interface ActionButtonsProps {
+  readonly types: readonly ReviewEventType[]
+  readonly openType: ReasonEventType | null
+  readonly triggers: RefObject<Partial<Record<ReviewEventType, HTMLButtonElement | null>>>
+  readonly onClick: (type: ReviewEventType) => void
+}
+
+function ActionButtons({ types, openType, triggers, onClick }: ActionButtonsProps) {
+  return (
+    <div className={shared.row}>
+      {types.map((type) => (
+        <button
+          key={type}
+          ref={(node) => {
+            triggers.current[type] = node
+          }}
+          type="button"
+          className={`${shared.button} ${type === 'approve' ? shared.primary : ''}`}
+          aria-expanded={isReasonEvent(type) ? openType === type : undefined}
+          onClick={() => onClick(type)}
+        >
+          {EVENT_LABELS[type]}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function useReviewActions(account: Account, onAction: (event: LifecycleEvent) => void) {
   const [pending, setPending] = useState<PendingReason | null>(null)
   const zone = useRef<HTMLHeadingElement>(null)
   const triggers = useRef<Partial<Record<ReviewEventType, HTMLButtonElement | null>>>({})
   const openType = pending?.accountId === account.id ? pending.type : null
-  const visible = REVIEW_EVENTS.filter((type) => available.includes(type))
 
   function handleClick(type: ReviewEventType) {
     if (isReasonEvent(type)) {
@@ -56,27 +83,19 @@ export function AdminActions({ account, available, onAction }: AdminActionsProps
     zone.current?.focus()
   }
 
+  return { zone, triggers, openType, handleClick, cancel, confirm }
+}
+
+export function AdminActions({ account, available, onAction }: AdminActionsProps) {
+  const { zone, triggers, openType, handleClick, cancel, confirm } = useReviewActions(account, onAction)
+  const visible = REVIEW_EVENTS.filter((type) => available.includes(type))
+
   return (
     <div className={shared.stack}>
       <h3 ref={zone} className={shared.srOnly} tabIndex={-1}>
         Actions de revue
       </h3>
-      <div className={shared.row}>
-        {visible.map((type) => (
-          <button
-            key={type}
-            ref={(node) => {
-              triggers.current[type] = node
-            }}
-            type="button"
-            className={`${shared.button} ${type === 'approve' ? shared.primary : ''}`}
-            aria-expanded={isReasonEvent(type) ? openType === type : undefined}
-            onClick={() => handleClick(type)}
-          >
-            {EVENT_LABELS[type]}
-          </button>
-        ))}
-      </div>
+      <ActionButtons types={visible} openType={openType} triggers={triggers} onClick={handleClick} />
       {openType !== null && (
         <ReasonForm
           key={openType}
