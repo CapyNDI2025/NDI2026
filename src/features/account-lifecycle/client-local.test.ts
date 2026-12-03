@@ -21,9 +21,9 @@ function counter(): IdSource {
   return { next: () => `id-${++count}` }
 }
 
-function setup(initial: LifecycleState = makeState({ accounts: [] })) {
+function setup(initial: LifecycleState = makeState({ accounts: [] }), realNow = NOW) {
   const store = createMemoryStore(initial)
-  const client = createLocalClient({ store, ids: counter(), realNow: () => NOW })
+  const client = createLocalClient({ store, ids: counter(), realNow: () => realNow })
   return { store, client }
 }
 
@@ -76,6 +76,37 @@ describe('createLocalClient : parcours complet', () => {
     client.subscribe(listener)
     await client.advanceClock(ADMIN.id, DAY_MS)
     expect(listener).toHaveBeenCalledWith(expect.objectContaining({ now: NOW + DAY_MS }))
+  })
+})
+
+describe('createLocalClient : échéances au chargement', () => {
+  const leaving = makeState({
+    accounts: [
+      makeAccount({
+        id: ACTIVE,
+        status: 'closure_scheduled',
+        login: 'lea.martin',
+        closure: { closeAt: CLOSE_AT, retention: 'standard', reminderSentAt: null },
+      }),
+    ],
+  })
+
+  it('traite les échéances passées dès le chargement, comme le tick périodique du serveur', async () => {
+    const { store, client } = setup(leaving, CLOSE_AT)
+    const { state, now } = await client.load()
+    expect(now).toBe(CLOSE_AT)
+    expect(accountOf(state, ACTIVE)?.status).toBe('closed')
+    expect(state.notifications.map((notification) => notification.kind)).toEqual(['closure_reminder', 'account_closed'])
+    expect(store.getState()).toBe(state)
+  })
+
+  it('ne réécrit pas l’état au chargement quand rien n’est dû', async () => {
+    const { store, client } = setup(leaving)
+    const listener = vi.fn<(snapshot: LifecycleSnapshot) => void>()
+    client.subscribe(listener)
+    expect((await client.load()).state).toBe(leaving)
+    expect(store.getState()).toBe(leaving)
+    expect(listener).not.toHaveBeenCalled()
   })
 })
 
