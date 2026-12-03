@@ -21,14 +21,14 @@
 .nodeBtn:active:not(:disabled) { transform: translateY(4px) scale(0.97); }
 .nodeDone { background-color: var(--namib-gold); border-color: var(--namib-gold-dark); box-shadow: 0 7px 0 var(--namib-gold-dark); }
 .nodeLocked { background-color: var(--pulse-locked); border-color: var(--pulse-locked-dark); box-shadow: 0 7px 0 var(--pulse-locked-dark); cursor: not-allowed; }
-.nodeActive { outline: 6px solid var(--pulse-oasis-bg); }
+.nodeActive { outline: 6px solid var(--pulse-oasis-bg); animation: nodeUnlock 420ms var(--ease-out); }
 .nodeLabel { padding: 0 8px; border-radius: 999px; background-color: var(--pulse-clay); font-family: var(--font-display); font-size: 13px; line-height: 17px; font-weight: 700; color: var(--namib-ink); }
 .trail { position: absolute; left: 50%; z-index: 0; transform: translateX(-50%); overflow: visible; fill: none; stroke: var(--pulse-locked-dark); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 1 16; }
 .trailReached { stroke: var(--namib-gold-dark); stroke-dasharray: none; }
 .coach { margin: 10px 14px 0; display: flex; align-items: center; gap: 10px; }
 .mascotBubble { flex: 1; background-color: var(--namib-bg); border: 2px solid var(--namib-border); border-radius: var(--radius-md); padding: 8px 12px; font-size: 14px; font-weight: 700; box-shadow: var(--namib-shadow-card); }
 
-.sheet { flex: 1; display: flex; flex-direction: column; justify-content: space-between; background-color: var(--namib-bg); }
+.sheet { flex: 1; display: flex; flex-direction: column; justify-content: space-between; background-color: var(--namib-bg); overflow: clip; animation: sheetIn 220ms var(--ease-out); }
 .sheetBody { padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
 .sheetTop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .card { background-color: var(--namib-bg); border: 2px solid var(--namib-border); border-radius: var(--radius-md); padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--namib-shadow-card); }
@@ -70,7 +70,7 @@
 .ecgScroll { animation: ecgScroll 1s linear infinite; }
 .heartPulse { display: inline-flex; animation: beat 0.9s var(--ease-out) infinite; }
 
-.drawer { padding: 16px; border-top: 2px solid var(--namib-border); display: flex; flex-direction: column; gap: 10px; transition: transform 240ms var(--namib-ease-drawer); }
+.drawer { padding: 16px; border-top: 2px solid var(--namib-border); display: flex; flex-direction: column; gap: 10px; transition: transform 240ms var(--namib-ease-drawer); animation: drawerUp 240ms var(--namib-ease-drawer); }
 .drawerOk { background-color: var(--namib-green-bg); border-top-color: var(--namib-green-dark); color: var(--namib-green-ink); }
 .drawerErr { background-color: var(--namib-red-bg); border-top-color: var(--namib-red-dark); color: var(--namib-red-ink); }
 .goal { margin: 0; text-align: center; font-family: var(--font-display); font-size: 15px; font-weight: 700; color: var(--namib-ink-muted); }
@@ -82,5 +82,8 @@
 @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.22); } }
 @keyframes breathInLabel { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @keyframes breathOutLabel { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
+@keyframes nodeUnlock { from { transform: scale(0.7); opacity: 0.4; } 70% { transform: scale(1.06); opacity: 1; } to { transform: scale(1); } }
+@keyframes sheetIn { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes drawerUp { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes beat { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.18); } }
-@media (prefers-reduced-motion: reduce) { .ecgScroll, .heartPulse, .breathActive, .breathIn, .breathOut { animation: none; } .breathOut { display: none; } .btn:active:not(:disabled), .tile:active:not(:disabled), .hudButton:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .nodeActive, .sheet, .drawer, .ecgScroll, .heartPulse, .breathActive, .breathIn, .breathOut { animation: none; } .breathOut { display: none; } .btn:active:not(:disabled), .tile:active:not(:disabled), .hudButton:active { transform: none; } }
