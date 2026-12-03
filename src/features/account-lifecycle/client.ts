@@ -133,6 +133,7 @@ function createSharedStream(open: () => EventSourceLike, reload: () => Promise<L
         }
       }
     },
+    publish,
     remember: (snapshot: LifecycleSnapshot): void => {
       latest = snapshot
     },
@@ -170,10 +171,14 @@ export function createHttpClient(options: HttpClientOptions): LifecycleClient {
     return body
   }
 
-  function post(path: string, body: unknown, userId?: string): Promise<unknown> {
+  /** Une mutation réussie renvoie l'état frais : il est publié sans attendre le flux SSE, peut-être coupé. */
+  async function post(path: string, body: unknown, userId?: string): Promise<unknown> {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     if (userId !== undefined) headers[DEMO_USER_HEADER] = userId
-    return call(path, { method: 'POST', headers, body: JSON.stringify(body) })
+    const response = await call(path, { method: 'POST', headers, body: JSON.stringify(body) })
+    const snapshot = parseSnapshot(response)
+    if (snapshot) stream.publish(snapshot)
+    return response
   }
 
   const send = async (path: string, body: unknown, userId: string): Promise<void> => {

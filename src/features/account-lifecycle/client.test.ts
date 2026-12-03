@@ -11,6 +11,15 @@ type Listener = (snapshot: LifecycleSnapshot) => void
 
 type SnapshotListener = (event: MessageEvent<string>) => void
 
+type Mutation = [string, (client: LifecycleClient) => Promise<unknown>]
+
+const USER_MUTATIONS: Mutation[] = [
+  ['dispatch', (client) => client.dispatch('demo-user', 'acc-1', { type: 'pause', reason: 'x' })],
+  ['completeOnboarding', (client) => client.completeOnboarding('demo-user', 'acc-1', 'profile')],
+  ['advanceClock', (client) => client.advanceClock('demo-user', 1)],
+  ['resetClock', (client) => client.resetClock('demo-user')],
+]
+
 class FakeSource implements EventSourceLike {
   closed = false
   private listener: SnapshotListener | null = null
@@ -171,14 +180,29 @@ describe('mutations', () => {
     expect(JSON.parse(String(init.body))).toEqual({ reset: true })
   })
 
-  it.each([
-    ['completeOnboarding', (client: LifecycleClient) => client.completeOnboarding('demo-user', 'acc-1', 'profile')],
-    ['advanceClock', (client: LifecycleClient) => client.advanceClock('demo-user', 1)],
-    ['resetClock', (client: LifecycleClient) => client.resetClock('demo-user')],
-  ])('sends the demo user header on %s', async (_label, run) => {
+  it.each(USER_MUTATIONS)('sends the demo user header on %s', async (_label, run) => {
     const { client, fetchFn } = setup()
     await run(client)
     expect(lastCall(fetchFn).init.headers).toEqual({ 'Content-Type': 'application/json', 'X-Demo-User': 'demo-user' })
+  })
+
+  it.each<Mutation>([...USER_MUTATIONS, ['submitRequest', (client) => client.submitRequest(makeRequest())]])(
+    'publishes the snapshot returned by %s without waiting for the stream',
+    async (_label, run) => {
+      const { client } = setup(reply(201, { ...SNAPSHOT, accountId: 'acc-1' }))
+      const listener = vi.fn<Listener>()
+      client.subscribe(listener)
+      await run(client)
+      expect(listener).toHaveBeenCalledExactlyOnceWith(SNAPSHOT)
+    },
+  )
+
+  it('publishes nothing when a mutation answers without a snapshot', async () => {
+    const { client } = setup(reply(200, { ok: true }))
+    const listener = vi.fn<Listener>()
+    client.subscribe(listener)
+    await client.resetClock('demo-user')
+    expect(listener).not.toHaveBeenCalled()
   })
 
   it('propagates server errors', async () => {
