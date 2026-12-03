@@ -9,6 +9,7 @@ import { createRouter } from '../http/router.ts'
 import { createEventHub, type EventHub } from '../http/sse.ts'
 import {
   registerLifecycleRoutes,
+  requireParam,
   type LifecycleService,
   type ServiceError,
   type ServiceResult,
@@ -339,5 +340,12 @@ describe('routing', () => {
     const response = await fetch(`${url}/api/lifecycle/state`, { method: 'POST' })
 
     expect(response.status).toBe(405)
+  })
+})
+
+describe('requireParam', () => {
+  it('returns a present parameter and rejects a missing one with 400', () => {
+    expect(requireParam({ id: 'a' }, 'id')).toBe('a')
+    expect(() => requireParam({}, 'id')).toThrow(expect.objectContaining({ status: 400 }))
   })
 })

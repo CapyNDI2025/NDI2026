@@ -10,7 +10,7 @@ import type {
 } from '../../src/features/account-lifecycle/types.ts'
 import { validateRequest } from '../../src/features/account-lifecycle/validation.ts'
 import { HttpError, readJsonBody, sendJson } from '../http/respond.ts'
-import type { RouteHandler, Router } from '../http/router.ts'
+import type { RouteHandler, RouteParams, Router } from '../http/router.ts'
 import type { EventHub } from '../http/sse.ts'
 
 export type ServiceError =
@@ -51,6 +51,13 @@ function invalidRequest(): HttpError {
   return new HttpError(400, 'invalid_request')
 }
 
+/** Paramètre de chemin obligatoire ; son absence est une requête invalide. */
+export function requireParam(params: RouteParams, name: string): string {
+  const value = params[name]
+  if (value === undefined) throw invalidRequest()
+  return value
+}
+
 /** Corps JSON qui doit être un objet. */
 async function readObject(req: IncomingMessage): Promise<Record<string, unknown>> {
   const body = await readJsonBody(req)
@@ -60,9 +67,8 @@ async function readObject(req: IncomingMessage): Promise<Record<string, unknown>
 
 /** Identité de démo : l'en-tête `X-Demo-User` est obligatoire pour toute mutation. */
 function demoUser(req: IncomingMessage): string {
-  const header = req.headers['x-demo-user']
-  const userId = Array.isArray(header) ? header[0] : header
-  if (userId === undefined || userId.trim() === '') throw new HttpError(401, 'unknown_user')
+  const userId = String(req.headers['x-demo-user'] ?? '')
+  if (userId.trim() === '') throw new HttpError(401, 'unknown_user')
   return userId
 }
 
@@ -105,7 +111,7 @@ function eventHandler(service: LifecycleService): RouteHandler {
     const userId = demoUser(req)
     const { event } = await readObject(req)
     if (!isLifecycleEvent(event)) throw invalidRequest()
-    respondResult(res, service, service.dispatch(params.id ?? '', event, userId))
+    respondResult(res, service, service.dispatch(requireParam(params, 'id'), event, userId))
   }
 }
 
@@ -114,7 +120,7 @@ function onboardingHandler(service: LifecycleService): RouteHandler {
     const userId = demoUser(req)
     const { stepId } = await readObject(req)
     if (!isStepId(stepId)) throw invalidRequest()
-    respondResult(res, service, service.completeOnboarding(params.id ?? '', stepId, userId))
+    respondResult(res, service, service.completeOnboarding(requireParam(params, 'id'), stepId, userId))
   }
 }
 
