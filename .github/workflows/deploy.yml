@@ -57,3 +57,4 @@ jobs:
           file: Dockerfile.prod
           push: true
           tags: ${{ steps.meta.outputs.tags }}
+          build-args: APP_REVISION=${{ github.sha }}
