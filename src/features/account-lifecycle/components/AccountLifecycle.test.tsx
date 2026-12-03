@@ -63,6 +63,7 @@ function setup({ load = () => Promise.resolve({ state: STATE, now: NOW }), userI
     completeOnboarding: vi.fn<LifecycleClient['completeOnboarding']>(() => Promise.resolve()),
     advanceClock: vi.fn<LifecycleClient['advanceClock']>(() => Promise.resolve()),
     resetClock: vi.fn<LifecycleClient['resetClock']>(() => Promise.resolve()),
+    resetDemo: vi.fn<LifecycleClient['resetDemo']>(() => Promise.resolve()),
   } satisfies LifecycleClient
   if (userId !== undefined) writeSession(sessionStorage, { userId })
   const user = userEvent.setup()
