@@ -204,6 +204,13 @@ describe('createLifecycleService — mutations', () => {
     expectCommitted(harness)
   })
 
+  it('sauvegarde et diffuse aussi une mutation acceptée sans effet', () => {
+    const harness = start()
+    harness.service.resetClock(ADMIN.id)
+    expect(harness.service.resetClock(ADMIN.id)).toEqual({ ok: true })
+    expectCommitted(harness, 2)
+  })
+
   it('garde la mémoire alignée sur la base si la sauvegarde échoue', () => {
     const harness = start()
     harness.save.mockImplementationOnce(() => {
