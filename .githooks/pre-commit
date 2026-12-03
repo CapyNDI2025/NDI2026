@@ -9,6 +9,12 @@ if [ "$branch" = "main" ] && [ "${ALLOW_MAIN_COMMIT:-0}" != "1" ]; then
   exit 1
 fi
 
+toyota_wf=".github/workflows/appeler-tps-challenge.yml"
+if git diff --cached --name-only | grep -qx "$toyota_wf"; then
+  echo "❌ [TPS Poka-Yoke] Modification de $toyota_wf strictement interdite (vérifié par SHA-256 Toyota)." >&2
+  exit 1
+fi
+
 if command -v docker >/dev/null 2>&1 && docker compose ps --status running --services 2>/dev/null | grep -qx web; then
   echo "🔍 [TPS Jidoka] Vérification lint + types via Docker..."
   docker compose exec -T web npm run lint
