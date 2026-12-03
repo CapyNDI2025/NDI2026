@@ -1,0 +1,26 @@
+/* Journal des déploiements : cartes, badges et listes de shared.module.css, thème clair de la page /acces. */
+.entry[aria-current] {
+  border-color: var(--accent);
+}
+
+.live {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.type[data-type='feat'] {
+  background-color: var(--namib-green-bg);
+  color: var(--namib-green-ink);
+}
+
+.type[data-type='fix'] {
+  background-color: var(--namib-red-bg);
+  color: var(--namib-red-ink);
+}
+
+.title {
+  margin: 0;
+  font-weight: 500;
+}

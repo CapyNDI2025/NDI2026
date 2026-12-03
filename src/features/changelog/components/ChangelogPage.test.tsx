@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import access from '../../account-lifecycle/components/AccessPage.module.css'
 import type { RawMerge } from '../changelog.ts'
 import { ChangelogPage } from './ChangelogPage.tsx'
 
@@ -66,6 +67,17 @@ describe('ChangelogPage', () => {
     expect(hotfix).not.toHaveAttribute('aria-current')
     expect(hotfix).toHaveTextContent("22:14AutreMerge branch 'hotfix' into mainc7a1230")
     expect(within(hotfix!).queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('themes the whole page with the light Namib Flow scope of /acces and tags each type badge', async () => {
+    render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES))} />)
+
+    const scope = screen.getByRole('banner').closest('[data-theme]')
+    expect(access.namibTheme).toBeTruthy()
+    expect(scope).toHaveClass(String(access.namibTheme))
+    expect(scope).toHaveAttribute('data-theme', 'namib')
+    expect(scope).toContainElement(screen.getByRole('contentinfo'))
+    expect(await screen.findByText('Nouveauté')).toHaveAttribute('data-type', 'feat')
   })
 
   it('shows the journal without an online badge when the health check fails', async () => {
