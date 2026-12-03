@@ -32,9 +32,17 @@ export function errorMessage(error: unknown): string {
   return MESSAGES.get(error.code) ?? GENERIC_MESSAGE
 }
 
+/** Erreur affichée et son origine : seule celle du chargement initial s'efface quand un snapshot arrive. */
+interface ViewError {
+  readonly origin: 'load' | 'action'
+  readonly message: string
+}
+
+const dropLoadError = (current: ViewError | null): ViewError | null => (current?.origin === 'load' ? null : current)
+
 export function useLifecycle(client: LifecycleClient): LifecycleView {
   const [snapshot, setSnapshot] = useState<LifecycleSnapshot | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<ViewError | null>(null)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -45,10 +53,12 @@ export function useLifecycle(client: LifecycleClient): LifecycleView {
         if (!cancelled) setSnapshot(loaded)
       })
       .catch((failure: unknown) => {
-        if (!cancelled) setError(errorMessage(failure))
+        if (!cancelled) setError({ origin: 'load', message: errorMessage(failure) })
       })
     const unsubscribe = client.subscribe((next) => {
-      if (!cancelled) setSnapshot(next)
+      if (cancelled) return
+      setSnapshot(next)
+      setError(dropLoadError)
     })
     return () => {
       cancelled = true
@@ -63,7 +73,7 @@ export function useLifecycle(client: LifecycleClient): LifecycleView {
       await action()
       return true
     } catch (failure) {
-      setError(errorMessage(failure))
+      setError({ origin: 'action', message: errorMessage(failure) })
       return false
     } finally {
       setBusy(false)
@@ -72,5 +82,5 @@ export function useLifecycle(client: LifecycleClient): LifecycleView {
 
   const clearError = useCallback(() => setError(null), [])
 
-  return { snapshot, error, busy, perform, clearError }
+  return { snapshot, error: error?.message ?? null, busy, perform, clearError }
 }

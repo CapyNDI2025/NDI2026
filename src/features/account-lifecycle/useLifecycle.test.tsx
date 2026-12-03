@@ -57,6 +57,28 @@ describe('useLifecycle', () => {
     expect(result.current.error).toBeNull()
   })
 
+  it('clears the load error once a snapshot arrives', async () => {
+    const { client, emit } = fakeClient(() => Promise.reject(new ClientError(0, 'network_error')))
+    const { result } = renderHook(() => useLifecycle(client))
+    await waitFor(() => expect(result.current.error).not.toBeNull())
+
+    act(() => emit(snapshot()))
+    expect(result.current.snapshot).toEqual(snapshot())
+    expect(result.current.error).toBeNull()
+  })
+
+  it('keeps a recent action error when a snapshot arrives', async () => {
+    const { client, emit } = fakeClient(() => Promise.resolve(snapshot()))
+    const { result } = renderHook(() => useLifecycle(client))
+    await act(async () => {
+      await result.current.perform(() => Promise.reject(new ClientError(409, 'invalid_transition')))
+    })
+
+    act(() => emit(snapshot(NOW + 1000)))
+    expect(result.current.snapshot?.now).toBe(NOW + 1000)
+    expect(result.current.error).toBe("Cette action n'est pas possible dans l'état actuel du dossier.")
+  })
+
   it('unsubscribes on unmount and ignores late responses', async () => {
     const pending = deferred<LifecycleSnapshot>()
     const { client, unsubscribe, emit } = fakeClient(() => pending.promise)
