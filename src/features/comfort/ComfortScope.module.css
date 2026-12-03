@@ -1,0 +1,22 @@
+/* Variables redéfinies localement : tokens.css reste intact. */
+.comfort {
+  --text-muted: var(--text);
+  --border: rgba(255, 255, 255, 0.4);
+  zoom: 1.18;
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+}
+
+.comfort :is(button, a, input, select, textarea, summary, [role='button']) {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.comfort,
+.comfort *,
+.comfort *::before,
+.comfort *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
