@@ -22,7 +22,7 @@ describe('trackerView', () => {
     expect(view.steps.map((step) => step.label)).toEqual([
       'Demande envoyée',
       'Examen par le QG',
-      'Compte validé',
+      'Validation du compte',
       'Prise en main',
     ])
     expect(view.statusLabel).toBe('En attente de prise en charge')
@@ -32,8 +32,8 @@ describe('trackerView', () => {
   it.each<[AccountStatus, readonly TrackerStepState[]]>([
     ['submitted', ['done', 'waiting', 'upcoming', 'upcoming']],
     ['in_review', ['done', 'current', 'upcoming', 'upcoming']],
-    ['paused', ['done', 'blocked', 'upcoming', 'upcoming']],
-    ['rejected', ['done', 'done', 'blocked', 'upcoming']],
+    ['paused', ['done', 'paused', 'upcoming', 'upcoming']],
+    ['rejected', ['done', 'done', 'rejected', 'upcoming']],
     ['active', ['done', 'done', 'done', 'current']],
     ['closure_scheduled', ['done', 'done', 'done', 'current']],
     ['closed', ['done', 'done', 'done', 'done']],
@@ -53,7 +53,7 @@ describe('trackerView', () => {
     expect(view.steps.map((step) => step.at)).toEqual([NOW, NOW + 1000, NOW + 2000, null])
   })
 
-  it('uses the rejection entry timestamp for the blocked validation step', () => {
+  it('uses the rejection entry timestamp for the rejected validation step', () => {
     const rejected = entry('e3', NOW + 3000, 'in_review', 'rejected', 'Dossier incomplet')
     const view = trackerView(makeAccount({ status: 'rejected', history: [SUBMITTED, REVIEW, rejected] }))
     expect(view.steps[2]?.at).toBe(NOW + 3000)
@@ -78,7 +78,7 @@ describe('trackerView', () => {
     expect(view.statusLabel).toBe('En pause')
   })
 
-  it('returns no reason when the pause has no note, or the status is not blocked', () => {
+  it('returns no reason when the pause has no note, or the request is neither paused nor rejected', () => {
     const paused = makeAccount({ status: 'paused', history: [entry('e2', NOW, 'in_review', 'paused')] })
     expect(trackerView(paused).reason).toBeNull()
     expect(trackerView(makeAccount({ status: 'active', history: [ACTIVE] })).reason).toBeNull()

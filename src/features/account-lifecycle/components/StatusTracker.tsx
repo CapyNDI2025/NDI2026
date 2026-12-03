@@ -1,4 +1,4 @@
-import { Ban, Check, Circle, CircleDot, Hourglass } from 'lucide-react'
+import { Ban, Check, Circle, CircleDot, Hourglass, Pause } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { formatDateTime } from '../format.ts'
 import { STATUS_LABELS } from '../labels.ts'
@@ -23,7 +23,8 @@ const STATE_DISPLAY: Readonly<Record<TrackerStepState, StateDisplay>> = {
   done: { Icon: Check, text: 'terminé', current: false },
   current: { Icon: CircleDot, text: 'en cours', current: true },
   waiting: { Icon: Hourglass, text: 'en attente de prise en charge', current: true },
-  blocked: { Icon: Ban, text: 'bloqué', current: true },
+  paused: { Icon: Pause, text: 'en pause, reprise possible', current: true },
+  rejected: { Icon: Ban, text: 'refusée, décision définitive', current: true },
   upcoming: { Icon: Circle, text: 'à venir', current: false },
 }
 
