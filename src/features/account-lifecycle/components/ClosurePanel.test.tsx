@@ -1,0 +1,161 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { DAY_MS } from '../config.ts'
+import { formatDate } from '../format.ts'
+import type { Account, RetentionPolicy } from '../types.ts'
+import { makeAccount, NOW } from '../../../test/lifecycle-fixtures.ts'
+import { ClosurePanel } from './ClosurePanel.tsx'
+
+const EARLIEST = '2026-12-07'
+const CLOSE_AT = NOW + 10 * DAY_MS
+
+interface PanelOptions {
+  readonly canManage?: boolean
+  readonly countdown?: string | null
+  readonly earliestDate?: string
+}
+
+function renderPanel(account: Account, options: PanelOptions = {}) {
+  const onSchedule = vi.fn<(closeAt: number, retention: RetentionPolicy) => void>()
+  const onCancel = vi.fn<() => void>()
+  const view = render(
+    <ClosurePanel
+      account={account}
+      earliestDate={options.earliestDate ?? EARLIEST}
+      countdown={options.countdown === undefined ? '9 j 23 h' : options.countdown}
+      canManage={options.canManage ?? true}
+      onSchedule={onSchedule}
+      onCancel={onCancel}
+    />,
+  )
+  return { onSchedule, onCancel, container: view.container }
+}
+
+const active = makeAccount({ status: 'active', login: 'lea.martin' })
+
+function scheduled(reminderSentAt: number | null, retention: 'standard' | 'extended' = 'standard') {
+  return makeAccount({
+    status: 'closure_scheduled',
+    closure: { closeAt: CLOSE_AT, retention, reminderSentAt },
+  })
+}
+
+describe('ClosurePanel', () => {
+  it('renders nothing for statuses other than active, closure_scheduled and closed', () => {
+    const { container } = renderPanel(makeAccount({ status: 'in_review' }), { countdown: null })
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('renders nothing for an active account when the user cannot manage', () => {
+    const { container } = renderPanel(active, { canManage: false, countdown: null })
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('shows the form with min date and standard retention by default', () => {
+    renderPanel(active)
+    const input = screen.getByLabelText('Date de fermeture')
+    expect(input).toHaveAttribute('type', 'date')
+    expect(input).toHaveAttribute('min', EARLIEST)
+    expect(screen.getByRole('group', { name: 'Conservation des données' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Standard : 30 jours' })).toBeChecked()
+    expect(screen.getByText(/supprimées définitivement 30 jours après la fermeture/)).toBeInTheDocument()
+  })
+
+  it('schedules the closure with the chosen date and retention', async () => {
+    const user = userEvent.setup()
+    const { onSchedule } = renderPanel(active)
+    fireEvent.change(screen.getByLabelText('Date de fermeture'), { target: { value: '2026-12-20' } })
+    await user.click(screen.getByRole('radio', { name: 'Longue : 1 an' }))
+    expect(screen.getByText(/supprimées définitivement 365 jours après la fermeture/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
+    expect(onSchedule).toHaveBeenCalledExactlyOnceWith(Date.UTC(2026, 11, 20), 'extended')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('accepts the earliest date itself', async () => {
+    const user = userEvent.setup()
+    const { onSchedule } = renderPanel(active)
+    fireEvent.change(screen.getByLabelText('Date de fermeture'), { target: { value: EARLIEST } })
+    await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
+    expect(onSchedule).toHaveBeenCalledExactlyOnceWith(Date.UTC(2026, 11, 7), 'standard')
+  })
+
+  it('refuses an empty date with a linked error', async () => {
+    const user = userEvent.setup()
+    const { onSchedule } = renderPanel(active)
+    await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
+    const input = screen.getByLabelText('Date de fermeture')
+    expect(onSchedule).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent('Choisissez une date de fermeture.')
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input.getAttribute('aria-describedby')).toBe(screen.getByRole('alert').id)
+  })
+
+  it('refuses a date before the earliest date', async () => {
+    const user = userEvent.setup()
+    const { onSchedule } = renderPanel(active)
+    fireEvent.change(screen.getByLabelText('Date de fermeture'), { target: { value: '2026-12-06' } })
+    await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
+    expect(onSchedule).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent(`au plus tôt le ${formatDate(Date.UTC(2026, 11, 7))}`)
+  })
+
+  it('clears the error once the date changes', async () => {
+    const user = userEvent.setup()
+    renderPanel(active)
+    await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Date de fermeture'), { target: { value: '2026-12-20' } })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('refuses an invalid earliest date configuration safely', async () => {
+    const user = userEvent.setup()
+    const { onSchedule } = renderPanel(active, { earliestDate: "n'importe quoi", countdown: null })
+    fireEvent.change(screen.getByLabelText('Date de fermeture'), { target: { value: '2026-12-20' } })
+    await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
+    expect(onSchedule).toHaveBeenCalledOnce()
+  })
+
+  it('shows the scheduled banner with date, countdown, retention and planned reminder', async () => {
+    const user = userEvent.setup()
+    const { onCancel } = renderPanel(scheduled(null))
+    expect(screen.getByText(formatDate(CLOSE_AT))).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('9 j 23 h')
+    expect(screen.getByText('Standard : 30 jours')).toBeInTheDocument()
+    expect(screen.getByText('Rappel prévu 2 jours avant')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Annuler la fermeture' }))
+    expect(onCancel).toHaveBeenCalledOnce()
+  })
+
+  it('shows the sent reminder date and extended retention', () => {
+    renderPanel(scheduled(NOW + DAY_MS, 'extended'))
+    expect(screen.getByText(`Rappel envoyé le ${formatDate(NOW + DAY_MS)}`)).toBeInTheDocument()
+    expect(screen.getByText('Longue : 1 an')).toBeInTheDocument()
+  })
+
+  it('hides the countdown when null and the cancel button without rights', () => {
+    renderPanel(scheduled(null), { canManage: false, countdown: null })
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Annuler la fermeture' })).not.toBeInTheDocument()
+  })
+
+  it('renders nothing for a scheduled account without closure plan', () => {
+    const { container } = renderPanel(makeAccount({ status: 'closure_scheduled' }), { countdown: null })
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('shows closing and purge dates for a closed account', () => {
+    const closedAt = NOW + 3 * DAY_MS
+    const purgeAt = closedAt + 30 * DAY_MS
+    renderPanel(makeAccount({ status: 'closed', closedAt, purgeAt }))
+    expect(screen.getByText(formatDate(closedAt))).toBeInTheDocument()
+    expect(screen.getByText(formatDate(purgeAt))).toBeInTheDocument()
+  })
+
+  it('renders nothing for a closed account without dates', () => {
+    const { container } = renderPanel(makeAccount({ status: 'closed' }), { countdown: null })
+    expect(container).toBeEmptyDOMElement()
+  })
+})
