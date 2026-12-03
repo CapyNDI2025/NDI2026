@@ -14,7 +14,7 @@ export interface ServiceDeps {
 
 const OK: ServiceResult = { ok: true }
 
-/** Base vide ou illisible : données de démo amorcées à l'heure réelle, puis sauvegardées. */
+/** Base vide : données de démo amorcées à l'heure réelle, puis sauvegardées. */
 function seed({ repository, ids, realNow }: ServiceDeps): LifecycleState {
   const now = realNow()
   const seeded = engine.bootstrapState(seedState(now), ids, now)
@@ -37,6 +37,7 @@ function asAdmin(
 /**
  * Relie le moteur pur, la persistance SQLite et le temps réel. L'état vit en mémoire et
  * n'avance qu'une fois sauvegardé : la mémoire ne diverge jamais de la base.
+ * Base au contenu invalide : `CorruptStateError` remonte et le démarrage échoue, sans réamorçage.
  */
 export function createLifecycleService(deps: ServiceDeps): LifecycleService & { readonly tick: () => void } {
   const { repository, hub, ids, realNow } = deps

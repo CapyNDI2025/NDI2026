@@ -8,7 +8,7 @@ import type { Account, LifecycleEvent, LifecycleState } from '../../src/features
 import { ADMIN, LEAD, makeAccount, makeRequest, makeState, NOW } from '../../src/test/lifecycle-fixtures.ts'
 import { openDatabase } from '../db/database.ts'
 import type { EventHub } from '../http/sse.ts'
-import { createLifecycleRepository } from './repository.ts'
+import { createLifecycleRepository, type LifecycleRepository } from './repository.ts'
 import { createLifecycleService } from './service.ts'
 
 type Service = ReturnType<typeof createLifecycleService>
@@ -53,6 +53,11 @@ function sequence(): IdSource {
 function start(initial: LifecycleState | null = BASE) {
   const repository = createLifecycleRepository(db)
   if (initial !== null) repository.save(initial)
+  return boot(repository)
+}
+
+/** Démarre le service sur `repository`, sauvegardes espionnées et diffusions capturées. */
+function boot(repository: LifecycleRepository) {
   const save = vi.spyOn(repository, 'save')
   const broadcast = vi.fn<EventHub['broadcast']>()
   const hub: EventHub = { connect: () => undefined, broadcast, size: () => 0, close: () => undefined }
@@ -105,6 +110,18 @@ describe('createLifecycleService — démarrage', () => {
     const harness = start()
     expect(harness.service.snapshot()).toEqual({ state: BASE, now: NOW + DAY_MS })
     expectUntouched(harness)
+  })
+
+  it('refuse de démarrer sur une base invalide, sans réamorcer ni rien modifier', () => {
+    const repository = createLifecycleRepository(db)
+    repository.save(BASE)
+    db.prepare('UPDATE lifecycle_accounts SET data = ? WHERE id = ?').run('{', ACTIVE.id)
+    const accountRows = () => db.prepare('SELECT id, data FROM lifecycle_accounts ORDER BY rowid').all()
+    const before = accountRows()
+    const save = vi.spyOn(repository, 'save')
+    expect(() => boot(repository)).toThrow(/lifecycle_accounts, ligne « account-2 » : JSON illisible/)
+    expect(save).not.toHaveBeenCalled()
+    expect(accountRows()).toEqual(before)
   })
 
   it('retrouve après un redémarrage chaque changement sauvegardé', () => {

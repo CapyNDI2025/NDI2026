@@ -105,7 +105,7 @@ export function isLifecycleEvent(value: unknown): value is LifecycleEvent {
   return isRecord(value) && isEventType(value.type) && hasFields(value, EVENT_PAYLOADS[value.type])
 }
 
-const isStaffMember = objectOf<StaffMember>({
+export const isStaffMember = objectOf<StaffMember>({
   id: isString,
   displayName: isString,
   email: isString,
@@ -127,7 +127,7 @@ const isHistoryEntry = objectOf<HistoryEntry>({
   note: nullable(isString),
 })
 
-const isAccount = objectOf<Account>({
+export const isAccount = objectOf<Account>({
   id: isString,
   request: isAccessRequest,
   status: isAccountStatus,
@@ -141,7 +141,7 @@ const isAccount = objectOf<Account>({
   history: arrayOf(isHistoryEntry),
 })
 
-const isNotification = objectOf<Notification>({
+export const isNotification = objectOf<Notification>({
   id: isString,
   at: isNumber,
   kind: keyOf(NOTIFICATION_KINDS),
