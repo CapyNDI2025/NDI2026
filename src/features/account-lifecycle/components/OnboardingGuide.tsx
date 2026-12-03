@@ -7,6 +7,8 @@ import styles from './OnboardingGuide.module.css'
 
 interface OnboardingGuideProps {
   readonly account: Account
+  /** Une action est en cours : les boutons sont désactivés. */
+  readonly busy?: boolean
   readonly onComplete: (stepId: OnboardingStepId) => void
 }
 
@@ -15,13 +17,14 @@ interface StepItemProps {
   readonly step: (typeof ONBOARDING_STEPS)[number]
   readonly isDone: boolean
   readonly isNext: boolean
+  readonly busy?: boolean
   readonly buttonRef: RefObject<HTMLButtonElement | null>
   readonly onComplete: (stepId: OnboardingStepId) => void
 }
 
 const COMPLETION_MESSAGE = 'Bravo, votre prise en main est terminée : le cockpit est à vous.'
 
-function StepItem({ accountId, step, isDone, isNext, buttonRef, onComplete }: StepItemProps) {
+function StepItem({ accountId, step, isDone, isNext, busy, buttonRef, onComplete }: StepItemProps) {
   const titleId = `step-${accountId}-${step.id}`
   return (
     <li className={`${styles.step} ${isNext ? styles.next : ''}`} aria-current={isNext ? 'step' : undefined}>
@@ -40,6 +43,7 @@ function StepItem({ accountId, step, isDone, isNext, buttonRef, onComplete }: St
           className={`${shared.button} ${isNext ? shared.primary : ''}`}
           aria-label={`Marquer « ${step.title} » comme fait`}
           aria-describedby={titleId}
+          disabled={busy}
           onClick={() => {
             onComplete(step.id)
           }}
@@ -51,24 +55,28 @@ function StepItem({ accountId, step, isDone, isNext, buttonRef, onComplete }: St
   )
 }
 
-/** Après une validation, le bouton cliqué disparaît : le focus passe à l'étape suivante ou au message de fin. */
-function useFocusAfterProgress(done: number) {
+/**
+ * Après une validation, le bouton cliqué disparaît : le focus passe à l'étape suivante ou au message de fin,
+ * une fois l'action terminée (un bouton désactivé ne peut pas recevoir le focus).
+ */
+function useFocusAfterProgress(done: number, busy: boolean | undefined) {
   const nextButtonRef = useRef<HTMLButtonElement | null>(null)
   const messageRef = useRef<HTMLOutputElement | null>(null)
   const previousDone = useRef(done)
   useEffect(() => {
+    if (busy) return
     if (done > previousDone.current) {
       const target = nextButtonRef.current ?? messageRef.current
       target?.focus()
     }
     previousDone.current = done
-  }, [done])
+  }, [done, busy])
   return { nextButtonRef, messageRef }
 }
 
-export function OnboardingGuide({ account, onComplete }: OnboardingGuideProps) {
+export function OnboardingGuide({ account, busy, onComplete }: OnboardingGuideProps) {
   const { done, total, next } = onboardingProgress(account)
-  const { nextButtonRef, messageRef } = useFocusAfterProgress(done)
+  const { nextButtonRef, messageRef } = useFocusAfterProgress(done, busy)
   const label = `${done} étape${done > 1 ? 's' : ''} sur ${total} terminée${done > 1 ? 's' : ''}`
   const fill = { '--progress': done / total } as CSSProperties
 
@@ -93,6 +101,7 @@ export function OnboardingGuide({ account, onComplete }: OnboardingGuideProps) {
             step={step}
             isDone={account.onboardingDone.includes(step.id)}
             isNext={step.id === next}
+            busy={busy}
             buttonRef={nextButtonRef}
             onComplete={onComplete}
           />

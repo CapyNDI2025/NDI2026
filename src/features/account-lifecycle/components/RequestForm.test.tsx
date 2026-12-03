@@ -4,11 +4,11 @@ import { describe, expect, it, vi } from 'vitest'
 import type { AccessRequest } from '../types.ts'
 import { RequestForm } from './RequestForm.tsx'
 
-function setup() {
+function setup(busy = false) {
   const onSubmit = vi.fn<(request: AccessRequest) => void>()
   const onCancel = vi.fn<() => void>()
   const user = userEvent.setup()
-  render(<RequestForm today="2026-12-03" onSubmit={onSubmit} onCancel={onCancel} />)
+  render(<RequestForm today="2026-12-03" busy={busy} onSubmit={onSubmit} onCancel={onCancel} />)
   return { user, onSubmit, onCancel }
 }
 
@@ -140,6 +140,12 @@ describe('RequestForm', () => {
     expect(screen.getByLabelText(/^Rôle dans l’expédition/)).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Précédent' }))
     expect(screen.getByLabelText(/^Nom complet/)).toHaveFocus()
+  })
+
+  it('disables the submit button while the request is being sent', () => {
+    setup(true)
+    expect(screen.getByRole('button', { name: 'Suivant' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeEnabled()
   })
 
   it('calls onCancel', async () => {

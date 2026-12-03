@@ -2,13 +2,28 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ADMIN, makeAccount, makeRequest, makeState, NOW } from '../../../test/lifecycle-fixtures.ts'
-import { confirmWithReason } from '../../../test/lifecycle-actions.ts'
+import { confirmWithReason, deferred } from '../../../test/lifecycle-actions.ts'
 import { ClientError } from '../client.ts'
 import type { LifecycleClient, LifecycleSnapshot } from '../client.ts'
 import { DAY_MS } from '../config.ts'
 import { formatDateTime, isoDateToEpoch } from '../format.ts'
 import { readSession, writeSession } from '../session.ts'
+import type { LifecycleView } from '../useLifecycle.ts'
 import { AccountLifecycle } from './AccountLifecycle.tsx'
+
+/** Un test peut remplacer `perform` du vrai hook : `busy` ne bouge plus, seule la garde du conteneur protège. */
+const hook = vi.hoisted((): { perform: LifecycleView['perform'] | null } => ({ perform: null }))
+
+vi.mock('../useLifecycle.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../useLifecycle.ts')>()
+  return {
+    ...actual,
+    useLifecycle: (client: LifecycleClient) => {
+      const view = actual.useLifecycle(client)
+      return hook.perform === null ? view : { ...view, perform: hook.perform }
+    },
+  }
+})
 
 const PENDING = makeAccount({ id: 'account-pending', request: makeRequest({ fullName: 'Noé Petit' }) })
 const ACTIVE = makeAccount({ id: 'account-active', status: 'active', login: 'lea.martin' })
@@ -70,6 +85,7 @@ async function submitNewcomerRequest(user: User) {
 describe('AccountLifecycle', () => {
   afterEach(() => {
     sessionStorage.clear()
+    hook.perform = null
   })
 
   it('shows a loading message, then the demo accounts with an empty alert region', async () => {
@@ -155,6 +171,39 @@ describe('AccountLifecycle', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent("Cette action n'est pas possible dans l'état actuel du dossier.")
     expect(screen.getByLabelText('Motif du refus')).toHaveValue('Hors périmètre')
+  })
+
+  it('sends a double-clicked action once, then accepts the next one', async () => {
+    const action = deferred<boolean>()
+    const perform = vi.fn<LifecycleView['perform']>(() => action.promise)
+    hook.perform = perform
+    const { user } = setup({ userId: ADMIN.id })
+    const approve = await screen.findByRole('button', { name: 'Valider' })
+
+    await user.dblClick(approve)
+    expect(perform).toHaveBeenCalledOnce()
+
+    await act(async () => action.resolve(true))
+    await user.click(approve)
+    expect(perform).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    [ADMIN.id, 'dispatch', 'Prendre en charge', 'Valider'],
+    [ACTIVE.id, 'completeOnboarding', 'Marquer « Compléter mon profil » comme fait', 'Programmer la fermeture'],
+  ] as const)('disables the actions of %s while one is running', async (userId, method, name, other) => {
+    const { client, user } = setup({ userId })
+    const action = deferred<undefined>()
+    client[method].mockReturnValueOnce(action.promise)
+    const button = await screen.findByRole('button', { name })
+
+    await user.click(button)
+    expect(button).toBeDisabled()
+    expect(screen.getByRole('button', { name: other })).toBeDisabled()
+    expect(screen.getByRole('alert').parentElement).toHaveAttribute('aria-busy', 'true')
+
+    await act(async () => action.resolve(undefined))
+    expect(button).toBeEnabled()
   })
 
   it('keeps the loading message and explains why the state could not be loaded', async () => {

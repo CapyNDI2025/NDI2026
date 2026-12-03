@@ -12,3 +12,20 @@ export async function confirmWithReason(
   await user.type(screen.getByLabelText(reasonLabel), reason)
   await user.click(screen.getByRole('button', { name: 'Confirmer' }))
 }
+
+export interface Deferred<T> {
+  readonly promise: Promise<T>
+  readonly resolve: (value: T) => void
+  readonly reject: (reason: unknown) => void
+}
+
+/** Promesse réglée à la main par le test, pour observer l'interface pendant une action en cours. */
+export function deferred<T>(): Deferred<T> {
+  const settle: Array<(value: T) => void> = []
+  const fail: Array<(reason: unknown) => void> = []
+  const promise = new Promise<T>((resolve, reject) => {
+    settle.push(resolve)
+    fail.push(reject)
+  })
+  return { promise, resolve: (value) => settle.forEach((fn) => fn(value)), reject: (reason) => fail.forEach((fn) => fn(reason)) }
+}

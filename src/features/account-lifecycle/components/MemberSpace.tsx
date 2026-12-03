@@ -14,6 +14,8 @@ interface MemberSpaceProps {
   readonly account: Account
   readonly now: number
   readonly inbox: readonly Notification[]
+  /** Une action est en cours : les boutons d'action sont désactivés. */
+  readonly busy?: boolean
   readonly onCompleteStep: (stepId: OnboardingStepId) => void
   readonly onScheduleClosure: (closeAt: number, retention: RetentionPolicy) => void
   readonly onCancelClosure: () => void
@@ -25,6 +27,7 @@ export function MemberSpace({
   account,
   now,
   inbox,
+  busy,
   onCompleteStep,
   onScheduleClosure,
   onCancelClosure,
@@ -46,12 +49,13 @@ export function MemberSpace({
       <div className={styles.main}>
         <StatusTracker view={trackerView(account)} history={account.history} />
         {isOnboarding && <ActivationRecap account={account} />}
-        {isOnboarding && <OnboardingGuide account={account} onComplete={onCompleteStep} />}
+        {isOnboarding && <OnboardingGuide account={account} busy={busy} onComplete={onCompleteStep} />}
         <ClosurePanel
           account={account}
           earliestDate={earliestClosureDate(now)}
           countdown={closureCountdown(account, now)}
           canManage={status !== 'closed'}
+          busy={busy}
           onSchedule={onScheduleClosure}
           onCancel={onCancelClosure}
         />

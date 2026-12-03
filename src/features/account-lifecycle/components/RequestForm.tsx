@@ -9,13 +9,15 @@ import { EquipmentStep, ErrorSummary, IdentityStep, MissionStep } from './Reques
 
 interface RequestFormProps {
   readonly today: string
+  /** Envoi en cours : le bouton d'envoi est désactivé. */
+  readonly busy?: boolean
   readonly onSubmit: (request: AccessRequest) => void
   readonly onCancel: () => void
 }
 
 const STEP_COMPONENTS = { 0: IdentityStep, 1: MissionStep, 2: EquipmentStep }
 
-export function RequestForm({ today, onSubmit, onCancel }: RequestFormProps) {
+export function RequestForm({ today, busy, onSubmit, onCancel }: RequestFormProps) {
   const uid = useId()
   const [draft, setDraft] = useState<RequestDraft>(EMPTY_DRAFT)
   const [errors, setErrors] = useState<RequestErrors>({})
@@ -73,7 +75,7 @@ export function RequestForm({ today, onSubmit, onCancel }: RequestFormProps) {
           <button type="button" className={shared.button}
             onClick={() => goTo(PREVIOUS_STEP[step], {}, FIRST_FIELD[PREVIOUS_STEP[step]])}>Précédent</button>
         )}
-        <button type="submit" className={`${shared.button} ${shared.primary}`}>
+        <button type="submit" className={`${shared.button} ${shared.primary}`} disabled={busy}>
           {step === 2 ? 'Envoyer la demande' : 'Suivant'}
         </button>
       </div>

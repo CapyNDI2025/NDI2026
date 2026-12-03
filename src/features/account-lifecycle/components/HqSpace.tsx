@@ -19,6 +19,8 @@ interface HqSpaceProps {
   readonly accounts: readonly Account[]
   readonly now: number
   readonly inbox: readonly Notification[]
+  /** Une action est en cours : les boutons d'action sont désactivés. */
+  readonly busy?: boolean
   /** Renvoie `true` si l'action a abouti. */
   readonly onAction: (accountId: string, event: LifecycleEvent) => Promise<boolean>
   readonly onAdvanceClock: (ms: number) => void
@@ -59,6 +61,7 @@ export function HqSpace({
   accounts,
   now,
   inbox,
+  busy,
   onAction,
   onAdvanceClock,
   onResetClock,
@@ -116,11 +119,13 @@ export function HqSpace({
               <AdminActions
                 account={selected}
                 available={availableEvents(selected, actor)}
+                busy={busy}
                 onAction={(event) => onAction(selected.id, event)}
               />
               <ClosurePanel
                 account={selected}
                 canManage
+                busy={busy}
                 earliestDate={earliestClosureDate(now)}
                 countdown={closureCountdown(selected, now)}
                 onSchedule={(closeAt, retention) => {

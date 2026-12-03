@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { LifecycleClient } from '../client.ts'
 import { inboxFor } from '../engine.ts'
@@ -31,6 +31,8 @@ interface ViewProps {
   readonly now: number
   readonly client: LifecycleClient
   readonly run: Run
+  /** Une action est en cours : ses boutons d'envoi sont désactivés. */
+  readonly busy: boolean
   readonly onSwitch: SwitchUser
 }
 
@@ -39,7 +41,7 @@ type GuestStep =
   | { readonly kind: 'submitted'; readonly accountId: string; readonly fullName: string }
 
 /** Connexion → demande → confirmation. Le suivi s'ouvre dès que le compte créé arrive dans l'état. */
-function GuestFlow({ state, now, client, run, onSwitch }: ViewProps) {
+function GuestFlow({ state, now, client, run, busy, onSwitch }: ViewProps) {
   const [step, setStep] = useState<GuestStep>({ kind: 'login' })
   if (step.kind === 'submitted') {
     return <RequestSubmitted fullName={step.fullName} accountId={step.accountId} onTrack={() => onSwitch(step.accountId)} />
@@ -51,7 +53,7 @@ function GuestFlow({ state, now, client, run, onSwitch }: ViewProps) {
         setStep({ kind: 'submitted', accountId, fullName: request.fullName })
       })
     }
-    return <RequestForm today={epochToIsoDate(now)} onSubmit={submit} onCancel={() => setStep({ kind: 'login' })} />
+    return <RequestForm today={epochToIsoDate(now)} busy={busy} onSubmit={submit} onCancel={() => setStep({ kind: 'login' })} />
   }
   return (
     <LoginPanel staff={state.staff} accounts={state.accounts} onLogin={onSwitch}
@@ -81,10 +83,10 @@ function SignedIn({ name, onSwitch, children }: SignedInProps) {
   )
 }
 
-function HqView({ staffMember, state, now, client, run }: ViewProps & { readonly staffMember: StaffMember }) {
+function HqView({ staffMember, state, now, client, run, busy }: ViewProps & { readonly staffMember: StaffMember }) {
   const userId = staffMember.id
   return (
-    <HqSpace staffMember={staffMember} accounts={state.accounts} now={now} inbox={inboxFor(state, userId)}
+    <HqSpace staffMember={staffMember} accounts={state.accounts} now={now} inbox={inboxFor(state, userId)} busy={busy}
       onAction={(accountId, event) => run(() => client.dispatch(userId, accountId, event))}
       onAdvanceClock={(ms) => {
         void run(() => client.advanceClock(userId, ms))
@@ -95,13 +97,13 @@ function HqView({ staffMember, state, now, client, run }: ViewProps & { readonly
   )
 }
 
-function MemberView({ account, state, now, client, run }: ViewProps & { readonly account: Account }) {
+function MemberView({ account, state, now, client, run, busy }: ViewProps & { readonly account: Account }) {
   const userId = account.id
   const send = (event: LifecycleEvent) => {
     void run(() => client.dispatch(userId, userId, event))
   }
   return (
-    <MemberSpace account={account} now={now} inbox={inboxFor(state, userId)}
+    <MemberSpace account={account} now={now} inbox={inboxFor(state, userId)} busy={busy}
       onCompleteStep={(stepId) => {
         void run(() => client.completeOnboarding(userId, userId, stepId))
       }}
@@ -142,7 +144,17 @@ export function AccountLifecycle({ client, storage }: AccountLifecycleProps) {
     setSession(next)
     clearError()
   }
-  const run: Run = (action) => perform(action)
+  const running = useRef(false)
+  /** Une action à la fois : la garde ne dépend pas du rendu, un double-clic n'envoie donc qu'une requête. */
+  const run: Run = async (action) => {
+    if (running.current) return false
+    running.current = true
+    try {
+      return await perform(action)
+    } finally {
+      running.current = false
+    }
+  }
   return (
     <div aria-busy={busy}>
       <p role="alert" className={`${shared.error} ${styles.alert}`}>
@@ -151,7 +163,8 @@ export function AccountLifecycle({ client, storage }: AccountLifecycleProps) {
       {snapshot === null ? (
         <p className={shared.muted}>Chargement de l’expédition…</p>
       ) : (
-        <Screen state={snapshot.state} now={snapshot.now} client={client} run={run} onSwitch={switchUser} session={session} />
+        <Screen state={snapshot.state} now={snapshot.now} client={client} run={run} busy={busy} onSwitch={switchUser}
+          session={session} />
       )}
     </div>
   )

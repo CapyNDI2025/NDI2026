@@ -1,27 +1,12 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { makeState, NOW } from '../../test/lifecycle-fixtures.ts'
+import { deferred } from '../../test/lifecycle-actions.ts'
 import { ClientError } from './client.ts'
 import type { LifecycleClient, LifecycleSnapshot } from './client.ts'
 import { errorMessage, useLifecycle } from './useLifecycle.ts'
 
 const snapshot = (now = NOW): LifecycleSnapshot => ({ state: makeState(), now })
-
-interface Deferred<T> {
-  readonly promise: Promise<T>
-  readonly resolve: (value: T) => void
-  readonly reject: (reason: unknown) => void
-}
-
-function deferred<T>(): Deferred<T> {
-  const settle: Array<(value: T) => void> = []
-  const fail: Array<(reason: unknown) => void> = []
-  const promise = new Promise<T>((resolve, reject) => {
-    settle.push(resolve)
-    fail.push(reject)
-  })
-  return { promise, resolve: (value) => settle.forEach((fn) => fn(value)), reject: (reason) => fail.forEach((fn) => fn(reason)) }
-}
 
 function fakeClient(load: () => Promise<LifecycleSnapshot>) {
   const listeners: Array<(value: LifecycleSnapshot) => void> = []
