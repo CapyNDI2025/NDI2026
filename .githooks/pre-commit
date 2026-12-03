@@ -2,7 +2,7 @@
 set -euo pipefail
 
 branch="$(git rev-parse --abbrev-ref HEAD)"
-if [ "$branch" = "main" ] && [ "${ALLOW_MAIN_COMMIT:-0}" != "1" ]; then
+if [[ "$branch" == "main" && "${ALLOW_MAIN_COMMIT:-0}" != "1" ]]; then
   echo "❌ [TPS Poka-Yoke] Commit direct interdit sur 'main'." >&2
   echo "   Crée une branche courte : git fetch origin && git checkout -b feat/ma-feature origin/main" >&2
   echo "   (Bootstrap initial uniquement : ALLOW_MAIN_COMMIT=1 git commit ...)" >&2
