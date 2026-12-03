@@ -28,7 +28,7 @@ describe('JourneyPathView', () => {
     await user.click(screen.getByRole('button', { name: /Panneaux solaires/i }))
     await user.click(screen.getByRole('button', { name: /Éolienne/i }))
     await user.click(screen.getByRole('button', { name: /Périmètre CH2019/i }))
-    await user.click(screen.getByRole('button', { name: 'VALIDER' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Étape validée !')
     await user.click(screen.getByRole('button', { name: 'CONTINUER' }))
 
     expect(screen.getByRole('button', { name: 'Camp — validé' })).toBeInTheDocument()
