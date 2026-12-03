@@ -97,4 +97,18 @@ describe('readConfig', () => {
   it('rejects an empty DATABASE_PATH', () => {
     expect(() => readConfig({ DATABASE_PATH: '' })).toThrow(/DATABASE_PATH must be a non-empty value/)
   })
+
+  it.each([
+    [undefined, false],
+    ['1', true],
+    ['true', true],
+  ])('reads TRUST_PROXY=%j as %j', (value, expected) => {
+    expect(readConfig({ TRUST_PROXY: value }).trustProxy).toBe(expected)
+  })
+
+  it.each(['0', 'false', 'yes', 'TRUE', '', ' 1'])('rejects TRUST_PROXY=%j', (value) => {
+    expect(() => readConfig({ TRUST_PROXY: value })).toThrow(
+      `Invalid configuration: TRUST_PROXY must be 1 or true when set (received "${value}")`,
+    )
+  })
 })
