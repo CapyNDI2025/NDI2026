@@ -1,4 +1,5 @@
 import type { NamibPulseState } from '../types.ts'
+import { formatPercent } from '../format.ts'
 import styles from '../pulse.module.css'
 import { EcgWaveform } from './EcgWaveform.tsx'
 import { MetricIcon, StepIllustration } from './IllustratedIcons.tsx'
@@ -68,18 +69,18 @@ export function HydrationEnergyStep({
   return (
     <div className={styles.card}>
       <div className={styles.sheetTop}>
-        <span className={styles.hudPill}><MetricIcon kind="drop" /> Eau {hydrationPct} %</span>
-        <span className={styles.hudPill}><MetricIcon kind="bolt" /> Énergie {energyPct} %</span>
+        <span className={styles.hudPill}><MetricIcon kind="drop" /> Eau {formatPercent(hydrationPct)}</span>
+        <span className={styles.hudPill}><MetricIcon kind="bolt" /> Énergie {formatPercent(energyPct)}</span>
       </div>
 
-      <div className={styles.gaugeTrack} aria-label={`Hydratation ${hydrationPct} %`}>
+      <div className={styles.gaugeTrack} aria-label={`Hydratation ${formatPercent(hydrationPct)}`}>
         <div
           className={`${styles.gaugeFill} ${hydrationPct < 30 ? styles.fillRed : styles.fillBlue}`}
           style={{ transform: `scaleX(${Math.min(1, hydrationPct / 100)})` }}
         />
       </div>
 
-      <div className={styles.gaugeTrack} aria-label={`Énergie ${energyPct} %`}>
+      <div className={styles.gaugeTrack} aria-label={`Énergie ${formatPercent(energyPct)}`}>
         <div
           className={`${styles.gaugeFill} ${energyPct < 25 ? styles.fillRed : styles.fillGreen}`}
           style={{ transform: `scaleX(${Math.min(1, energyPct / 100)})` }}
@@ -127,7 +128,7 @@ export function RaidVictoryStep({ state }: { readonly state: NamibPulseState }) 
         </div>
         <div className={styles.card}>
           <small>Vigilance QG</small>
-          <strong>{state.watch.vigilancePct} %</strong>
+          <strong>{formatPercent(state.watch.vigilancePct)}</strong>
         </div>
       </div>
     </div>
