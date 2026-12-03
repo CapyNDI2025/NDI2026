@@ -1,0 +1,54 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { makeAccount } from '../../../test/lifecycle-fixtures.ts'
+import { ONBOARDING_STEP_IDS } from '../config.ts'
+import { OnboardingGuide } from './OnboardingGuide.tsx'
+
+describe('OnboardingGuide', () => {
+  it('exposes a progress bar with its value and a label', () => {
+    render(<OnboardingGuide account={makeAccount({ onboardingDone: ['profile'] })} onComplete={vi.fn<(id: string) => void>()} />)
+
+    const bar = screen.getByRole('progressbar')
+    expect(bar).toHaveAttribute('aria-valuemin', '0')
+    expect(bar).toHaveAttribute('aria-valuemax', '4')
+    expect(bar).toHaveAttribute('aria-valuenow', '1')
+    expect(bar).toHaveAccessibleName('1 étape sur 4 terminée')
+  })
+
+  it('highlights the next step and marks finished ones as done', () => {
+    render(<OnboardingGuide account={makeAccount({ onboardingDone: ['profile'] })} onComplete={vi.fn<(id: string) => void>()} />)
+
+    const items = screen.getAllByRole('listitem')
+    expect(items).toHaveLength(4)
+    expect(within(items[0] as HTMLElement).getByText('Fait')).toBeInTheDocument()
+    expect(within(items[0] as HTMLElement).queryByRole('button')).not.toBeInTheDocument()
+    expect(items[1]).toHaveAttribute('aria-current', 'step')
+    expect(items[2]).not.toHaveAttribute('aria-current')
+    expect(screen.getAllByRole('button', { name: 'Marquer comme fait' })).toHaveLength(3)
+  })
+
+  it('calls onComplete with the step id on click and from the keyboard', async () => {
+    const user = userEvent.setup()
+    const onComplete = vi.fn<(id: string) => void>()
+    render(<OnboardingGuide account={makeAccount()} onComplete={onComplete} />)
+
+    await user.click(screen.getAllByRole('button', { name: 'Marquer comme fait' })[0] as HTMLElement)
+    await user.tab()
+    await user.keyboard('{Enter}')
+
+    expect(onComplete).toHaveBeenNthCalledWith(1, 'profile')
+    expect(onComplete).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows a completion message when everything is done', () => {
+    render(
+      <OnboardingGuide account={makeAccount({ onboardingDone: [...ONBOARDING_STEP_IDS] })} onComplete={vi.fn<(id: string) => void>()} />,
+    )
+
+    expect(screen.getByRole('status')).toHaveTextContent(/prise en main est terminée/i)
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '4')
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toHaveAccessibleName('4 étapes sur 4 terminées')
+  })
+})
