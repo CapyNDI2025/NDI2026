@@ -58,15 +58,27 @@ describe('sendError', () => {
     await expect(response.json()).resolves.toEqual({ error: 'Compte introuvable' })
   })
 
-  it('hides unexpected errors behind a generic 500 and logs them', async () => {
+  it('hides unexpected errors behind a generic 500 and logs them with the method and URL', async () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const url = await serve((_req, res) => sendError(res, new Error('détail interne')))
 
-    const response = await fetch(url)
+    const response = await fetch(`${url}/api/boom?step=2`)
 
     expect(response.status).toBe(500)
     await expect(response.json()).resolves.toEqual({ error: 'Erreur interne du serveur' })
-    expect(consoleSpy).toHaveBeenCalledWith('[server] erreur inattendue', expect.any(Error))
+    expect(consoleSpy).toHaveBeenCalledWith('[server] erreur inattendue sur "GET /api/boom?step=2"', expect.any(Error))
+  })
+
+  it('logs and cuts the response when its headers are already sent', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const url = await serve((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/plain' })
+      res.write('partiel')
+      sendError(res, new HttpError(404, 'trop tard'))
+    })
+
+    await expect(fetch(url).then((response) => response.text())).rejects.toThrow(TypeError)
+    expect(consoleSpy).toHaveBeenCalledWith('[server] erreur inattendue sur "GET /"', expect.any(HttpError))
   })
 })
 

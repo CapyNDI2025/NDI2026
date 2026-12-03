@@ -5,6 +5,7 @@ import { createApp } from './app.ts'
 import { type EnvironmentVariables, readConfig } from './config.ts'
 import { openDatabase } from './db/database.ts'
 import { clientKey, createRateLimiter } from './http/rate-limit.ts'
+import { sendError } from './http/respond.ts'
 import { createEventHub } from './http/sse.ts'
 import { createLifecycleRepository } from './lifecycle/repository.ts'
 import { registerLifecycleRoutes } from './lifecycle/routes.ts'
@@ -57,7 +58,9 @@ export async function start(env: EnvironmentVariables): Promise<RunningServer> {
     registerRoutes: (router) => registerLifecycleRoutes(router, service, hub),
     allowMutation: (req) => limiter.allow(clientKey(req), Date.now()),
   })
-  const server = createServer((req, res) => void app(req, res))
+  const server = createServer((req, res) => {
+    app(req, res).catch((error: unknown) => sendError(res, error))
+  })
   const url = await listen(server, config.port, config.host)
   const timer = setInterval(service.tick, config.tickIntervalMs)
   timer.unref()
