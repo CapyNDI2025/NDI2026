@@ -94,6 +94,20 @@ describe('start', () => {
     expect(statuses.at(-1)).toBe(429)
   })
 
+  it('with TRUST_PROXY, gives each forwarded client its own bucket; without it they share one', async () => {
+    const clock = (url: string, client: string) =>
+      post(`${url}/api/lifecycle/clock`, { reset: true }, { 'X-Forwarded-For': `192.0.2.1, ${client}` })
+    const trusted = await boot({ TRUST_PROXY: '1' })
+    const shared = await boot()
+
+    for (let attempt = 0; attempt < 30; attempt += 1) await clock(trusted, '198.51.100.1')
+    expect((await clock(trusted, '198.51.100.1')).status).toBe(429)
+    expect((await clock(trusted, '198.51.100.2')).status).toBe(401)
+
+    for (let attempt = 0; attempt < 30; attempt += 1) await clock(shared, '198.51.100.1')
+    expect((await clock(shared, '198.51.100.2')).status).toBe(429)
+  })
+
   it('answers 500 and logs the request when the app fails unexpectedly', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const url = await boot()
