@@ -100,7 +100,7 @@ describe('AccountLifecycle', () => {
     await user.click(await screen.findByRole('button', { name: /Léa Martin/ }))
     expect(screen.getByRole('heading', { name: 'Bonjour Léa' })).toBeInTheDocument()
 
-    await user.click(screen.getAllByRole('button', { name: 'Marquer comme fait' })[0]!)
+    await user.click(screen.getByRole('button', { name: 'Marquer « Compléter mon profil » comme fait' }))
     await user.type(screen.getByLabelText('Date de fermeture'), '2026-12-20')
     await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
     expect(client.completeOnboarding).toHaveBeenCalledWith(ACTIVE.id, ACTIVE.id, 'profile')
