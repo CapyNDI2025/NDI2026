@@ -1,35 +1,46 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WatchTwinView } from './WatchTwinView.tsx'
+
+function renderWatch() {
+  const onNavigate = vi.fn<(path: string) => void>()
+  render(<WatchTwinView onNavigate={onNavigate} />)
+  return { user: userEvent.setup(), onNavigate }
+}
 
 describe('WatchTwinView', () => {
   beforeEach(() => window.localStorage.clear())
   afterEach(() => window.localStorage.clear())
 
-  it('displays watch identity, live gauges, simulates breach scenarios and returns to /', async () => {
-    const user = userEvent.setup()
-    const onNavigate = vi.fn<(path: string) => void>()
-
-    render(<WatchTwinView onNavigate={onNavigate} />)
+  it('shows the watch face, its legend and the way back to the path', async () => {
+    const { user, onNavigate } = renderWatch()
 
     expect(screen.getByRole('heading', { level: 1, name: 'NamibPulse X1' })).toBeInTheDocument()
-    expect(screen.getByText('74 BPM')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /^Pouls 74 BPM, eau 78 %/ })).toBeInTheDocument()
+    expect(screen.getByText('Vigilance').nextElementSibling).toHaveTextContent('97 %')
 
-    await user.click(screen.getByRole('button', { name: 'Soif < 30 %' }))
-    await user.click(screen.getByRole('button', { name: 'SIMULER UN DÉPASSEMENT' }))
-    expect(screen.getByText('Eau : 22 %')).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Retour au voyage' }))
+    await user.click(screen.getByRole('button', { name: 'Retour au parcours' }))
     expect(onNavigate).toHaveBeenCalledWith('/')
   })
 
-  it('shows the dead man switch on the watch page itself', async () => {
-    const user = userEvent.setup()
-    render(<WatchTwinView onNavigate={vi.fn<(path: string) => void>()} />)
+  it('simulates a breach in a single tap and explains what to do', async () => {
+    const { user } = renderWatch()
 
-    await user.click(screen.getByRole('button', { name: 'Immobilité 15 s' }))
-    await user.click(screen.getByRole('button', { name: 'SIMULER UN DÉPASSEMENT' }))
+    await user.click(screen.getByRole('button', { name: /Gourde vide/ }))
+
+    const water = screen.getByText('Eau').nextElementSibling
+    expect(water).toHaveTextContent('22 %')
+    expect(water).toHaveAttribute('data-tone', 'danger')
+    expect(screen.getByRole('alert')).toHaveTextContent('Hydratation critique (< 30 %)')
+    const log = screen.getByRole('list')
+    expect(within(log).getAllByRole('listitem')[0]).toHaveAttribute('data-severity', 'critical')
+  })
+
+  it('opens the dead man switch on the watch page itself', async () => {
+    const { user } = renderWatch()
+
+    await user.click(screen.getByRole('button', { name: /Plus de mouvement/ }))
 
     expect(screen.getByRole('alertdialog', { name: 'Télé-assistance vie' })).toBeInTheDocument()
   })
