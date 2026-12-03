@@ -1,4 +1,5 @@
 import { formatPercent } from './format.ts'
+import { describeCrossing } from './journey.ts'
 import type { ChecklistItem, NamibPulseState } from './types.ts'
 
 function countChecked(items: readonly ChecklistItem[]): number {
@@ -7,7 +8,7 @@ function countChecked(items: readonly ChecklistItem[]): number {
 
 /**
  * What is left before the open step validates itself, or `null` when the step
- * is validated by hand (navigation, helipad) or no step is open.
+ * has no goal (helipad) or no step is open.
  */
 export function describeStepGoal(state: NamibPulseState): string | null {
   const { watch } = state
@@ -20,6 +21,8 @@ export function describeStepGoal(state: NamibPulseState): string | null {
       return `Pouls ${watch.bpm} BPM, objectif sous 100`
     case 'thirst-hunger':
       return `Eau ${formatPercent(watch.hydrationPct)} sur 50 %, énergie ${formatPercent(watch.energyPct)} sur 45 %`
+    case 'desert-nav':
+      return describeCrossing(state)
     default:
       return null
   }

@@ -40,8 +40,6 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
           onToggleBreathing={actions.setBreathing}
           onDrink={actions.drink}
           onEat={actions.eat}
-          onTriggerHazard={actions.hazard}
-          onComplete={actions.completeStep}
           onReset={actions.reset}
         />
       ) : (
