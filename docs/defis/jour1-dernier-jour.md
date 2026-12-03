@@ -53,6 +53,29 @@ Le tout tient dans une image Docker minimale et reste simple à auditer.
 | Accessibilité : clavier, lecteur d'écran, contrastes | Libellés `useId`, `aria-live`, focus déplacé après action, `srOnly`, focus visible | `components/*.tsx`, `shared.module.css` |
 | Persistance et API | SQLite, routes REST, flux SSE, en-tête `X-Demo-User` | `server/db/database.ts`, `server/lifecycle/repository.ts`, `server/http/router.ts` |
 
+## Les personnes concernées
+
+Chez FläktGroup, trois acteurs interviennent : RH, IT et manager. Nous les transposons dans le sujet national : le membre d'expédition (le nouvel arrivant), le QG (administration) et le chef de mission. L'IT et le manager sont relancés avant la fermeture. Ici, le QG et le chef de mission le sont.
+
+| FläktGroup | Application | Compte de test |
+|---|---|---|
+| RH / nouvel arrivant | Membre d'expédition | Léa Martin |
+| IT | QG : administration | Camille Durand |
+| Manager | Chef ou cheffe de mission | Sacha Morel |
+
+Dans `notifications.ts`, la fonction `everyone` désigne le membre, tous les admins et tous les chefs de mission. Elle sert quatre notifications.
+
+| Notification | Destinataires |
+|---|---|
+| Récapitulatif d'activation (identifiant, accès, prochaines étapes) | Membre, QG et chef de mission |
+| Fermeture programmée | Membre, QG et chef de mission |
+| Rappel avant fermeture définitive (2 jours avant) | Membre, QG et chef de mission |
+| Compte fermé, avec la date de suppression des données | Membre, QG et chef de mission |
+
+Les autres messages ne concernent pas tout le monde. La nouvelle demande part aux admins seulement. L'accusé de réception, l'examen, la pause, la reprise et le refus partent au membre seul. L'annulation de fermeture part, elle, aux trois.
+
+Le chef de mission peut programmer ou annuler une fermeture, comme le QG (`machine.ts`). Seul le QG valide, met en pause ou refuse.
+
 ## Scénario de vidéo (2 minutes)
 
 Deux onglets côte à côte : membre à gauche (Léa Martin), QG à droite (Camille Durand).
