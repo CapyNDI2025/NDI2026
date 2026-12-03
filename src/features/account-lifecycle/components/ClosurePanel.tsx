@@ -1,0 +1,199 @@
+import { useEffect, useId, useRef, useState, type ChangeEvent, type RefObject, type SyntheticEvent } from 'react'
+import { RETENTION_DAYS } from '../config.ts'
+import { formatDate, isoDateToEpoch } from '../format.ts'
+import { EVENT_LABELS, RETENTION_LABELS } from '../labels.ts'
+import shared from '../shared.module.css'
+import type { Account, RetentionPolicy } from '../types.ts'
+import styles from './ClosurePanel.module.css'
+
+interface ClosurePanelProps {
+  readonly account: Account
+  readonly earliestDate: string
+  readonly countdown: string | null
+  readonly canManage: boolean
+  readonly onSchedule: (closeAt: number, retention: RetentionPolicy) => void
+  readonly onCancel: () => void
+}
+
+const RETENTION_POLICIES: readonly RetentionPolicy[] = ['standard', 'extended']
+
+function validateDate(value: string, earliestDate: string): { readonly closeAt: number } | { readonly error: string } {
+  const closeAt = isoDateToEpoch(value)
+  if (closeAt === null) {
+    return { error: 'Choisissez une date de fermeture.' }
+  }
+  const earliest = isoDateToEpoch(earliestDate)
+  if (earliest !== null && closeAt < earliest) {
+    return { error: `La fermeture se programme au plus tôt le ${formatDate(earliest)}.` }
+  }
+  return { closeAt }
+}
+
+/** Après une action utilisateur le bloc est remplacé : le focus passe au titre du nouvel état. */
+function useFocusOnStatusChange(account: Account): RefObject<HTMLHeadingElement | null> {
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const previous = useRef({ id: account.id, status: account.status })
+  useEffect(() => {
+    if (previous.current.id === account.id && previous.current.status !== account.status) {
+      headingRef.current?.focus()
+    }
+    previous.current = { id: account.id, status: account.status }
+  }, [account.id, account.status])
+  return headingRef
+}
+
+export function ClosurePanel({ account, earliestDate, countdown, canManage, onSchedule, onCancel }: ClosurePanelProps) {
+  const headingRef = useFocusOnStatusChange(account)
+  if (account.status === 'active') {
+    return canManage ? (
+      <ScheduleForm
+        key={account.id}
+        headingRef={headingRef}
+        earliestDate={earliestDate}
+        onSchedule={onSchedule}
+      />
+    ) : null
+  }
+  if (account.status === 'closure_scheduled' && account.closure !== null) {
+    const { closeAt, retention, reminderSentAt } = account.closure
+    return (
+      <section className={shared.panel} aria-labelledby="closure-scheduled-title">
+        <h2 className={shared.title} id="closure-scheduled-title" ref={headingRef} tabIndex={-1}>
+          Fermeture programmée
+        </h2>
+        <dl className={styles.facts}>
+          <dt>Date de fermeture</dt>
+          <dd>{formatDate(closeAt)}</dd>
+          <dt>Conservation</dt>
+          <dd>{RETENTION_LABELS[retention]}</dd>
+          <dt>Rappel</dt>
+          <dd>{reminderSentAt === null ? 'Rappel prévu 2 jours avant' : `Rappel envoyé le ${formatDate(reminderSentAt)}`}</dd>
+          {countdown !== null && (
+            <>
+              <dt>Fermeture dans</dt>
+              <dd>
+                <output className={styles.countdown}>{countdown}</output>
+              </dd>
+            </>
+          )}
+        </dl>
+        {canManage && (
+          <div className={shared.row}>
+            <button type="button" className={shared.button} onClick={onCancel}>
+              {EVENT_LABELS.cancel_closure}
+            </button>
+          </div>
+        )}
+      </section>
+    )
+  }
+  if (account.status === 'closed' && account.closedAt !== null && account.purgeAt !== null) {
+    return (
+      <section className={shared.panel} aria-labelledby="closure-closed-title">
+        <h2 className={shared.title} id="closure-closed-title" ref={headingRef} tabIndex={-1}>
+          Compte fermé
+        </h2>
+        <dl className={styles.facts}>
+          <dt>Fermé le</dt>
+          <dd>{formatDate(account.closedAt)}</dd>
+          <dt>Données supprimées le</dt>
+          <dd>{formatDate(account.purgeAt)}</dd>
+        </dl>
+      </section>
+    )
+  }
+  return null
+}
+
+interface ScheduleFormProps {
+  readonly headingRef: RefObject<HTMLHeadingElement | null>
+  readonly earliestDate: string
+  readonly onSchedule: (closeAt: number, retention: RetentionPolicy) => void
+}
+
+function ScheduleForm({ headingRef, earliestDate, onSchedule }: ScheduleFormProps) {
+  const baseId = useId()
+  const errorId = `${baseId}-error`
+  const [date, setDate] = useState('')
+  const [retention, setRetention] = useState<RetentionPolicy>('standard')
+  const [error, setError] = useState<string | null>(null)
+
+  function handleDateChange(event: ChangeEvent<HTMLInputElement>) {
+    setDate(event.target.value)
+    setError(null)
+  }
+
+  function handleSubmit(event: SyntheticEvent) {
+    event.preventDefault()
+    const result = validateDate(date, earliestDate)
+    if ('error' in result) {
+      setError(result.error)
+      return
+    }
+    setError(null)
+    onSchedule(result.closeAt, retention)
+  }
+
+  return (
+    <form className={shared.panel} onSubmit={handleSubmit} noValidate>
+      <h2 className={shared.title} ref={headingRef} tabIndex={-1}>
+        Départ maîtrisé
+      </h2>
+      <div className={shared.field}>
+        <label className={shared.label} htmlFor={`${baseId}-date`}>
+          Date de fermeture
+        </label>
+        <input
+          id={`${baseId}-date`}
+          className={shared.input}
+          type="date"
+          min={earliestDate}
+          value={date}
+          onChange={handleDateChange}
+          aria-invalid={error !== null}
+          aria-describedby={error === null ? undefined : errorId}
+        />
+        {error !== null && (
+          <p className={shared.error} id={errorId} role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+      <RetentionFieldset name={`${baseId}-retention`} value={retention} onChange={setRetention} />
+      <div className={shared.row}>
+        <button type="submit" className={`${shared.button} ${shared.primary}`}>
+          {EVENT_LABELS.schedule_closure}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+interface RetentionFieldsetProps {
+  readonly name: string
+  readonly value: RetentionPolicy
+  readonly onChange: (policy: RetentionPolicy) => void
+}
+
+function RetentionFieldset({ name, value, onChange }: RetentionFieldsetProps) {
+  return (
+    <fieldset className={styles.retentionGroup}>
+      <legend className={styles.legend}>Conservation des données</legend>
+      {RETENTION_POLICIES.map((policy) => (
+        <label key={policy} className={styles.radio}>
+          <input
+            type="radio"
+            name={name}
+            value={policy}
+            checked={value === policy}
+            onChange={() => onChange(policy)}
+          />
+          {RETENTION_LABELS[policy]}
+        </label>
+      ))}
+      <p className={shared.muted}>
+        Vos données seront supprimées définitivement {RETENTION_DAYS[value]} jours après la fermeture du compte.
+      </p>
+    </fieldset>
+  )
+}
