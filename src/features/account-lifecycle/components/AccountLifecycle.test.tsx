@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ADMIN, makeAccount, makeRequest, makeState, NOW } from '../../../test/lifecycle-fixtures.ts'
-import { confirmWithReason, deferred } from '../../../test/lifecycle-actions.ts'
+import { confirmWithReason, deferred, pasteInto } from '../../../test/lifecycle-actions.ts'
 import { ClientError } from '../client.ts'
 import type { LifecycleClient, LifecycleSnapshot } from '../client.ts'
 import { DAY_MS } from '../config.ts'
@@ -77,20 +77,14 @@ function pushNewcomer(push: ReturnType<typeof setup>['push']) {
   push({ state: { ...STATE, accounts: [...STATE.accounts, makeAccount({ id: 'account-new', request: NEWCOMER })] }, now: NOW })
 }
 
-// Typing character by character is not what is tested here: paste one value per field (one event, not N renders).
-async function fill(user: User, label: RegExp | string, value: string) {
-  await user.click(screen.getByLabelText(label))
-  await user.paste(value)
-}
-
 async function submitNewcomerRequest(user: User) {
   await user.click(screen.getByLabelText(/^Nom complet/))
   await user.keyboard(`${NEWCOMER.fullName}{Tab}${NEWCOMER.email}{Enter}`)
   await user.selectOptions(screen.getByLabelText(/^Rôle/), NEWCOMER.expeditionRole)
-  await fill(user, /^Début de mission/, NEWCOMER.missionStart)
-  await fill(user, /^Fin de mission/, NEWCOMER.missionEnd)
+  await pasteInto(user, screen.getByLabelText(/^Début de mission/), NEWCOMER.missionStart)
+  await pasteInto(user, screen.getByLabelText(/^Fin de mission/), NEWCOMER.missionEnd)
   await user.click(screen.getByRole('button', { name: 'Suivant' }))
-  await fill(user, /^Motivation/, NEWCOMER.motivation)
+  await pasteInto(user, screen.getByLabelText(/^Motivation/), NEWCOMER.motivation)
   await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }))
 }
 
@@ -130,7 +124,7 @@ describe('AccountLifecycle', () => {
     expect(screen.getByRole('heading', { name: 'Bonjour Léa' })).toHaveFocus()
 
     await user.click(screen.getByRole('button', { name: 'Marquer « Compléter mon profil » comme fait' }))
-    await fill(user, 'Date de fermeture', '2026-12-20')
+    await pasteInto(user, screen.getByLabelText('Date de fermeture'), '2026-12-20')
     await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
     expect(client.completeOnboarding).toHaveBeenCalledWith(ACTIVE.id, ACTIVE.id, 'profile')
     expect(client.dispatch).toHaveBeenCalledWith(ACTIVE.id, ACTIVE.id, {
