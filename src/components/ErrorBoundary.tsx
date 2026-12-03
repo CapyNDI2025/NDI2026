@@ -11,6 +11,19 @@ interface ErrorBoundaryState {
   readonly error: Error | null
 }
 
+interface ErrorTexts {
+  readonly logTag: string
+  readonly title: string
+}
+
+/** Préfixe du journal et titre de la carte, avec ou sans nom de module. */
+function errorTexts(label: string | undefined): ErrorTexts {
+  if (!label) {
+    return { logTag: '[ErrorBoundary]', title: 'Une erreur est survenue' }
+  }
+  return { logTag: `[ErrorBoundary: ${label}]`, title: `Erreur dans ${label}` }
+}
+
 /**
  * Isolates runtime errors per feature so a single crashing module
  * does not take down the entire application.
@@ -23,7 +36,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error(`[ErrorBoundary${this.props.label ? `: ${this.props.label}` : ''}]`, error, info)
+    console.error(errorTexts(this.props.label).logTag, error, info)
   }
 
   private readonly handleReset = (): void => {
@@ -36,7 +49,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <div className={styles.card} role="alert">
           <div className={styles.header}>
             <AlertTriangle size={18} aria-hidden="true" />
-            <span>{this.props.label ? `Erreur dans ${this.props.label}` : 'Une erreur est survenue'}</span>
+            <span>{errorTexts(this.props.label).title}</span>
           </div>
           <p className={styles.message}>{this.state.error.message}</p>
           <button type="button" className={styles.retry} onClick={this.handleReset}>

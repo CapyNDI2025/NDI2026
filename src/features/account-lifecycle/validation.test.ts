@@ -3,11 +3,13 @@ import { EMPTY_DRAFT, resolveStep, validateRequest } from './validation.ts'
 import type { RequestDraft } from './validation.ts'
 
 const TODAY = '2026-12-03'
+const FULL_NAME = 'Amelie Roche'
+const MISSION_START = '2026-12-10'
 const VALID: RequestDraft = {
-  fullName: '  Amelie Roche ',
+  fullName: `  ${FULL_NAME} `,
   email: ' amelie@qg.fr ',
   expeditionRole: 'medic',
-  missionStart: '2026-12-10',
+  missionStart: MISSION_START,
   missionEnd: '2026-12-20',
   equipment: ['gps-beacon'],
   motivation: '  Soutien médical pour la traversée.  ',
@@ -20,10 +22,10 @@ describe('validateRequest', () => {
     const { request, errors } = validateRequest(VALID, TODAY)
     expect(errors).toEqual({})
     expect(request).toEqual({
-      fullName: 'Amelie Roche',
+      fullName: FULL_NAME,
       email: 'amelie@qg.fr',
       expeditionRole: 'medic',
-      missionStart: '2026-12-10',
+      missionStart: MISSION_START,
       missionEnd: '2026-12-20',
       equipment: ['gps-beacon'],
       motivation: 'Soutien médical pour la traversée.',
@@ -70,7 +72,7 @@ describe('validateRequest', () => {
   it('rejects a missing end date or one before the start', () => {
     expect(errorsFor({ missionEnd: '' }).missionEnd).toBeDefined()
     expect(errorsFor({ missionEnd: '2026-12-09' }).missionEnd).toBeDefined()
-    expect(errorsFor({ missionEnd: '2026-12-10' }).missionEnd).toBeUndefined()
+    expect(errorsFor({ missionEnd: MISSION_START }).missionEnd).toBeUndefined()
   })
 
   it('bounds the motivation between 10 and 500 characters', () => {
@@ -107,7 +109,7 @@ describe('resolveStep', () => {
 
   it('returns the request when the last step is valid', () => {
     const result = resolveStep(VALID, TODAY, 2)
-    expect(result.request?.fullName).toBe('Amelie Roche')
+    expect(result.request?.fullName).toBe(FULL_NAME)
   })
 
   it('goes back to the earliest step in error when submitting from the last one', () => {

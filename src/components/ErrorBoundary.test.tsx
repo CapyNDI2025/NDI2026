@@ -45,7 +45,7 @@ describe('ErrorBoundary', () => {
   })
 
   it('displays the feature label when provided and recovers on retry', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const user = userEvent.setup()
 
     const { rerender } = render(
@@ -55,6 +55,7 @@ describe('ErrorBoundary', () => {
     )
 
     expect(screen.getByText('Erreur dans Module TPS')).toBeInTheDocument()
+    expect(consoleSpy).toHaveBeenCalledWith('[ErrorBoundary: Module TPS]', expect.any(Error), expect.anything())
 
     rerender(
       <ErrorBoundary label="Module TPS">
