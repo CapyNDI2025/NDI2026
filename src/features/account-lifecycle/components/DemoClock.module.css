@@ -1,0 +1,7 @@
+.clock {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
