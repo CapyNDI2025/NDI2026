@@ -57,6 +57,13 @@ Mesures tirées de `git log origin/main --first-parent` (44 PR fusionnées entre
 - **Client synchronisé sans SSE** — *Problème* : sans flux SSE, une action réussissait mais l'écran restait figé. *Contre-mesure* : l'instantané renvoyé par chaque mutation est validé et publié ; les instantanés plus anciens sont ignorés ; reconnexion avec backoff borné 2 → 4 → 8 → 16 → 30 s (#84). *Mesure* : 563 tests verts, 100 % sur `client.ts`, `store.ts`, `useLifecycle.ts`.
 - **Repli de stockage** — *Problème* : avec le stockage bloqué ou sans `BroadcastChannel`, `/acces` affichait une erreur au lieu de la démo. *Contre-mesure* : sonde de lecture/écriture/suppression, puis store en mémoire (#82) ; un état illisible est copié sous `….corrupt` avant le repli (#84). *Mesure* : 5 cas paramétrés, 100 % sur `create-client.ts`, 552 tests verts.
 
+### Livraison : image prouvée, déploiement tiré, `main` protégée
+- **Garde-fou de l'image de prod** — *Problème* : l'image copiait une liste de 12 fichiers et omettait `api-errors.ts` : crash au démarrage (`ERR_MODULE_NOT_FOUND`). *Contre-mesure* : copie du dossier entier (#76) et `image-contract.test.ts` (#79), qui suit les imports de `server/` et échoue hors de ce que l'image contient. *Mesure* : le test aurait détecté ce crash ; 1 image Node unique remplace nginx (#76, #98).
+- **Images épinglées et tag `sha-`** — *Problème* : base Node et actions flottantes, `latest` seul. *Contre-mesure* : `node:22.23.5-alpine` épinglée par digest dans les deux étapes, `checkout` et `setup-node` épinglées par SHA, tag immuable `sha-<commit>` publié seulement si la CI passe (#85). *Mesure* : `docker build -f Dockerfile.prod` OK, `v22.23.5` dans l'image ; diff d'environ 30 lignes.
+- **Déploiement continu par tirage** — *Problème* : déployer vers l'instance de test sans clé SSH ni accès entrant dans un dépôt public. *Contre-mesure* : l'instance de test tire le tag `sha-` (#85, `DEPLOY.md`), `latest` reste pour Watchtower en prod. *Mesure* : 0 secret ajouté, 0 runner auto-hébergé.
+- **Cadence de merge** — *Problème* : « 1 PR / 15 min » limitait le débit ; après lecture du barème, la règle devient « fusion dès que la PR est verte ». Les 11 PR en attente sont d'abord vérifiées **combinées** avant d'être fusionnées. *Mesure* : 11 fusions entre 23 h 47 et 23 h 55 (#79 à #57), pour 44 PR fusionnées sur la nuit; l'itération #3 avait relevé 17 fusions en rafale en 9 minutes, qui annulaient des analyses CI.
+- **`main` protégée** — *Problème* : sans checks obligatoires, une PR rouge pouvait être fusionnée. *Contre-mesure* : `main` exige la CI et le Quality Gate SonarCloud. *Mesure* : sur `main`, 91 fusions de PR et 2 commits directs, tous deux le setup initial du dépôt.
+
 ---
 
 ## Modèle pour les checkpoints de la nuit
