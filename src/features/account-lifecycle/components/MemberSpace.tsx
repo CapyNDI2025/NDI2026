@@ -1,0 +1,64 @@
+import { EXPEDITION_ROLE_LABELS, STATUS_LABELS } from '../labels.ts'
+import { closureCountdown, earliestClosureDate } from '../schedule.ts'
+import { trackerView } from '../tracker.ts'
+import type { Account, Notification, OnboardingStepId, RetentionPolicy } from '../types.ts'
+import shared from '../shared.module.css'
+import { ActivationRecap } from './ActivationRecap.tsx'
+import { ClosurePanel } from './ClosurePanel.tsx'
+import { Inbox } from './Inbox.tsx'
+import { OnboardingGuide } from './OnboardingGuide.tsx'
+import { StatusTracker } from './StatusTracker.tsx'
+import styles from './MemberSpace.module.css'
+
+interface MemberSpaceProps {
+  readonly account: Account
+  readonly now: number
+  readonly inbox: readonly Notification[]
+  readonly onCompleteStep: (stepId: OnboardingStepId) => void
+  readonly onScheduleClosure: (closeAt: number, retention: RetentionPolicy) => void
+  readonly onCancelClosure: () => void
+}
+
+const ONBOARDING_STATUSES: readonly Account['status'][] = ['active', 'closure_scheduled']
+
+export function MemberSpace({
+  account,
+  now,
+  inbox,
+  onCompleteStep,
+  onScheduleClosure,
+  onCancelClosure,
+}: MemberSpaceProps) {
+  const { request, status } = account
+  const firstName = request.fullName.trim().split(/\s+/)[0]
+  const isOnboarding = ONBOARDING_STATUSES.includes(status)
+  return (
+    <div className={styles.layout}>
+      <section className={`${shared.panel} ${styles.header}`} aria-labelledby="member-space-title">
+        <h2 className={shared.title} id="member-space-title">
+          Bonjour {firstName}
+        </h2>
+        <div className={shared.row}>
+          <span className={shared.muted}>{EXPEDITION_ROLE_LABELS[request.expeditionRole]}</span>
+          <span className={shared.badge}>{STATUS_LABELS[status]}</span>
+        </div>
+      </section>
+      <div className={styles.main}>
+        <StatusTracker view={trackerView(account)} history={account.history} />
+        {isOnboarding && <ActivationRecap account={account} />}
+        {isOnboarding && <OnboardingGuide account={account} onComplete={onCompleteStep} />}
+        <ClosurePanel
+          account={account}
+          earliestDate={earliestClosureDate(now)}
+          countdown={closureCountdown(account, now)}
+          canManage={status !== 'closed'}
+          onSchedule={onScheduleClosure}
+          onCancel={onCancelClosure}
+        />
+      </div>
+      <div className={styles.side}>
+        <Inbox notifications={inbox} />
+      </div>
+    </div>
+  )
+}
