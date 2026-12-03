@@ -6,7 +6,7 @@ RUN chown node:node /app
 USER node
 
 COPY --chown=node:node package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 
 COPY --chown=node:node index.html tsconfig.json tsconfig.app.json tsconfig.node.json vite.config.ts .oxlintrc.json ./
 COPY --chown=node:node public ./public
