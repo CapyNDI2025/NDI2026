@@ -14,6 +14,7 @@ describe('readConfig', () => {
       databasePath: 'data/ndi2026.sqlite',
       distDir: 'dist',
       tickIntervalMs: 15000,
+      revision: 'dev',
     })
   })
 
@@ -33,6 +34,7 @@ describe('readConfig', () => {
         DATABASE_PATH: '/var/lib/ndi/app.sqlite',
         DIST_DIR: 'build',
         TICK_INTERVAL_MS: '1000',
+        APP_REVISION: 'abc1234',
       }),
     ).toEqual({
       port: 3000,
@@ -40,6 +42,7 @@ describe('readConfig', () => {
       databasePath: '/var/lib/ndi/app.sqlite',
       distDir: 'build',
       tickIntervalMs: 1000,
+      revision: 'abc1234',
     })
   })
 
@@ -49,9 +52,10 @@ describe('readConfig', () => {
   })
 
   it('trims surrounding whitespace from text values', () => {
-    expect(readConfig({ HOST: '  127.0.0.1 ', DIST_DIR: ' build ' })).toMatchObject({
+    expect(readConfig({ HOST: '  127.0.0.1 ', DIST_DIR: ' build ', APP_REVISION: ' abc ' })).toMatchObject({
       host: '127.0.0.1',
       distDir: 'build',
+      revision: 'abc',
     })
   })
 

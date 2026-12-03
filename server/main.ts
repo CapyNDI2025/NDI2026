@@ -54,6 +54,7 @@ export async function start(env: EnvironmentVariables): Promise<RunningServer> {
   const limiter = createRateLimiter(MUTATION_LIMIT)
   const app = createApp({
     distDir: config.distDir,
+    revision: config.revision,
     registerRoutes: (router) => registerLifecycleRoutes(router, service, hub),
     allowMutation: (req) => limiter.allow(clientKey(req), Date.now()),
   })

@@ -26,8 +26,8 @@ function testEnv(): Record<string, string> {
 }
 
 /** Serveur complet, arrêté automatiquement à la fin du test. */
-async function boot(): Promise<string> {
-  const server = await start(testEnv())
+async function boot(extraEnv: Record<string, string> = {}): Promise<string> {
+  const server = await start({ ...testEnv(), ...extraEnv })
   onTestFinished(() => server.close())
   return server.url
 }
@@ -41,6 +41,12 @@ async function snapshotOf(response: Response): Promise<Snapshot> {
 }
 
 describe('start', () => {
+  it('reports the revision given by APP_REVISION on /api/health', async () => {
+    const url = await boot({ APP_REVISION: 'sha1234' })
+
+    await expect((await fetch(`${url}/api/health`)).json()).resolves.toEqual({ status: 'ok', revision: 'sha1234' })
+  })
+
   it('serves health probes, the lifecycle API and the built front end', async () => {
     const url = await boot()
     // La validation refuse une mission commençant dans le passé : dates relatives à l'heure réelle.
@@ -50,7 +56,7 @@ describe('start', () => {
     })
 
     await expect((await fetch(`${url}/healthz`)).text()).resolves.toBe('ok')
-    await expect((await fetch(`${url}/api/health`)).json()).resolves.toEqual({ status: 'ok' })
+    await expect((await fetch(`${url}/api/health`)).json()).resolves.toEqual({ status: 'ok', revision: 'dev' })
     const seeded = await snapshotOf(await fetch(`${url}/api/lifecycle/state`))
     expect(seeded.state.accounts.map((account) => account.id)).toEqual(['demo-member', 'demo-pending', 'demo-paused'])
 
