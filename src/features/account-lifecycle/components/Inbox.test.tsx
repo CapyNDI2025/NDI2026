@@ -58,6 +58,14 @@ describe('Inbox', () => {
     expect(subjects[1]).toContain(FIRST.subject)
   })
 
+  it('renders identical lines as separate paragraphs', () => {
+    const repeated: Notification = { ...FIRST, lines: ['Relance.', 'Relance.'] }
+    render(<Inbox notifications={[repeated]} />)
+
+    const details = screen.getByText(FIRST.subject).closest('details')
+    expect(details?.querySelectorAll('p')).toHaveLength(2)
+  })
+
   it('shows an empty message when there is no notification', () => {
     render(<Inbox notifications={[]} />)
 

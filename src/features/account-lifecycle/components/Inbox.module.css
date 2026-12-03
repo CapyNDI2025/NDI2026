@@ -26,7 +26,7 @@
 }
 
 .summary::before {
-  content: '›';
+  content: '›' / '';
   color: var(--text-muted);
   margin-right: 8px;
   transition: transform 150ms var(--ease-out);

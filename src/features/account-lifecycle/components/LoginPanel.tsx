@@ -3,6 +3,18 @@ import type { Account, StaffMember } from '../types.ts'
 import shared from '../shared.module.css'
 import styles from './LoginPanel.module.css'
 
+interface LoginOption {
+  readonly id: string
+  readonly name: string
+  readonly badge: string
+}
+
+interface LoginGroupProps {
+  readonly title: string
+  readonly options: readonly LoginOption[]
+  readonly onLogin: (userId: string) => void
+}
+
 interface LoginPanelProps {
   readonly staff: readonly StaffMember[]
   readonly accounts: readonly Account[]
@@ -10,9 +22,38 @@ interface LoginPanelProps {
   readonly onRequestAccess: () => void
 }
 
+function LoginGroup({ title, options, onLogin }: LoginGroupProps) {
+  return (
+    <div className={shared.stack}>
+      <h3 className={styles.heading}>{title}</h3>
+      <ul className={styles.list}>
+        {options.map((option) => (
+          <li key={option.id}>
+            <button type="button" className={`${shared.button} ${styles.option}`} onClick={() => onLogin(option.id)}>
+              <span>{option.name}</span>
+              <span className={shared.badge}>{option.badge}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 /** Comptes de démonstration : aucun mot de passe, le choix du compte suffit à ouvrir la session. */
 export function LoginPanel({ staff, accounts, onLogin, onRequestAccess }: LoginPanelProps) {
-  const members = accounts.filter((account) => account.status !== 'closed')
+  const staffOptions = staff.map((member) => ({
+    id: member.id,
+    name: member.displayName,
+    badge: ACTOR_ROLE_LABELS[member.role],
+  }))
+  const memberOptions = accounts
+    .filter((account) => account.status !== 'closed')
+    .map((account) => ({
+      id: account.id,
+      name: account.request.fullName,
+      badge: STATUS_LABELS[account.status],
+    }))
 
   return (
     <section className={shared.panel}>
@@ -20,35 +61,8 @@ export function LoginPanel({ staff, accounts, onLogin, onRequestAccess }: LoginP
       <p className={styles.notice}>
         <strong>Mode démonstration : aucun mot de passe.</strong> Choisissez un compte de test pour l'ouvrir.
       </p>
-
-      <div className={shared.stack}>
-        <h3 className={styles.heading}>Équipe du QG</h3>
-        <ul className={styles.list}>
-          {staff.map((member) => (
-            <li key={member.id}>
-              <button type="button" className={`${shared.button} ${styles.option}`} onClick={() => onLogin(member.id)}>
-                <span>{member.displayName}</span>
-                <span className={shared.badge}>{ACTOR_ROLE_LABELS[member.role]}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className={shared.stack}>
-        <h3 className={styles.heading}>Membres d'expédition</h3>
-        <ul className={styles.list}>
-          {members.map((account) => (
-            <li key={account.id}>
-              <button type="button" className={`${shared.button} ${styles.option}`} onClick={() => onLogin(account.id)}>
-                <span>{account.request.fullName}</span>
-                <span className={shared.badge}>{STATUS_LABELS[account.status]}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
-
+      <LoginGroup title="Équipe du QG" options={staffOptions} onLogin={onLogin} />
+      <LoginGroup title="Membres d'expédition" options={memberOptions} onLogin={onLogin} />
       <button type="button" className={`${shared.button} ${shared.primary}`} onClick={onRequestAccess}>
         Demander un accès
       </button>
