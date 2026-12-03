@@ -10,6 +10,7 @@ import { createLifecycleRepository } from './lifecycle/repository.ts'
 import { registerLifecycleRoutes } from './lifecycle/routes.ts'
 import { createLifecycleService } from './lifecycle/service.ts'
 import { createIdSource } from './runtime.ts'
+import { createTerminal } from './terminal/handler.ts'
 
 /** Serveur démarré : son adresse effective et son arrêt complet. */
 export interface RunningServer {
@@ -53,6 +54,7 @@ export async function start(env: EnvironmentVariables): Promise<RunningServer> {
   })
   const limiter = createRateLimiter(MUTATION_LIMIT)
   const app = createApp({
+    terminal: createTerminal({ service }),
     distDir: config.distDir,
     registerRoutes: (router) => registerLifecycleRoutes(router, service, hub),
     allowMutation: (req) => limiter.allow(clientKey(req), Date.now()),

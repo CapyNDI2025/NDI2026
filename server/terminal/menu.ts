@@ -1,0 +1,21 @@
+import { paint } from './ansi.ts'
+
+/** Une commande proposée au jury : un libellé et la requête curl prête à copier. */
+export interface MenuEntry {
+  readonly label: string
+  readonly path: string
+  /** Corps `application/x-www-form-urlencoded` pour une action qui modifie l'état. */
+  readonly form?: string
+}
+
+export const SCREENS: readonly MenuEntry[] = [{ label: 'Revenir à cet accueil', path: '' }]
+
+export function curlCommand(site: string, entry: MenuEntry): string {
+  const data = entry.form === undefined ? '' : ` -d "${entry.form}"`
+  return `curl -sL${data} ${site}${entry.path}`
+}
+
+/** Libellé coloré puis commande en retrait : reste lisible même avec un nom de domaine long. */
+export function menuLines(site: string, entries: readonly MenuEntry[]): readonly string[] {
+  return entries.flatMap((entry) => [`${paint('▸', 'dune')} ${entry.label}`, `  ${paint(curlCommand(site, entry), 'sky')}`])
+}

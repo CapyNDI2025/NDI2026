@@ -67,6 +67,10 @@ describe('start', () => {
     const { state } = await snapshotOf(reviewed)
     expect(state.accounts.find((account) => account.id === accountId)?.status).toBe('in_review')
 
+    const terminal = await fetch(url, { headers: { 'User-Agent': 'curl/8.5.0' } })
+    expect(terminal.headers.get('content-type')).toBe('text/plain; charset=utf-8')
+    await expect(terminal.text()).resolves.toContain('4 dossiers')
+
     const page = await fetch(`${url}/`)
     expect(page.headers.get('content-type')).toBe('text/html; charset=utf-8')
     await expect(page.text()).resolves.toBe(INDEX_HTML)
