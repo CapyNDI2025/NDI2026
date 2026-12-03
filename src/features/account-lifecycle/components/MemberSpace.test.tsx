@@ -1,8 +1,10 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Account, Notification, OnboardingStepId, RetentionPolicy } from '../types.ts'
-import { NOW, makeAccount } from '../../../test/lifecycle-fixtures.ts'
+import { earliestClosureDate } from '../schedule.ts'
+import { isoDateToEpoch } from '../format.ts'
+import { NOW, makeAccount, makeRequest } from '../../../test/lifecycle-fixtures.ts'
 import { MemberSpace } from './MemberSpace.tsx'
 
 const INBOX: readonly Notification[] = [
@@ -18,10 +20,11 @@ const INBOX: readonly Notification[] = [
 ]
 
 function setup(account: Account) {
-  const callbacks = { onCompleteStep: vi.fn<(stepId: OnboardingStepId) => void>(),
+  const callbacks = {
+    onCompleteStep: vi.fn<(stepId: OnboardingStepId) => void>(),
     onScheduleClosure: vi.fn<(closeAt: number, retention: RetentionPolicy) => void>(),
     onCancelClosure: vi.fn<() => void>(),
-   }
+  }
   render(<MemberSpace account={account} now={NOW} inbox={INBOX} {...callbacks} />)
   return callbacks
 }
@@ -58,11 +61,10 @@ describe('MemberSpace', () => {
     expect(screen.getByRole('heading', { name: 'Votre compte est actif' })).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Prise en main' })).getAllByRole('button', { name: 'Marquer comme fait' })).not.toHaveLength(0)
     expect(screen.getByRole('button', { name: /Programmer/ })).toBeInTheDocument()
-    const [firstButton] = screen.getAllByRole('button', { name: 'Marquer comme fait' })
-    if (firstButton === undefined) {
-      throw new Error('Aucun bouton de prise en main')
-    }
-    await userEvent.click(firstButton)
+    const user = userEvent.setup()
+    const buttons = screen.getAllByRole('button', { name: 'Marquer comme fait' })
+    expect(buttons[0]).toBeDefined()
+    await user.click(buttons[0] as HTMLElement)
     expect(callbacks.onCompleteStep).toHaveBeenCalledWith('profile')
   })
 
@@ -71,7 +73,7 @@ describe('MemberSpace', () => {
     expect(screen.getByRole('heading', { name: 'Fermeture programmée' })).toBeInTheDocument()
     expect(screen.getByText(/5 j 0 h/)).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Prise en main' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /Annuler/ }))
+    await userEvent.setup().click(screen.getByRole('button', { name: /Annuler/ }))
     expect(callbacks.onCancelClosure).toHaveBeenCalledTimes(1)
   })
 
@@ -81,5 +83,33 @@ describe('MemberSpace', () => {
     expect(screen.queryByRole('region', { name: 'Prise en main' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Marquer comme fait' })).not.toBeInTheDocument()
     expect(screen.getByText('Demande bien reçue')).toBeInTheDocument()
+  })
+
+  it('falls back to a plain greeting without a name', () => {
+    setup(makeAccount({ request: makeRequest({ fullName: '' }) }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Bonjour' })).toBeInTheDocument()
+  })
+
+  it('exposes the inbox as a notifications landmark', () => {
+    setup(makeAccount())
+    expect(within(screen.getByRole('complementary', { name: 'Notifications' })).getByText('Demande bien reçue')).toBeInTheDocument()
+  })
+
+  it('schedules a closure from the form', async () => {
+    const callbacks = setup(makeAccount({ status: 'active', login: 'lea.martin', history: [entry('active')] }))
+    const earliest = earliestClosureDate(NOW)
+    fireEvent.change(screen.getByLabelText('Date de fermeture'), { target: { value: earliest } })
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
+    expect(callbacks.onScheduleClosure).toHaveBeenCalledWith(isoDateToEpoch(earliest), 'standard')
+  })
+
+  it.each([
+    ['in_review', "En cours d'examen"],
+    ['rejected', 'Refusée'],
+  ] as const)('renders the %s status without onboarding nor closure form', (status, label) => {
+    setup(makeAccount({ status, history: [entry(status, status === 'rejected' ? 'Dossier incomplet' : null)] }))
+    expect(screen.getByRole('region', { name: 'Bonjour Léa' })).toHaveTextContent(label)
+    expect(screen.queryByRole('region', { name: 'Prise en main' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Programmer la fermeture' })).not.toBeInTheDocument()
   })
 })

@@ -30,13 +30,13 @@ export function MemberSpace({
   onCancelClosure,
 }: MemberSpaceProps) {
   const { request, status } = account
-  const firstName = request.fullName.trim().split(/\s+/)[0]
+  const firstName = request.fullName.trim().split(/\s+/, 1).join('')
   const isOnboarding = ONBOARDING_STATUSES.includes(status)
   return (
     <div className={styles.layout}>
       <section className={`${shared.panel} ${styles.header}`} aria-labelledby="member-space-title">
         <h2 className={shared.title} id="member-space-title">
-          Bonjour {firstName}
+          {firstName === '' ? 'Bonjour' : `Bonjour ${firstName}`}
         </h2>
         <div className={shared.row}>
           <span className={shared.muted}>{EXPEDITION_ROLE_LABELS[request.expeditionRole]}</span>
@@ -56,9 +56,9 @@ export function MemberSpace({
           onCancel={onCancelClosure}
         />
       </div>
-      <div className={styles.side}>
+      <aside className={styles.side} aria-label="Notifications">
         <Inbox notifications={inbox} />
-      </div>
+      </aside>
     </div>
   )
 }
