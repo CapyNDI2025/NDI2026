@@ -134,7 +134,7 @@ export function AccountLifecycle({ client, storage }: AccountLifecycleProps) {
     clearError()
   }
   const run: Run = (action) => {
-    perform(action)
+    void perform(action)
   }
   return (
     <div aria-busy={busy}>
