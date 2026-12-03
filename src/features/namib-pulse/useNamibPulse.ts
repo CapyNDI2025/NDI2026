@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { triggerAlertFeedback } from '../namib-flow/feedback.ts'
+import { settleJourney } from './auto-advance.ts'
 import {
   acknowledgeEnvHazard,
   closeJourneyStep,
@@ -56,7 +57,8 @@ export function useNamibPulse(
   const stateRef = useRef(state)
 
   const apply = useCallback((reducer: PulseReducer): void => {
-    const next = reducer(stateRef.current, new Date().toISOString())
+    const nowIso = new Date().toISOString()
+    const next = settleJourney(reducer(stateRef.current, nowIso), nowIso)
     stateRef.current = next
     setState(next)
     pulseStore.publish(next)
