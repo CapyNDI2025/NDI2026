@@ -37,9 +37,14 @@
   background-color: var(--surface-hover);
 }
 
-.current .marker {
+.current .marker,
+.waiting .marker {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.waiting .marker {
+  border-style: dashed;
 }
 
 .blocked .marker {
@@ -53,6 +58,11 @@
 
 .label {
   font-weight: 500;
+}
+
+.state {
+  font-weight: 400;
+  color: var(--text-muted);
 }
 
 .time {

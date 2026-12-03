@@ -30,12 +30,11 @@ function steps(
   return { sent, review, validated, onboarding }
 }
 
-const WAITING_FOR_REVIEW = steps('done', 'current', 'upcoming', 'upcoming')
 const ACCEPTED = steps('done', 'done', 'done', 'current')
 
 const STATES_BY_STATUS: Readonly<Record<AccountStatus, StepStates>> = {
-  submitted: WAITING_FOR_REVIEW,
-  in_review: WAITING_FOR_REVIEW,
+  submitted: steps('done', 'waiting', 'upcoming', 'upcoming'),
+  in_review: steps('done', 'current', 'upcoming', 'upcoming'),
   paused: steps('done', 'blocked', 'upcoming', 'upcoming'),
   rejected: steps('done', 'done', 'blocked', 'upcoming'),
   active: ACCEPTED,

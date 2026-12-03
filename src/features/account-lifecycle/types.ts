@@ -146,7 +146,8 @@ export interface LifecycleStore {
 }
 
 export type TrackerStepId = 'sent' | 'review' | 'validated' | 'onboarding'
-export type TrackerStepState = 'done' | 'current' | 'upcoming' | 'blocked'
+/** `waiting` : la demande attend que le QG la prenne en charge ; `current` : l'étape est en cours. */
+export type TrackerStepState = 'done' | 'current' | 'waiting' | 'upcoming' | 'blocked'
 
 export interface TrackerStep {
   readonly id: TrackerStepId

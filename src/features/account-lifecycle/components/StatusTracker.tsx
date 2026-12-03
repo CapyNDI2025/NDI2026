@@ -1,4 +1,4 @@
-import { Ban, Check, Circle, CircleDot } from 'lucide-react'
+import { Ban, Check, Circle, CircleDot, Hourglass } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { formatDateTime } from '../format.ts'
 import { STATUS_LABELS } from '../labels.ts'
@@ -15,17 +15,16 @@ interface StatusTrackerProps {
 interface StateDisplay {
   readonly Icon: ComponentType<{ readonly size?: number; readonly 'aria-hidden'?: boolean }>
   readonly text: string
+  /** L'étape où se trouve la demande, signalée par `aria-current="step"`. */
+  readonly current: boolean
 }
 
 const STATE_DISPLAY: Readonly<Record<TrackerStepState, StateDisplay>> = {
-  done: { Icon: Check, text: 'terminé' },
-  current: { Icon: CircleDot, text: 'en cours' },
-  blocked: { Icon: Ban, text: 'bloqué' },
-  upcoming: { Icon: Circle, text: 'à venir' },
-}
-
-function isCurrentStep(state: TrackerStepState): boolean {
-  return state === 'current' || state === 'blocked'
+  done: { Icon: Check, text: 'terminé', current: false },
+  current: { Icon: CircleDot, text: 'en cours', current: true },
+  waiting: { Icon: Hourglass, text: 'en attente de prise en charge', current: true },
+  blocked: { Icon: Ban, text: 'bloqué', current: true },
+  upcoming: { Icon: Circle, text: 'à venir', current: false },
 }
 
 function HistoryItem({ entry }: { readonly entry: HistoryEntry }) {
@@ -50,19 +49,19 @@ export function StatusTracker({ view, history, label = 'Suivi de ma demande' }: 
       </div>
       <ol className={styles.steps} aria-label="Étapes de la demande">
         {view.steps.map((step) => {
-          const { Icon, text } = STATE_DISPLAY[step.state]
+          const { Icon, text, current } = STATE_DISPLAY[step.state]
           return (
             <li
               key={step.id}
               className={`${styles.step} ${styles[step.state]}`}
-              aria-current={isCurrentStep(step.state) ? 'step' : undefined}
+              aria-current={current ? 'step' : undefined}
             >
               <span key={step.state} className={styles.marker}>
                 <Icon size={16} aria-hidden />
               </span>
               <span className={styles.label}>
                 {step.label}
-                <span className={shared.srOnly}> : {text}</span>
+                <span className={styles.state}> : {text}</span>
               </span>
               {step.at === null ? null : <span className={styles.time}>{formatDateTime(step.at)}</span>}
             </li>

@@ -30,7 +30,7 @@ describe('trackerView', () => {
   })
 
   it.each<[AccountStatus, readonly TrackerStepState[]]>([
-    ['submitted', ['done', 'current', 'upcoming', 'upcoming']],
+    ['submitted', ['done', 'waiting', 'upcoming', 'upcoming']],
     ['in_review', ['done', 'current', 'upcoming', 'upcoming']],
     ['paused', ['done', 'blocked', 'upcoming', 'upcoming']],
     ['rejected', ['done', 'done', 'blocked', 'upcoming']],
