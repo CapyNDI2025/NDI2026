@@ -33,9 +33,7 @@ export function LifeAlerts({ state, onConfirmAlive, onAckHazard }: LifeAlertsPro
           <h2 className={styles.title}>{state.activeAlert.title}</h2>
           <p>{state.activeAlert.instruction}</p>
         </div>
-        <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={onAckHazard}>
-          CONFIRMER MISE EN SÉCURITÉ
-        </button>
+        <SlideToConfirm label="Glissez une fois à l’abri" confirmedLabel="À l’abri" tone="danger" onConfirm={onAckHazard} />
       </div>
     )
   }

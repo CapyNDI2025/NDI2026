@@ -1,25 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { triggerAlertFeedback } from '../namib-flow/feedback.ts'
-import { SUCCESS_DISPLAY_TICKS, settleJourney } from './auto-advance.ts'
+import { settleJourney } from './auto-advance.ts'
 import {
   acknowledgeEnvHazard,
   closeJourneyStep,
-  completeActiveStep,
   confirmAlive,
-  openJourneyStep,
   resetJourney,
   selectExpeditionMode,
   setBreathing,
   startDrinking,
   startEating,
-  tickWatchSimulation,
   toggleCampTask,
   togglePackItem,
   triggerBreach,
-  triggerEnvHazard,
 } from './simulation.ts'
+import { openStep, tickJourney } from './journey.ts'
 import { pulseStore } from './store.ts'
-import type { BreachScenario, EnvHazard, ExpeditionMode, JourneyStepId, NamibPulseState } from './types.ts'
+import type { BreachScenario, ExpeditionMode, JourneyStepId, NamibPulseState } from './types.ts'
 
 type PulseReducer = (state: NamibPulseState, nowIso: string) => NamibPulseState
 
@@ -33,10 +30,8 @@ export interface NamibPulseActions {
   readonly drink: () => void
   readonly eat: () => void
   readonly breach: (scenario: BreachScenario) => void
-  readonly hazard: (kind: EnvHazard) => void
   readonly ackHazard: () => void
   readonly confirmAlive: () => void
-  readonly completeStep: () => void
   readonly reset: () => void
 }
 
@@ -75,7 +70,7 @@ export function useNamibPulse(
     if (!simulating) {
       return undefined
     }
-    const id = window.setInterval(() => apply(tickWatchSimulation), 1000)
+    const id = window.setInterval(() => apply(tickJourney), 1000)
     return () => window.clearInterval(id)
   }, [apply, simulating])
 
@@ -97,7 +92,7 @@ export function useNamibPulse(
 
   const actions = useMemo<NamibPulseActions>(
     () => ({
-      openStep: (stepId) => apply((s, now) => openJourneyStep(s, stepId, now)),
+      openStep: (stepId) => apply((s, now) => openStep(s, stepId, now)),
       closeStep: () => apply(closeJourneyStep),
       toggleCamp: (id) => apply((s, now) => toggleCampTask(s, id, now)),
       selectMode: (mode) => apply((s, now) => selectExpeditionMode(s, mode, now)),
@@ -106,10 +101,8 @@ export function useNamibPulse(
       drink: () => apply(startDrinking),
       eat: () => apply(startEating),
       breach: (scenario) => apply((s, now) => triggerBreach(s, scenario, now)),
-      hazard: (kind) => apply((s, now) => triggerEnvHazard(s, kind, now)),
       ackHazard: () => apply(acknowledgeEnvHazard),
       confirmAlive: () => apply(confirmAlive),
-      completeStep: () => apply((s, now) => completeActiveStep(s, now, s.tickCount + SUCCESS_DISPLAY_TICKS)),
       reset: () => apply((_s, now) => resetJourney(now)),
     }),
     [apply],

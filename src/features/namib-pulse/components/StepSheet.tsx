@@ -1,7 +1,7 @@
 import { ArrowLeft, Check } from 'lucide-react'
-import { JOURNEY_STEPS } from '../defaults.ts'
+import { CROSSING_TICKS, JOURNEY_STEPS } from '../defaults.ts'
 import { describeStepGoal } from '../progress.ts'
-import type { ChecklistItem, EnvHazard, ExpeditionMode, JourneyStepId, NamibPulseState } from '../types.ts'
+import type { ChecklistItem, ExpeditionMode, JourneyStepId, NamibPulseState } from '../types.ts'
 import styles from '../pulse.module.css'
 import { HydrationEnergyStep, RaidVictoryStep, StressLockStep } from './BiometricSteps.tsx'
 import { MetricIcon, StepIllustration } from './IllustratedIcons.tsx'
@@ -16,8 +16,6 @@ export interface StepSheetProps {
   readonly onToggleBreathing: (active: boolean) => void
   readonly onDrink: () => void
   readonly onEat: () => void
-  readonly onTriggerHazard: (kind: EnvHazard) => void
-  readonly onComplete: () => void
   readonly onReset: () => void
 }
 
@@ -103,14 +101,10 @@ function renderBody(props: StepSheetProps) {
           <span className={styles.hudPill}><MetricIcon kind="temp" /> {state.watch.ambientTempC} °C</span>
         </div>
         <strong>GPS : {state.gpsCoords}</strong>
-        <div className={styles.gridTwo}>
-          <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={() => props.onTriggerHazard('storm')}>
-            Orage
-          </button>
-          <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={() => props.onTriggerHazard('snake')}>
-            Vipère
-          </button>
+        <div className={styles.gaugeTrack} aria-hidden="true">
+          <div className={`${styles.gaugeFill} ${styles.fillAmber}`} style={{ transform: `scaleX(${state.crossing.walkedTicks / CROSSING_TICKS})` }} />
         </div>
+        <p className={styles.muted}>La montre vous guide vers la balise. Restez attentif au terrain.</p>
       </div>
     )
   }
@@ -119,13 +113,11 @@ function renderBody(props: StepSheetProps) {
 
 interface StepFooterProps {
   readonly state: NamibPulseState
-  readonly isFinish: boolean
-  readonly onComplete: () => void
   readonly onReset: () => void
 }
 
-/** Success drawer, remaining goal of a self-validating step, or the single manual action. */
-function StepFooter({ state, isFinish, onComplete, onReset }: StepFooterProps) {
+/** Success drawer, remaining goal of the open step, or a new raid once the helipad is reached. */
+function StepFooter({ state, onReset }: StepFooterProps) {
   const { feedback } = state
   if (feedback) {
     const success = feedback.tone === 'success'
@@ -146,8 +138,8 @@ function StepFooter({ state, isFinish, onComplete, onReset }: StepFooterProps) {
   }
   return (
     <div className={styles.footer}>
-      <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={isFinish ? onReset : onComplete}>
-        {isFinish ? 'NOUVEAU RAID' : 'VALIDER'}
+      <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={onReset}>
+        NOUVEAU RAID
       </button>
     </div>
   )
@@ -157,7 +149,6 @@ function StepFooter({ state, isFinish, onComplete, onReset }: StepFooterProps) {
 export function StepSheet(props: StepSheetProps) {
   const { state, stepId } = props
   const meta = JOURNEY_STEPS.find((s) => s.id === stepId)
-  const isFinish = stepId === 'helipad-finish'
 
   return (
     <section className={styles.sheet} aria-label={meta?.title ?? 'Étape'}>
@@ -172,7 +163,7 @@ export function StepSheet(props: StepSheetProps) {
         {renderBody(props)}
       </div>
 
-      <StepFooter state={state} isFinish={isFinish} onComplete={props.onComplete} onReset={props.onReset} />
+      <StepFooter state={state} onReset={props.onReset} />
     </section>
   )
 }

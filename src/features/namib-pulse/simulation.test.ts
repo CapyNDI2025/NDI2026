@@ -110,3 +110,17 @@ describe('namib-pulse 1Hz simulation', () => {
     expect(resetJourney(NOW).tickCount).toBe(0)
   })
 })
+
+describe('journey wording and effort', () => {
+  it('logs the step title, celebrates the finished raid and calms down outside effort steps', () => {
+    const camp = openJourneyStep(createInitialPulseState(NOW), 'camp-check', NOW)
+    const done = completeActiveStep({ ...camp, campTasks: camp.campTasks.map((t) => ({ ...t, checked: true })) }, NOW)
+    expect(done.events[0]?.message).toBe('Étape validée : Camp.')
+
+    const finished = { ...createInitialPulseState(NOW), unlockedIndex: 6 }
+    expect(getPulseMascot(finished).message).toBe('Raid terminé, bravo !')
+
+    const atHelipad = { ...openJourneyStep(finished, 'helipad-finish', NOW), watch: { ...finished.watch, bpm: 100 } }
+    expect(tickWatchSimulation(atHelipad, NOW).watch.bpm).toBeLessThan(100)
+  })
+})

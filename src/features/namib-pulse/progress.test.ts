@@ -18,9 +18,12 @@ describe('describeStepGoal', () => {
     expect(describeStepGoal({ ...thirst, watch: { ...thirst.watch, hydrationPct: 40.4 } })).toBe('Eau 40 % sur 50 %, énergie 22 % sur 45 %')
   })
 
-  it('has no goal for hand-validated steps or the path', () => {
+  it('shows the distance left on Cap Erg', () => {
+    expect(describeStepGoal(openJourneyStep(base, 'desert-nav', NOW))).toBe('1,6 km avant la balise')
+  })
+
+  it('has no goal on the helipad or the path', () => {
     expect(describeStepGoal(base)).toBeNull()
-    expect(describeStepGoal(openJourneyStep(base, 'desert-nav', NOW))).toBeNull()
     expect(describeStepGoal(openJourneyStep(base, 'helipad-finish', NOW))).toBeNull()
   })
 })

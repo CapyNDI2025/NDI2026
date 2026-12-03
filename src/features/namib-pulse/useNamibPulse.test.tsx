@@ -39,15 +39,9 @@ describe('useNamibPulse', () => {
     expect(result.current.state.watch.bpm).toBeLessThan(100)
   })
 
-  it('exposes checklist, recovery, breach, hazard and reset actions', () => {
+  it('exposes checklist, recovery, breach, acknowledgement and reset actions', () => {
     const { result } = renderHook(() => useNamibPulse({ audible: false, simulating: false }))
     const { actions } = result.current
-
-    act(() => {
-      actions.openStep('camp-check')
-      actions.completeStep()
-    })
-    expect(result.current.state.feedback?.tone).toBe('danger')
 
     act(() => {
       actions.toggleCamp('solar')
@@ -60,7 +54,6 @@ describe('useNamibPulse', () => {
       actions.closeStep()
       actions.drink()
       actions.eat()
-      actions.hazard('snake')
       actions.ackHazard()
       actions.breach('immobility')
       actions.confirmAlive()
@@ -88,6 +81,19 @@ describe('useNamibPulse', () => {
     expect(result.current.state.activeStep).toBeNull()
   })
 
+  it('walks the Cap Erg crossing every second until a hazard stops it', () => {
+    const start = { ...createInitialPulseState('2026-12-03T12:00:00.000Z'), unlockedIndex: 4 }
+    window.localStorage.setItem(PULSE_STORAGE_KEY, JSON.stringify(start))
+    const { result } = renderHook(() => useNamibPulse({ audible: false }))
+
+    act(() => result.current.actions.openStep('desert-nav'))
+    expect(result.current.state.crossing.hazardAtTick).toBe(2)
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+    expect(result.current.state.envHazard).toBe('storm')
+  })
+
   it('syncs with remote tab updates and plays success feedback', () => {
     const { result } = renderHook(() => useNamibPulse())
     const remote = { ...createInitialPulseState('2026-12-03T12:00:00.000Z'), dayNumber: 77 }
@@ -97,8 +103,12 @@ describe('useNamibPulse', () => {
     })
     expect(result.current.state.dayNumber).toBe(77)
 
-    act(() => result.current.actions.openStep('helipad-finish'))
-    act(() => result.current.actions.completeStep())
+    act(() => {
+      result.current.actions.openStep('camp-check')
+      result.current.actions.toggleCamp('solar')
+      result.current.actions.toggleCamp('wind')
+      result.current.actions.toggleCamp('sentinel')
+    })
     expect(triggerAlertFeedback).toHaveBeenCalledWith('success')
   })
 })
