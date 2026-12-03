@@ -33,4 +33,4 @@ Thumbs.db
 *.sw?
 
 # Local dev data (SQLite)
-data/
+/data/

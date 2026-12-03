@@ -23,7 +23,7 @@ Vite est alors accessible sur `http://localhost:5173`. Pour livrer une branche c
 ## Backend en développement
 
 ```bash
-docker compose up -d --build   # démarre `api` (Node, port 8080 interne) puis `web` (Vite)
+docker compose up -d --build   # démarre `api` (Node, port 8080 interne), puis `web` (Vite) dès que l'API est saine
 ```
 
 L'application est servie sur `http://localhost:5173` ; Vite relaie `/api` (flux SSE compris) vers le service `api`. Les données SQLite vivent dans `./data/ndi2026.sqlite` (ignoré par git) ; supprimer `./data` remet la démo à zéro.
