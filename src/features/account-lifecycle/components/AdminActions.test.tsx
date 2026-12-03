@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { makeAccount } from '../../../test/lifecycle-fixtures.ts'
+import { confirmWithReason } from '../../../test/lifecycle-actions.ts'
 import type { LifecycleEvent, LifecycleEventType } from '../types.ts'
 import { AdminActions } from './AdminActions.tsx'
 
@@ -47,9 +48,7 @@ describe('AdminActions', () => {
     expect(screen.getByRole('heading', { name: 'Actions de revue' })).toHaveFocus()
     expect(screen.queryByLabelText('Motif de la mise en pause')).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Refuser' }))
-    await user.type(screen.getByLabelText('Motif du refus'), 'Hors périmètre')
-    await user.click(screen.getByRole('button', { name: 'Confirmer' }))
+    await confirmWithReason(user, 'Refuser', 'Motif du refus', 'Hors périmètre')
 
     expect(onAction.mock.calls).toEqual([
       [{ type: 'pause', reason: 'Dossier incomplet' }],

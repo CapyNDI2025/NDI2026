@@ -1,10 +1,8 @@
 // @vitest-environment node
-import { createServer, type Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
+import { startTestServer } from '../testing/http-server.ts'
 import { createEventHub, type EventHub } from './sse.ts'
 
-let server: Server | null = null
 let hub: EventHub | null = null
 const readers: ReadableStreamDefaultReader<Uint8Array>[] = []
 const decoder = new TextDecoder()
@@ -12,10 +10,8 @@ const decoder = new TextDecoder()
 async function start(heartbeatMs?: number): Promise<{ url: string; hub: EventHub }> {
   const created = createEventHub({ heartbeatMs })
   hub = created
-  server = createServer((req, res) => created.connect(req, res))
-  await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve))
-  const { port } = server.address() as AddressInfo
-  return { url: `http://127.0.0.1:${port}`, hub: created }
+  const { url } = await startTestServer((req, res) => created.connect(req, res))
+  return { url, hub: created }
 }
 
 async function open(url: string): Promise<{ response: Response; reader: ReadableStreamDefaultReader<Uint8Array> }> {
@@ -49,9 +45,6 @@ afterEach(async () => {
   await Promise.all(readers.splice(0).map((reader) => reader.cancel().catch(() => undefined)))
   hub?.close()
   hub = null
-  server?.closeAllConnections()
-  await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()))
-  server = null
 })
 
 describe('createEventHub', () => {
