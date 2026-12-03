@@ -44,6 +44,14 @@ Ce journal trace les itérations d'amélioration continue (*Kaizen*) menées par
   - Merges cadencés à 3 par heure maximum (skill `tps-pr-ship`).
 - **Impact mesuré** : duplication de la PR 14,2 % → 0 % ; clones jscpd sur le dépôt 4 → 0 ; couverture des PR suivantes 100 % ; `main` : Quality Gate OK, 0 issue, 0 % de duplication.
 
+## Itération #4 — 3 déc. nuit — Jidoka : fiabilité du parcours « Jour 1 → Dernier jour » et de l'usine
+
+Mesures tirées de `git log origin/main --first-parent` (44 PR fusionnées entre #57 et #98) et des descriptions de PR citées.
+
+### Qualité : revue et tests qui trouvent ce que la CI ne voit pas
+- **Erreurs silencieuses** — *Problème* : des échecs étaient avalés (`() => undefined`, repli sans log, 404 à la place d'un `EACCES`). *Contre-mesure* : revue et audit `silent-failure-hunter` de la couche serveur (#83) et client (#84) ; chaque échec est journalisé (`[lifecycle]`), sans jamais écrire l'état (adresses e-mail) dans les logs. *Mesure* : 2 PR de correction, 148 et 132 lignes hors tests, 100 % des 4 métriques sur les fichiers touchés ; 563 tests verts sur #84.
+- **Identifiants uniques** — *Problème* : deux membres de même nom recevaient le même identifiant `prenom.nom`. *Contre-mesure* : le test d'intégration HTTP de #79 (299 lignes de tests, 0 ligne applicative) l'a révélé ; correctif #81 (`uniqueLogin` : `base`, `base2`…, comptes fermés compris). *Mesure* : correctif de 25 lignes hors tests ; le test d'intégration a été validé par 4 mutations, les 4 font échouer la suite.
+
 ---
 
 ## Modèle pour les checkpoints de la nuit
