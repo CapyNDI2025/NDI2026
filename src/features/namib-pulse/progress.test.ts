@@ -9,7 +9,7 @@ const base = createInitialPulseState(NOW)
 describe('describeStepGoal', () => {
   it('counts checked camp tasks and pack items', () => {
     expect(describeStepGoal(toggleCampTask(openJourneyStep(base, 'camp-check', NOW), 'solar', NOW))).toBe('1 sur 3 vérifications faites')
-    expect(describeStepGoal(togglePackItem(openJourneyStep(base, 'pack-prep', NOW), 'water', NOW))).toBe('1 sur 4 objets dans le sac')
+    expect(describeStepGoal(togglePackItem(openJourneyStep(base, 'pack-prep', NOW), 'water', NOW))).toBe('4 kg sur 10 kg dans le sac')
   })
 
   it('states the biometric targets with rounded gauges', () => {

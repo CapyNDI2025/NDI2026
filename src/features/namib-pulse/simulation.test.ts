@@ -79,6 +79,8 @@ describe('namib-pulse 1Hz simulation', () => {
     for (const item of state.packItems) {
       state = togglePackItem(state, item.id, NOW)
     }
+    expect(completeActiveStep(state, NOW).feedback?.detail).toBe('Sac trop lourd : retirez le superflu.')
+    state = togglePackItem(togglePackItem(state, 'chair', NOW), 'drone', NOW)
     state = completeActiveStep(state, NOW)
     expect(state.unlockedIndex).toBe(2)
     expect(closeJourneyStep(state, NOW).activeStep).toBeNull()
