@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.tsx'
 import type { LifecycleClient } from './features/account-lifecycle/client.ts'
@@ -18,20 +19,22 @@ describe('App', () => {
     window.localStorage.clear()
   })
 
-  it('renders the explorer single-screen flow on /', () => {
+  it('renders the NamibPulse S-curve journey on / and navigates to /montre', async () => {
+    const user = userEvent.setup()
     render(<App />)
 
     expect(screen.getByRole('main')).toBeInTheDocument()
-    expect(screen.getByRole('progressbar', { name: 'Progression de la séquence du jour' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /1\. Bilan santé matinal/ })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Arbre du voyage' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Ouvrir la montre NamibPulse X1' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'NamibPulse X1' })).toBeInTheDocument()
   })
 
-  it('renders the Star Command HQ view on /hq', () => {
+  it('renders the lightweight Star Command view on /hq', () => {
     window.history.pushState({}, '', '/hq')
     render(<App />)
 
-    expect(screen.getByRole('heading', { level: 1, name: /Star Command/ })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Simulateur d’événements' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /Star Command — NamibPulse X1/ })).toBeInTheDocument()
   })
 
   it('renders the access journey on /acces, connected through the browser client', () => {
