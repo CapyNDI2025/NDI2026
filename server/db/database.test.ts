@@ -94,6 +94,14 @@ describe('transaction', () => {
 })
 
 describe('migrate', () => {
+  it('ignores non-numeric ids found in a pre-existing schema_migrations table', () => {
+    const db = memoryDb()
+    db.exec('CREATE TABLE schema_migrations (id, name TEXT NOT NULL, applied_at TEXT NOT NULL)')
+    db.exec("INSERT INTO schema_migrations VALUES ('legacy', 'legacy', 'x'), (1, 'create_a', 'x')")
+
+    expect(migrate(db, [create(1, 'a'), create(2, 'b')])).toEqual([2])
+  })
+
   it('applique dans l\'ordre des id et renvoie les id appliqués', () => {
     const db = memoryDb()
     const applied = migrate(db, [create(2, 'b'), create(1, 'a'), create(3, 'c')])

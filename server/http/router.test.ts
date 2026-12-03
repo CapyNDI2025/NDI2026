@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { createServer, type Server } from 'node:http'
+import { createServer, type IncomingMessage, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HttpError, sendJson } from './respond.ts'
@@ -7,17 +7,14 @@ import { createRouter, type Router } from './router.ts'
 
 let server: Server | null = null
 
-async function serve(router: Router): Promise<string> {
+async function serve(router: Router, tweak: (req: IncomingMessage) => void = () => undefined): Promise<string> {
   server = createServer((req, res) => {
-    router.handle(req, res).then((handled) => {
-      if (!handled) {
-        res.writeHead(404)
-        res.end('not-handled')
-      }
-    })
+    tweak(req)
+    void router.handle(req, res).then((handled) => handled || res.writeHead(404).end('not-handled'))
   })
   await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve))
-  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  const { port } = server.address() as AddressInfo
+  return `http://127.0.0.1:${port}`
 }
 
 afterEach(async () => {
@@ -86,6 +83,15 @@ describe('createRouter', () => {
     const url = await serve(router)
 
     expect((await fetch(`${url}/p`, { method: 'POST' })).status).toBe(201)
+  })
+
+  it.each([
+    ['url', (req: IncomingMessage) => void (req.url = undefined)],
+    ['method', (req: IncomingMessage) => void (req.method = undefined)],
+  ])('defaults to GET on / when the request has no %s', async (_field, tweak) => {
+    const url = await serve(createRouter().get('/', (_req, res) => sendJson(res, 200, { ok: true })), tweak)
+
+    expect((await fetch(`${url}/`)).status).toBe(200)
   })
 
   it('answers 400 on a malformed percent-encoded parameter', async () => {
