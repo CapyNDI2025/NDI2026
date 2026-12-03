@@ -1,4 +1,4 @@
-import { applyEvent, createAccount } from './machine.ts'
+import { applyEvent, createAccount, makeLogin, uniqueLogin } from './machine.ts'
 import { notificationForEvent, notificationForSubmission, reminderNotification } from './notifications.ts'
 import { completeStep } from './onboarding.ts'
 import { dueClosures, dueReminders, markReminderSent } from './schedule.ts'
@@ -88,6 +88,15 @@ function locate(state: LifecycleState, accountId: string, userId: string): Targe
   return account ? { actor, account } : 'not_found'
 }
 
+/**
+ * Identifiant de l'approbation : celui du nom, suffixé s'il est déjà porté par un autre compte,
+ * quel que soit son statut (un compte fermé garde le sien tant que ses données existent).
+ */
+function withUniqueLogin(state: LifecycleState, account: Account): Account {
+  const taken = new Set(state.accounts.flatMap((other) => (other.id === account.id || other.login === null ? [] : [other.login])))
+  return { ...account, login: uniqueLogin(makeLogin(account.request.fullName), taken) }
+}
+
 function transition(
   state: LifecycleState,
   { actor, account }: Target,
@@ -99,8 +108,9 @@ function transition(
   if (!result.ok) {
     return { state, error: result.error }
   }
-  const notification = notificationForEvent(event, result.value, state.staff, ids.next(), now)
-  return { state: withNotifications(withAccount(state, result.value), [notification]), error: null }
+  const updated = event.type === 'approve' ? withUniqueLogin(state, result.value) : result.value
+  const notification = notificationForEvent(event, updated, state.staff, ids.next(), now)
+  return { state: withNotifications(withAccount(state, updated), [notification]), error: null }
 }
 
 function sendReminder(state: LifecycleState, account: Account, ids: IdSource, now: number): LifecycleState {

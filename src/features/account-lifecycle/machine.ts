@@ -205,3 +205,12 @@ export function makeLogin(fullName: string): string {
     .replaceAll(/[^a-z0-9.-]/g, '')
   return /[a-z0-9]/.test(login) ? login : LOGIN_FALLBACK
 }
+
+/** `base` si libre, sinon `base2`, `base3`… : le premier suffixe numérique (à partir de 2) absent de `taken`. */
+export function uniqueLogin(base: string, taken: ReadonlySet<string>): string {
+  let login = base
+  for (let suffix = 2; taken.has(login); suffix += 1) {
+    login = `${base}${suffix}`
+  }
+  return login
+}
