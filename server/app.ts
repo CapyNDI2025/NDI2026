@@ -2,11 +2,14 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createRouter, type Router } from './http/router.ts'
 import { sendJson, sendText } from './http/respond.ts'
 import { createStaticHandler } from './http/static.ts'
+import type { TerminalHandler } from './terminal/handler.ts'
 
 export interface AppOptions {
   readonly distDir: string
   /** Révision déployée, exposée par `/api/health`. */
   readonly revision: string
+  /** Version terminal (curl) servie sur les mêmes chemins que le site. Optionnelle. */
+  readonly terminal?: TerminalHandler
   readonly registerRoutes: (router: Router) => void
   /** Renvoie false pour refuser une requête de mutation (429). Optionnel. */
   readonly allowMutation?: (req: IncomingMessage) => boolean
@@ -53,6 +56,7 @@ export function createApp(
       sendJson(res, 429, { error: 'rate_limited' })
       return
     }
+    if (await options.terminal?.(req, res)) return
     if (await router.handle(req, res)) return
     if (isApiPath(path)) {
       sendJson(res, 404, { error: 'not_found' })

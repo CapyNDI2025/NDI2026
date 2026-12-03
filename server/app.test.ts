@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createApp, type AppOptions } from './app.ts'
-import { sendJson } from './http/respond.ts'
+import { sendJson, sendText } from './http/respond.ts'
 import { startTestServer } from './testing/http-server.ts'
 
 let distDir = ''
@@ -97,6 +97,19 @@ describe('createApp', () => {
     expect(post.status).toBe(429)
     await expect(post.json()).resolves.toEqual({ error: 'rate_limited' })
     expect(get.status).toBe(200)
+  })
+
+  it('lets the terminal answer first and falls back to the site when it declines', async () => {
+    const url = await start({
+      terminal: (req, res) => {
+        if (req.url !== '/terminal') return false
+        sendText(res, 200, 'texte')
+        return true
+      },
+    })
+
+    await expect((await fetch(`${url}/terminal`)).text()).resolves.toBe('texte')
+    await expect((await fetch(`${url}/api/ping`)).json()).resolves.toEqual({ pong: true })
   })
 
   it('lets POST through when allowMutation allows it or is absent', async () => {
