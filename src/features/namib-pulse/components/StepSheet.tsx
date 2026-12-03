@@ -1,0 +1,156 @@
+import { ArrowLeft, Check } from 'lucide-react'
+import { JOURNEY_STEPS } from '../defaults.ts'
+import type { ChecklistItem, EnvHazard, ExpeditionMode, JourneyStepId, NamibPulseState } from '../types.ts'
+import styles from '../pulse.module.css'
+import { HydrationEnergyStep, RaidVictoryStep, StressLockStep } from './BiometricSteps.tsx'
+import { MetricIcon, StepIllustration } from './IllustratedIcons.tsx'
+
+export interface StepSheetProps {
+  readonly state: NamibPulseState
+  readonly stepId: JourneyStepId
+  readonly onClose: () => void
+  readonly onToggleCamp: (id: string) => void
+  readonly onSelectMode: (mode: ExpeditionMode) => void
+  readonly onTogglePack: (id: string) => void
+  readonly onToggleBreathing: (active: boolean) => void
+  readonly onDrink: () => void
+  readonly onEat: () => void
+  readonly onTriggerHazard: (kind: EnvHazard) => void
+  readonly onComplete: () => void
+  readonly onContinue: () => void
+  readonly onReset: () => void
+}
+
+function ChecklistTiles({
+  items,
+  onToggle,
+}: {
+  readonly items: readonly ChecklistItem[]
+  readonly onToggle: (id: string) => void
+}) {
+  return (
+    <div className={styles.card}>
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          className={`${styles.tile} ${item.checked ? styles.tileDone : ''}`}
+          aria-pressed={item.checked}
+          onClick={() => onToggle(item.id)}
+        >
+          <span>{item.label}</span>
+          <span className={`${styles.hudPill} ${item.checked ? styles.hudOk : ''}`}>
+            {item.checked ? <Check size={14} aria-hidden="true" /> : null}
+            {item.checked ? 'OK' : 'TAP'}
+          </span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function renderBody(props: StepSheetProps) {
+  const { state, stepId } = props
+  if (stepId === 'camp-check') {
+    return <ChecklistTiles items={state.campTasks} onToggle={props.onToggleCamp} />
+  }
+  if (stepId === 'pack-prep') {
+    return (
+      <>
+        <div className={styles.gridTwo}>
+          {(['recon-3h', 'raid-4d'] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              className={`${styles.tile} ${state.expeditionMode === mode ? styles.tileDone : ''}`}
+              aria-pressed={state.expeditionMode === mode}
+              onClick={() => props.onSelectMode(mode)}
+            >
+              <span>{mode === 'recon-3h' ? 'Recon 3h' : 'Raid 4j'}</span>
+            </button>
+          ))}
+        </div>
+        <div className={styles.card}>
+          <strong>Équipement connecté (auto-vérifié)</strong>
+          {state.connectedGear.map((g) => (
+            <span key={g.id} className={`${styles.hudPill} ${styles.hudOk}`}>{g.label} · {g.batteryPct} %</span>
+          ))}
+        </div>
+        <ChecklistTiles items={state.packItems} onToggle={props.onTogglePack} />
+      </>
+    )
+  }
+  if (stepId === 'dune-stress') {
+    return <StressLockStep bpm={state.watch.bpm} breathing={state.recovery.breathing} onToggleBreathing={props.onToggleBreathing} />
+  }
+  if (stepId === 'thirst-hunger') {
+    return (
+      <HydrationEnergyStep
+        hydrationPct={state.watch.hydrationPct}
+        energyPct={state.watch.energyPct}
+        drinking={state.recovery.drinkingSec > 0}
+        eating={state.recovery.eatingSec > 0}
+        onDrink={props.onDrink}
+        onEat={props.onEat}
+      />
+    )
+  }
+  if (stepId === 'desert-nav') {
+    return (
+      <div className={styles.card}>
+        <div className={styles.sheetTop}>
+          <span className={styles.hudPill}>{state.headingLabel}</span>
+          <span className={styles.hudPill}><MetricIcon kind="temp" /> {state.watch.ambientTempC} °C</span>
+        </div>
+        <strong>GPS : {state.gpsCoords}</strong>
+        <div className={styles.gridTwo}>
+          <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={() => props.onTriggerHazard('storm')}>
+            Orage
+          </button>
+          <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={() => props.onTriggerHazard('snake')}>
+            Vipère
+          </button>
+        </div>
+      </div>
+    )
+  }
+  return <RaidVictoryStep state={state} />
+}
+
+/** Focused Duolingo-style step sheet opened from an S-curve node. */
+export function StepSheet(props: StepSheetProps) {
+  const { state, stepId } = props
+  const meta = JOURNEY_STEPS.find((s) => s.id === stepId)
+  const isFinish = stepId === 'helipad-finish'
+
+  return (
+    <section className={styles.sheet} aria-label={meta?.title ?? 'Étape'}>
+      <div className={styles.sheetBody}>
+        <div className={styles.sheetTop}>
+          <button type="button" className={`${styles.btn} ${styles.fit}`} onClick={props.onClose} aria-label="Retour au parcours">
+            <ArrowLeft size={18} aria-hidden="true" />
+          </button>
+          <h2 className={styles.title}>{meta?.title}</h2>
+          <StepIllustration stepId={stepId} />
+        </div>
+        {renderBody(props)}
+      </div>
+
+      {state.feedback ? (
+        <div className={`${styles.drawer} ${state.feedback.tone === 'success' ? styles.drawerOk : styles.drawerErr}`} role={state.feedback.tone === 'success' ? 'status' : 'alert'}>
+          <strong>{state.feedback.title}</strong>
+          <span>{state.feedback.detail}</span>
+          <button type="button" className={`${styles.btn} ${state.feedback.tone === 'success' ? styles.btnPrimary : styles.btnDanger}`} onClick={props.onContinue}>
+            {state.feedback.tone === 'success' ? 'CONTINUER' : 'CORRIGER'}
+          </button>
+        </div>
+      ) : (
+        <div className={styles.footer}>
+          <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={isFinish ? props.onReset : props.onComplete}>
+            {isFinish ? 'NOUVEAU RAID' : 'VALIDER'}
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}
