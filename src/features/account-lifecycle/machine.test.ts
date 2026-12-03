@@ -253,6 +253,15 @@ const FAILURES: readonly FailureCase[] = [
     actor: MEMBER_ACTOR,
     error: 'closure_too_soon',
   },
+  ...[Number.NaN, Number.POSITIVE_INFINITY].map(
+    (closeAt): FailureCase => ({
+      name: `a closure date of ${closeAt}`,
+      account: ACTIVE,
+      event: { type: 'schedule_closure', closeAt, retention: 'standard' },
+      actor: ADMIN_ACTOR,
+      error: 'closure_too_soon',
+    }),
+  ),
 ]
 
 describe('applyEvent failures', () => {
@@ -321,6 +330,7 @@ describe('availableEvents', () => {
     { account: makeAccount({ status: 'in_review' }), actor: ADMIN_ACTOR, expected: ['pause', 'approve', 'reject'] },
     { account: makeAccount({ status: 'paused' }), actor: ADMIN_ACTOR, expected: ['resume', 'reject'] },
     { account: ACTIVE, actor: ADMIN_ACTOR, expected: ['schedule_closure'] },
+    { account: SCHEDULED, actor: ADMIN_ACTOR, expected: ['cancel_closure'] },
     { account: makeAccount({ status: 'closed' }), actor: ADMIN_ACTOR, expected: [] },
     { account: SUBMITTED, actor: LEAD_ACTOR, expected: [] },
     { account: SCHEDULED, actor: LEAD_ACTOR, expected: ['cancel_closure'] },
@@ -340,6 +350,9 @@ describe('makeLogin', () => {
     ['  Éloïse   Saint-Exupéry ', 'eloise.saint-exupery'],
     ['Jean Noël Ñúñez', 'jean.noel.nunez'],
     ['ZOÉ', 'zoe'],
+    ["Łukasz Ørsted-O'Neil", 'ukasz.rsted-oneil'],
+    ['   ', 'membre'],
+    ['李 明', 'membre'],
   ])('turns %j into %s', (fullName, login) => {
     expect(makeLogin(fullName)).toBe(login)
   })

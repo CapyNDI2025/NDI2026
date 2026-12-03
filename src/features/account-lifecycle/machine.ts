@@ -47,7 +47,14 @@ const ADMIN_ONLY: readonly ActorRole[] = ['admin']
 const STAFF_ROLES: readonly ActorRole[] = ['admin', 'lead']
 const SYSTEM_ONLY: readonly ActorRole[] = ['system']
 
-const EVENT_ORDER = Object.keys(EVENT_LABELS) as readonly LifecycleEventType[]
+/** Ordre des actions proposées : celui de `EVENT_LABELS`, qui liste tous les événements. */
+const EVENT_ORDER: readonly LifecycleEventType[] = Object.keys(EVENT_LABELS).filter(isEventType)
+
+const LOGIN_FALLBACK = 'membre'
+
+function isEventType(key: string): key is LifecycleEventType {
+  return Object.hasOwn(EVENT_LABELS, key)
+}
 
 function ok<T>(value: T): Result<T> {
   return { ok: true, value }
@@ -71,7 +78,7 @@ function assignLogin({ account }: EffectInput<'approve'>): Result<Change> {
 }
 
 function planClosure({ event, now }: EffectInput<'schedule_closure'>): Result<Change> {
-  if (event.closeAt < now + MIN_CLOSURE_DELAY_MS) {
+  if (!Number.isFinite(event.closeAt) || event.closeAt < now + MIN_CLOSURE_DELAY_MS) {
     return fail('closure_too_soon')
   }
   const closure = { closeAt: event.closeAt, retention: event.retention, reminderSentAt: null }
@@ -185,12 +192,16 @@ export function availableEvents(account: Account, actor: Actor): readonly Lifecy
   return EVENT_ORDER.filter((type) => isPermitted(type, account, actor))
 }
 
-/** « Léa Martin-Diallo » → `lea.martin-diallo` : minuscules, sans accents, espaces remplacés par des points. */
+/**
+ * « Léa Martin-Diallo » → `lea.martin-diallo` : minuscules, espaces remplacés par des points, accents détachés
+ * par `NFD` puis retirés avec tout caractère hors `[a-z0-9.-]`. Sans lettre ni chiffre restant : `membre`.
+ */
 export function makeLogin(fullName: string): string {
-  return fullName
+  const login = fullName
     .normalize('NFD')
-    .replaceAll(/\p{M}/gu, '')
     .trim()
     .toLowerCase()
     .replaceAll(/\s+/g, '.')
+    .replaceAll(/[^a-z0-9.-]/g, '')
+  return /[a-z0-9]/.test(login) ? login : LOGIN_FALLBACK
 }
