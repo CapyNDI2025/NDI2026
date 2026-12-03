@@ -23,6 +23,7 @@ const MESSAGES: ReadonlyMap<string, string> = new Map([
   ['unknown_user', 'Session inconnue : reconnectez-vous pour continuer.'],
   ['rate_limited', 'Trop de requêtes en peu de temps. Patientez quelques secondes.'],
   ['http_error', 'Le serveur a répondu par une erreur. Réessayez dans un instant.'],
+  ['network_error', "Connexion au serveur impossible : vérifiez votre réseau, l'application réessaie automatiquement."],
   ['invalid_response', 'Le serveur a renvoyé une réponse inattendue.'],
 ])
 

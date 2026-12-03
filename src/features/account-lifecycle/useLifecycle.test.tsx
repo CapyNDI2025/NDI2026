@@ -136,6 +136,7 @@ describe('errorMessage', () => {
     'rate_limited',
     'http_error',
     'invalid_response',
+    'network_error',
   ])('maps the %s code to a dedicated message', (code) => {
     const message = errorMessage(new ClientError(400, code))
     expect(message).not.toBe(errorMessage(new Error('autre')))
