@@ -22,23 +22,30 @@ function stubConstructor(name: 'EventSource' | 'BroadcastChannel') {
   return constructor
 }
 
-function environment(health: () => Promise<Response>) {
+function environment(health: () => Promise<Response>, overrides: Partial<Pick<ClientEnvironment, 'storage' | 'openChannel'>> = {}) {
   let count = 0
   const env = {
     baseUrl: ORIGIN,
     fetchFn: vi.fn<typeof fetch>(health),
     openEventSource: vi.fn<ClientEnvironment['openEventSource']>(inertPort),
-    storage: vi.fn<() => Storage>(() => localStorage),
-    openChannel: vi.fn<(name: string) => MessageChannelLike>(inertPort),
+    storage: vi.fn<() => Storage>(overrides.storage ?? (() => localStorage)),
+    openChannel: vi.fn<(name: string) => MessageChannelLike>(overrides.openChannel ?? inertPort),
     ids: { next: () => `id-${++count}` },
     realNow: () => NOW,
   } satisfies ClientEnvironment
   return env
 }
 
+const unavailable = (message: string) => () => {
+  throw new Error(message)
+}
+const storageWith = (methods: Partial<Storage>) => () => ({ getItem: () => null, setItem: () => undefined, removeItem: () => undefined, ...methods }) as unknown as Storage
+const noChannel = unavailable('BroadcastChannel is not defined')
+
 describe('createClient', () => {
   afterEach(() => {
     localStorage.clear()
+    vi.restoreAllMocks()
   })
 
   it('talks to the server API and its event stream when /api/health answers ok', async () => {
@@ -54,7 +61,8 @@ describe('createClient', () => {
   })
 
   it('falls back to the seeded in-browser demo, shared between tabs, without backend', async () => {
-    const env = environment(OFFLINE)
+    const postMessage = vi.fn<MessageChannelLike['postMessage']>()
+    const env = environment(OFFLINE, { openChannel: () => ({ ...inertPort(), postMessage }) })
     const client = await createClient(env)
 
     const { state, now } = await client.load()
@@ -66,6 +74,27 @@ describe('createClient', () => {
 
     await client.resetClock(ADMIN.id)
     expect(localStorage.getItem(STORAGE_KEY)).not.toBeNull()
+    expect(localStorage.getItem(`${STORAGE_KEY}:probe`)).toBeNull()
+    expect(postMessage).toHaveBeenCalledWith({ type: 'state-changed' })
+  })
+
+  it.each([
+    ['without BroadcastChannel', { openChannel: noChannel }, true],
+    ['when localStorage access throws', { storage: unavailable('SecurityError') }, false],
+    ['when the first getItem throws', { storage: storageWith({ getItem: unavailable('denied') }) }, false],
+    ['when setItem throws (quota exceeded)', { storage: storageWith({ setItem: unavailable('QuotaExceededError') }) }, false],
+    ['without storage nor channel', { storage: unavailable('SecurityError'), openChannel: noChannel }, false],
+  ] as const)('keeps the demo working in memory, never persisting, %s', async (_label, overrides, channelOpened) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const env = environment(OFFLINE, overrides)
+    const client = await createClient(env)
+
+    const { state } = await client.load()
+    expect(state.accounts.length).toBeGreaterThan(0)
+    await client.resetClock(ADMIN.id)
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(env.openChannel).toHaveBeenCalledTimes(channelOpened ? 1 : 0)
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 })
 
