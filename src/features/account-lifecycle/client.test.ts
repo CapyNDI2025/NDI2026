@@ -105,12 +105,14 @@ describe('network failure', () => {
   it.each([
     ['load', (client: LifecycleClient) => client.load()],
     ['a mutation', (client: LifecycleClient) => client.advanceClock('u', 1)],
-  ])('maps a rejected fetch to network_error on %s', async (_label, run) => {
+  ])('maps a rejected fetch to network_error on %s, keeping the cause', async (_label, run) => {
     const { client, fetchFn } = setup()
-    fetchFn.mockRejectedValue(new TypeError('Failed to fetch'))
+    const cause = new TypeError('Failed to fetch')
+    fetchFn.mockRejectedValue(cause)
     const failure = await run(client).catch((error: unknown) => error)
     expect(failure).toBeInstanceOf(ClientError)
     expect(failure).toMatchObject({ status: 0, code: 'network_error' })
+    expect(failure).toHaveProperty('cause', cause)
   })
 })
 

@@ -24,8 +24,8 @@ export class ClientError extends Error {
   readonly status: number
   readonly code: string
 
-  constructor(status: number, code: string) {
-    super(code)
+  constructor(status: number, code: string, options?: ErrorOptions) {
+    super(code, options)
     this.name = 'ClientError'
     this.status = status
     this.code = code
@@ -153,8 +153,8 @@ export function createHttpClient(options: HttpClientOptions): LifecycleClient {
   const { baseUrl, fetchFn, openEventSource, reconnectDelayMs = DEFAULT_RECONNECT_DELAY_MS } = options
 
   async function call(path: string, init: RequestInit): Promise<unknown> {
-    const response = await fetchFn(`${baseUrl}${API}${path}`, init).catch(() => {
-      throw new ClientError(0, 'network_error')
+    const response = await fetchFn(`${baseUrl}${API}${path}`, init).catch((cause: unknown) => {
+      throw new ClientError(0, 'network_error', { cause })
     })
     const body = await readJson(response)
     if (!response.ok) throw new ClientError(response.status, errorCode(body))
