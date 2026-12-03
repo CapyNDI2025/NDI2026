@@ -47,8 +47,11 @@ export interface NamibMission {
 }
 
 /** Shared mission store: cross-tab sync, passive vigilance monitoring and Dead Man's Switch. */
-export function useNamibMission(options: { readonly audible?: boolean } = {}): NamibMission {
+export function useNamibMission(
+  options: { readonly audible?: boolean; readonly autoDeadMan?: boolean } = {},
+): NamibMission {
   const audible = options.audible ?? true
+  const autoDeadMan = options.autoDeadMan ?? false
   const [state, setState] = useState<NamibMissionState>(loadMissionState)
   const stateRef = useRef(state)
   const cardShownAtRef = useRef(0)
@@ -96,12 +99,12 @@ export function useNamibMission(options: { readonly audible?: boolean } = {}): N
         return
       }
       const idle = Date.now() - lastMotionAtRef.current
-      if (motionSupportedRef.current && idle >= IMMOBILITY_LIMIT_MS) {
+      if (autoDeadMan && motionSupportedRef.current && idle >= IMMOBILITY_LIMIT_MS) {
         apply((s, now) => startDeadManSwitch(s, now, 'Aucun mouvement détecté par le téléphone'))
       }
     }, 1000)
     return () => window.clearInterval(id)
-  }, [apply])
+  }, [apply, autoDeadMan])
 
   const alertId = state.activeAlert?.id ?? null
   const sosDispatched = state.deadMan.sosDispatched
