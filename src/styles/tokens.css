@@ -63,4 +63,14 @@
   --namib-watch-lcd: #E2F8E8;
   --namib-locked: #E5E7EB;
   --namib-locked-dark: #CBD5E1;
+
+  /* NamibPulse — Désert du Namib : argile du Deadvlei, dunes de Sossusvlei, oasis */
+  --pulse-clay: #F2EBDF;
+  --pulse-dune: #B54A1C;
+  --pulse-dune-dark: #8A3612;
+  --pulse-oasis: #0E7C70;
+  --pulse-oasis-dark: #0A5C53;
+  --pulse-oasis-bg: #D2F1EC;
+  --pulse-locked: #DCCDB3;
+  --pulse-locked-dark: #B8A584;
 }
