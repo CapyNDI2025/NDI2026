@@ -25,7 +25,7 @@ describe('trackerView', () => {
       'Compte validé',
       'Prise en main',
     ])
-    expect(view.statusLabel).toBe('Demande envoyée')
+    expect(view.statusLabel).toBe('En attente de prise en charge')
     expect(view.reason).toBeNull()
   })
 

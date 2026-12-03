@@ -60,7 +60,7 @@ describe('StatusTracker', () => {
     expect(details).not.toHaveAttribute('open')
     const items = within(details).getAllByRole('listitem', { hidden: true })
     expect(items.map((item) => item.textContent)).toEqual([
-      `${formatDateTime(NOW)}Demande envoyée`,
+      `${formatDateTime(NOW)}En attente de prise en charge`,
       `${formatDateTime(NOW + 1000)}En cours d'examen`,
       `${formatDateTime(NOW + 3000)}En pausePièce manquante`,
     ])
