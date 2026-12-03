@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { makeAccount, NOW } from '../../../test/lifecycle-fixtures.ts'
 import { formatDateTime } from '../format.ts'
+import shared from '../shared.module.css'
 import { trackerView } from '../tracker.ts'
 import type { HistoryEntry } from '../types.ts'
 import { StatusTracker } from './StatusTracker.tsx'
@@ -12,7 +13,7 @@ const HISTORY: readonly HistoryEntry[] = [
   { id: 'e2', at: NOW + 1000, actorId: 'staff-admin', from: 'submitted', to: 'in_review', note: null },
 ]
 
-function renderTracker(status: 'in_review' | 'paused' | 'closed') {
+function renderTracker(status: 'submitted' | 'in_review' | 'paused' | 'rejected' | 'closed') {
   const account = makeAccount({ status, history: HISTORY })
   return render(<StatusTracker view={trackerView(account)} history={account.history} />)
 }
@@ -27,16 +28,26 @@ describe('StatusTracker', () => {
     expect(steps[2]).toHaveTextContent(/à venir/)
   })
 
-  it('flags the current step with aria-current', () => {
-    renderTracker('in_review')
-    const current = document.querySelector('[aria-current="step"]')
-    expect(current).toHaveTextContent('Examen par le QG')
+  it.each([
+    ['submitted', 'Examen par le QG : en attente de prise en charge'],
+    ['in_review', 'Examen par le QG : en cours'],
+    ['paused', 'Examen par le QG : en pause, reprise possible'],
+    ['rejected', 'Validation du compte : refusée, décision définitive'],
+  ] as const)('flags the current step of a %s request with aria-current, read as « %s »', (status, reading) => {
+    renderTracker(status)
+    expect(document.querySelector('[aria-current="step"]')).toHaveTextContent(reading)
     expect(document.querySelectorAll('[aria-current="step"]')).toHaveLength(1)
   })
 
-  it('flags the blocked step and announces the pause reason', () => {
+  it('shows the state of each step as visible text, not only to screen readers', () => {
+    renderTracker('submitted')
+    const state = screen.getByText(': en attente de prise en charge')
+    expect(state.closest('[aria-current="step"]')).toHaveTextContent('Examen par le QG')
+    expect(state).not.toHaveClass(String(shared.srOnly))
+  })
+
+  it('announces the pause reason', () => {
     renderTracker('paused')
-    expect(document.querySelector('[aria-current="step"]')).toHaveTextContent(/Examen par le QG : bloqué/)
     const live = document.querySelector('[aria-live="polite"]')
     expect(live).toHaveTextContent('En pause')
     expect(live).toHaveTextContent('Motif : Pièce manquante')
@@ -60,7 +71,7 @@ describe('StatusTracker', () => {
     expect(details).not.toHaveAttribute('open')
     const items = within(details).getAllByRole('listitem', { hidden: true })
     expect(items.map((item) => item.textContent)).toEqual([
-      `${formatDateTime(NOW)}Demande envoyée`,
+      `${formatDateTime(NOW)}En attente de prise en charge`,
       `${formatDateTime(NOW + 1000)}En cours d'examen`,
       `${formatDateTime(NOW + 3000)}En pausePièce manquante`,
     ])

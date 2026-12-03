@@ -9,7 +9,7 @@ import type { Tab } from '../../test/journey-steps.ts'
  * 4 décembre 2026, 02:00 UTC : la première date de fermeture acceptée est le 8 décembre.
  */
 
-const REMINDER = 'Rappel : fermeture de compte imminente'
+const REMINDER = 'Rappel : fermeture de Léa Martin le 8 décembre 2026'
 
 /** En-tête de l'espace membre : prénom et badge du statut du compte. */
 const memberHeader = (tab: Tab) => within(tab.getByRole('region', { name: 'Bonjour Léa' }))
@@ -32,7 +32,7 @@ describe('Jour 1 → Dernier jour, scheduled departure', () => {
     expect(plan.getByRole('status')).toHaveTextContent('3 j 22 h')
 
     const hqTools = within(hq.getByRole('region', { name: 'Outils du QG' }))
-    await hqTools.findByText('Fermeture de compte programmée')
+    await hqTools.findByText('Fermeture programmée : Léa Martin')
     await user.click(hqTools.getByRole('button', { name: '+3 jours' }))
     expect(await plan.findByText('Rappel envoyé le 7 décembre 2026')).toBeInTheDocument()
     expect(memberInbox(member).getByText(REMINDER)).toBeInTheDocument()
@@ -54,6 +54,6 @@ describe('Jour 1 → Dernier jour, scheduled departure', () => {
 
     expect(memberHeader(tab).getByText('Compte actif')).toBeInTheDocument()
     expect(tab.getByRole('button', { name: 'Programmer la fermeture' })).toBeInTheDocument()
-    expect(memberInbox(tab).getByText('Fermeture de compte annulée')).toBeInTheDocument()
+    expect(memberInbox(tab).getByText('Fermeture annulée : Léa Martin')).toBeInTheDocument()
   })
 })

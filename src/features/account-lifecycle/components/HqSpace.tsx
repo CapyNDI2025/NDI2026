@@ -129,6 +129,7 @@ export function HqSpace({
                 account={selected}
                 available={availableEvents(selected, actor)}
                 busy={busy}
+                focusAfterAction={headingRef}
                 onAction={(event) => onAction(selected.id, event)}
               />
               <ClosurePanel

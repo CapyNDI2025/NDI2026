@@ -11,6 +11,7 @@
   --text-muted: var(--namib-ink-muted);
   --accent: var(--namib-green-ink);
   --danger: var(--namib-red-dark);
+  --warning: var(--namib-amber-dark);
   --border: var(--namib-border-strong);
   --border-strong: var(--namib-ink-muted);
   --shadow-card: var(--namib-shadow-card);
