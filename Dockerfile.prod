@@ -18,19 +18,7 @@ WORKDIR /app
 COPY package.json ./
 COPY --from=builder /app/dist ./dist
 COPY server ./server
-COPY src/features/account-lifecycle/config.ts \
-     src/features/account-lifecycle/engine.ts \
-     src/features/account-lifecycle/format.ts \
-     src/features/account-lifecycle/labels.ts \
-     src/features/account-lifecycle/machine.ts \
-     src/features/account-lifecycle/notifications.ts \
-     src/features/account-lifecycle/onboarding.ts \
-     src/features/account-lifecycle/schedule.ts \
-     src/features/account-lifecycle/seed.ts \
-     src/features/account-lifecycle/state-schema.ts \
-     src/features/account-lifecycle/types.ts \
-     src/features/account-lifecycle/validation.ts \
-     ./src/features/account-lifecycle/
+COPY src/features/account-lifecycle ./src/features/account-lifecycle
 
 RUN mkdir -p /app/data && chown node:node /app/data
 
