@@ -10,7 +10,7 @@ import {
   memberActor,
 } from '../../test/lifecycle-fixtures.ts'
 import { DAY_MS, HOUR_MS, MIN_CLOSURE_DELAY_MS, RETENTION_DAYS } from './config.ts'
-import { applyEvent, availableEvents, canApply, createAccount, makeLogin } from './machine.ts'
+import { applyEvent, availableEvents, canApply, createAccount, makeLogin, uniqueLogin } from './machine.ts'
 import type {
   Account,
   AccountStatus,
@@ -355,5 +355,17 @@ describe('makeLogin', () => {
     ['李 明', 'membre'],
   ])('turns %j into %s', (fullName, login) => {
     expect(makeLogin(fullName)).toBe(login)
+  })
+})
+
+describe('uniqueLogin', () => {
+  it.each([
+    [[], 'x.y'],
+    [['a.b'], 'x.y'],
+    [['x.y'], 'x.y2'],
+    [['x.y', 'x.y2'], 'x.y3'],
+    [['x.y', 'x.y3'], 'x.y2'],
+  ])('with %j taken, x.y becomes %s', (taken, login) => {
+    expect(uniqueLogin('x.y', new Set(taken))).toBe(login)
   })
 })

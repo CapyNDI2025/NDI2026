@@ -170,6 +170,55 @@ describe('dispatch', () => {
   })
 })
 
+function approveAll(state: LifecycleState, ids: readonly string[]): LifecycleState {
+  return ids.reduce((current, id) => unwrap(dispatch(current, id, APPROVE, ADMIN.id, counter(), LATER)), state)
+}
+
+function recapLines(state: LifecycleState, id: string): readonly string[] {
+  return state.notifications.find((item) => item.kind === 'activation_recap' && item.accountId === id)?.lines ?? []
+}
+
+describe('login uniqueness on approval', () => {
+  const namesakes = frozenState({
+    accounts: ['a1', 'a2', 'a3'].map((id) => makeAccount({ id })),
+  })
+
+  it('gives namesakes lea.martin, lea.martin2 then lea.martin3, and the recap shows the final login', () => {
+    const next = approveAll(namesakes, ['a1', 'a2', 'a3'])
+
+    expect(next.accounts.map((account) => account.login)).toEqual(['lea.martin', 'lea.martin2', 'lea.martin3'])
+    expect(recapLines(next, 'a3')).toContain('Identifiant : lea.martin3')
+  })
+
+  it('keeps a login that is already unique', () => {
+    const next = approveAll(frozenState({ accounts: [makeAccount({ request: makeRequest({ fullName: 'Noé Petit' }) }), active({ id: OTHER_ID })] }), [MEMBER_ID])
+
+    expect(accountOf(next).login).toBe('noe.petit')
+  })
+
+  it('never reuses the login of a closed account', () => {
+    const closed = makeAccount({ id: 'old', status: 'closed', login: 'lea.martin' })
+    const next = approveAll(frozenState({ accounts: [closed, makeAccount()] }), [MEMBER_ID])
+
+    expect(accountOf(next).login).toBe('lea.martin2')
+  })
+
+  it('makes the fallback login unique too', () => {
+    const nameless = makeRequest({ fullName: '李 明' })
+    const accounts = ['a1', 'a2'].map((id) => makeAccount({ id, request: nameless }))
+    const next = approveAll(frozenState({ accounts }), ['a1', 'a2'])
+
+    expect(next.accounts.map((account) => account.login)).toEqual(['membre', 'membre2'])
+  })
+
+  it('avoids the demo member login', () => {
+    const demo = seedState(NOW)
+    const next = approveAll({ ...demo, accounts: [...demo.accounts, makeAccount()] }, [MEMBER_ID])
+
+    expect(accountOf(next).login).toBe('lea.martin2')
+  })
+})
+
 describe('completeOnboarding', () => {
   const onboarding = frozenState({ accounts: [active(), active({ id: OTHER_ID }), makeAccount({ id: 'pending' })] })
 
