@@ -51,4 +51,16 @@
 
   --namib-shadow-card: 0 2px 0 rgba(22, 28, 36, 0.08);
   --namib-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* NamibPulse — Or, Violet, Montre baroudeuse & États verrouillés */
+  --namib-gold: #FFC800;
+  --namib-gold-dark: #D99B00;
+  --namib-gold-bg: #FFF5CC;
+  --namib-purple: #CE82FF;
+  --namib-purple-dark: #9B4DCA;
+  --namib-watch-bezel: #1F2937;
+  --namib-watch-screen: #0F172A;
+  --namib-watch-lcd: #E2F8E8;
+  --namib-locked: #E5E7EB;
+  --namib-locked-dark: #CBD5E1;
 }
