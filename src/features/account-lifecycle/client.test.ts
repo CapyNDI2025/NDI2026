@@ -1,5 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { MockInstance } from 'vitest'
 import { makeRequest, makeState } from '../../test/lifecycle-fixtures.ts'
+import { DAY_MS } from './config.ts'
 import { ClientError, createHttpClient, parseSnapshot } from './client.ts'
 import type { EventSourceLike, LifecycleClient, HttpClientOptions, LifecycleSnapshot } from './client.ts'
 
@@ -9,6 +11,15 @@ const BASE = 'http://api.test'
 type Listener = (snapshot: LifecycleSnapshot) => void
 
 type SnapshotListener = (event: MessageEvent<string>) => void
+
+type Mutation = [string, (client: LifecycleClient) => Promise<unknown>]
+
+const USER_MUTATIONS: Mutation[] = [
+  ['dispatch', (client) => client.dispatch('demo-user', 'acc-1', { type: 'pause', reason: 'x' })],
+  ['completeOnboarding', (client) => client.completeOnboarding('demo-user', 'acc-1', 'profile')],
+  ['advanceClock', (client) => client.advanceClock('demo-user', 1)],
+  ['resetClock', (client) => client.resetClock('demo-user')],
+]
 
 class FakeSource implements EventSourceLike {
   closed = false
@@ -35,6 +46,12 @@ function reply(status: number, body: unknown): Response {
   return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status })
 }
 
+/** Snapshot émis à l'heure réelle `realTime` du serveur, horloge de démo décalée de `clockOffsetMs`. */
+const at = (realTime: number, clockOffsetMs = 0): LifecycleSnapshot => ({
+  state: makeState({ clockOffsetMs }),
+  now: realTime + clockOffsetMs,
+})
+
 function setup(response: Response = reply(200, SNAPSHOT), extra: Partial<HttpClientOptions> = {}) {
   const fetchFn = vi.fn<typeof fetch>(() => Promise.resolve(response.clone()))
   const sources: FakeSource[] = []
@@ -46,7 +63,19 @@ function setup(response: Response = reply(200, SNAPSHOT), extra: Partial<HttpCli
   return { client: createHttpClient({ baseUrl: BASE, fetchFn, openEventSource, ...extra }), fetchFn, openEventSource, sources }
 }
 
-function lastCall(fetchFn: ReturnType<typeof setup>['fetchFn']): { url: string; init: RequestInit } {
+let warn: MockInstance<typeof console.warn>
+
+beforeEach(() => {
+  warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+})
+
+afterEach(() => {
+  warn.mockRestore()
+})
+
+type Env = ReturnType<typeof setup>
+
+function lastCall(fetchFn: Env['fetchFn']): { url: string; init: RequestInit } {
   const [url, init] = fetchFn.mock.calls.at(-1) ?? []
   return { url: String(url), init: init ?? {} }
 }
@@ -105,12 +134,14 @@ describe('network failure', () => {
   it.each([
     ['load', (client: LifecycleClient) => client.load()],
     ['a mutation', (client: LifecycleClient) => client.advanceClock('u', 1)],
-  ])('maps a rejected fetch to network_error on %s', async (_label, run) => {
+  ])('maps a rejected fetch to network_error on %s, keeping the cause', async (_label, run) => {
     const { client, fetchFn } = setup()
-    fetchFn.mockRejectedValue(new TypeError('Failed to fetch'))
+    const cause = new TypeError('Failed to fetch')
+    fetchFn.mockRejectedValue(cause)
     const failure = await run(client).catch((error: unknown) => error)
     expect(failure).toBeInstanceOf(ClientError)
     expect(failure).toMatchObject({ status: 0, code: 'network_error' })
+    expect(failure).toHaveProperty('cause', cause)
   })
 })
 
@@ -158,14 +189,29 @@ describe('mutations', () => {
     expect(JSON.parse(String(init.body))).toEqual({ reset: true })
   })
 
-  it.each([
-    ['completeOnboarding', (client: LifecycleClient) => client.completeOnboarding('demo-user', 'acc-1', 'profile')],
-    ['advanceClock', (client: LifecycleClient) => client.advanceClock('demo-user', 1)],
-    ['resetClock', (client: LifecycleClient) => client.resetClock('demo-user')],
-  ])('sends the demo user header on %s', async (_label, run) => {
+  it.each(USER_MUTATIONS)('sends the demo user header on %s', async (_label, run) => {
     const { client, fetchFn } = setup()
     await run(client)
     expect(lastCall(fetchFn).init.headers).toEqual({ 'Content-Type': 'application/json', 'X-Demo-User': 'demo-user' })
+  })
+
+  it.each<Mutation>([...USER_MUTATIONS, ['submitRequest', (client) => client.submitRequest(makeRequest())]])(
+    'publishes the snapshot returned by %s without waiting for the stream',
+    async (_label, run) => {
+      const { client } = setup(reply(201, { ...SNAPSHOT, accountId: 'acc-1' }))
+      const listener = vi.fn<Listener>()
+      client.subscribe(listener)
+      await run(client)
+      expect(listener).toHaveBeenCalledExactlyOnceWith(SNAPSHOT)
+    },
+  )
+
+  it('publishes nothing when a mutation answers without a snapshot', async () => {
+    const { client } = setup(reply(200, { ok: true }))
+    const listener = vi.fn<Listener>()
+    client.subscribe(listener)
+    await client.resetClock('demo-user')
+    expect(listener).not.toHaveBeenCalled()
   })
 
   it('propagates server errors', async () => {
@@ -188,13 +234,16 @@ describe('subscribe', () => {
     expect(second).toHaveBeenCalledWith(SNAPSHOT)
   })
 
-  it('ignores invalid and malformed messages', () => {
+  it.each([
+    ['malformed JSON', '{broken', 'JSON invalide'],
+    ['a snapshot refused by the schema', JSON.stringify({ state: null, now: 1 }), 'snapshot refusé par le schéma'],
+  ])('ignores %s and warns about it', (_label, data, reason) => {
     const { client, sources } = setup()
-    const listener = vi.fn<(snapshot: LifecycleSnapshot) => void>()
+    const listener = vi.fn<Listener>()
     client.subscribe(listener)
-    sources[0]?.emit('{broken')
-    sources[0]?.emit(JSON.stringify({ state: null, now: 1 }))
+    sources[0]?.emit(data)
     expect(listener).not.toHaveBeenCalled()
+    expect(warn).toHaveBeenCalledExactlyOnceWith(`[lifecycle] message SSE ignoré : ${reason}`)
   })
 
   it('closes the source only when the last listener leaves', () => {
@@ -244,6 +293,28 @@ describe('subscribe', () => {
     expect(late).toHaveBeenCalledExactlyOnceWith(SNAPSHOT)
   })
 
+  it.each([
+    ['ignores a snapshot older in server time', at(1_000), [at(2_000, DAY_MS)]],
+    ['accepts a snapshot from the same server millisecond', at(2_000), [at(2_000, DAY_MS), at(2_000)]],
+    ['accepts a smaller `now` after a demo clock reset', at(2_500), [at(2_000, DAY_MS), at(2_500)]],
+  ])('%s', (_label, next, expected) => {
+    const { client, sources } = setup()
+    const listener = vi.fn<Listener>()
+    client.subscribe(listener)
+    sources[0]?.emit(JSON.stringify(at(2_000, DAY_MS)))
+    sources[0]?.emit(JSON.stringify(next))
+    expect(listener.mock.calls).toEqual(expected.map((snapshot) => [snapshot]))
+  })
+
+  it('keeps a newer stream snapshot over an older load response, which then resolves with it', async () => {
+    const { client, sources } = setup()
+    const listener = vi.fn<Listener>()
+    client.subscribe(listener)
+    sources[0]?.emit(JSON.stringify(at(2_000)))
+    await expect(client.load()).resolves.toEqual(at(2_000))
+    expect(listener).toHaveBeenCalledExactlyOnceWith(at(2_000))
+  })
+
   it('replays the snapshot fetched by load, and keeps ignoring invalid ones', async () => {
     const { client, sources } = setup()
     await client.load()
@@ -254,6 +325,27 @@ describe('subscribe', () => {
   })
 })
 
+/** Fait échouer la dernière source et renvoie le délai, sur l'horloge factice, avant l'ouverture de la suivante. */
+async function reopenDelay({ sources }: Env): Promise<number> {
+  const opened = sources.length
+  const start = Date.now()
+  sources.at(-1)?.fail()
+  expect(sources.at(-1)?.closed).toBe(true)
+  await vi.advanceTimersToNextTimerAsync()
+  expect(sources).toHaveLength(opened + 1)
+  return Date.now() - start
+}
+
+/** Horloge factice, un abonné, et un serveur qui refuse tout rechargement. */
+function offline(extra: Partial<HttpClientOptions> = {}): Env & { readonly listener: Listener } {
+  vi.useFakeTimers()
+  const env = setup(undefined, extra)
+  env.fetchFn.mockRejectedValue(new TypeError('offline'))
+  const listener = vi.fn<Listener>()
+  env.client.subscribe(listener)
+  return { ...env, listener }
+}
+
 describe('reconnection', () => {
   afterEach(() => {
     vi.useRealTimers()
@@ -261,32 +353,47 @@ describe('reconnection', () => {
 
   it('closes, waits, reopens and reloads after an error', async () => {
     vi.useFakeTimers()
-    const { client, fetchFn, openEventSource, sources } = setup()
+    const env = setup()
     const listener = vi.fn<Listener>()
-    client.subscribe(listener)
-    sources[0]?.fail()
-    expect(sources[0]?.closed).toBe(true)
-    await vi.advanceTimersByTimeAsync(1_999)
-    expect(openEventSource).toHaveBeenCalledTimes(1)
-    await vi.advanceTimersByTimeAsync(1)
-    expect(openEventSource).toHaveBeenCalledTimes(2)
-    expect(lastCall(fetchFn).url).toBe(`${BASE}/api/lifecycle/state`)
+    env.client.subscribe(listener)
+    expect(await reopenDelay(env)).toBe(2_000)
+    expect(lastCall(env.fetchFn).url).toBe(`${BASE}/api/lifecycle/state`)
     expect(listener).toHaveBeenCalledExactlyOnceWith(SNAPSHOT)
-    sources[1]?.fail()
-    expect(sources[1]?.closed).toBe(true)
+    env.sources[1]?.fail()
+    expect(env.sources[1]?.closed).toBe(true)
   })
 
-  it('honours a custom delay and survives a failed reload', async () => {
-    vi.useFakeTimers()
-    const { client, fetchFn, openEventSource, sources } = setup(undefined, { reconnectDelayMs: 50 })
-    fetchFn.mockRejectedValue(new TypeError('offline'))
-    const listener = vi.fn<Listener>()
-    client.subscribe(listener)
-    sources[0]?.fail()
-    await vi.advanceTimersByTimeAsync(50)
-    expect(openEventSource).toHaveBeenCalledTimes(2)
-    sources[1]?.emit(JSON.stringify(SNAPSHOT))
-    expect(listener).toHaveBeenCalledExactlyOnceWith(SNAPSHOT)
+  it('honours a custom delay and warns about a failed reload', async () => {
+    const env = offline({ reconnectDelayMs: 50 })
+    expect(await reopenDelay(env)).toBe(50)
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      '[lifecycle] rechargement après reconnexion impossible',
+      expect.objectContaining({ code: 'network_error' }),
+    )
+    env.sources[1]?.emit(JSON.stringify(SNAPSHOT))
+    expect(env.listener).toHaveBeenCalledExactlyOnceWith(SNAPSHOT)
+  })
+
+  it('doubles the delay up to 30 s while the server stays down', async () => {
+    const env = offline()
+    const delays: number[] = []
+    for (let attempt = 0; attempt < 6; attempt += 1) delays.push(await reopenDelay(env))
+    expect(delays).toEqual([2_000, 4_000, 8_000, 16_000, 30_000, 30_000])
+  })
+
+  it('starts again from the base delay once a reload succeeds', async () => {
+    const env = offline()
+    expect(await reopenDelay(env)).toBe(2_000)
+    env.fetchFn.mockImplementation(() => Promise.resolve(reply(200, SNAPSHOT)))
+    expect(await reopenDelay(env)).toBe(4_000)
+    expect(await reopenDelay(env)).toBe(2_000)
+  })
+
+  it('starts again from the base delay once the stream delivers a snapshot', async () => {
+    const env = offline()
+    expect([await reopenDelay(env), await reopenDelay(env)]).toEqual([2_000, 4_000])
+    env.sources.at(-1)?.emit(JSON.stringify(SNAPSHOT))
+    expect(await reopenDelay(env)).toBe(2_000)
   })
 
   it('does not open a second source for a subscriber arriving during the wait', async () => {
