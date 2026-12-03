@@ -1,11 +1,11 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { AccessRequest, EquipmentId } from '../types.ts'
 import { EMPTY_DRAFT, FIRST_FIELD, PREVIOUS_STEP, STEP_INDEXES, STEPS, resolveStep } from '../validation.ts'
 import type { FieldName, RequestDraft, RequestErrors, StepIndex } from '../validation.ts'
 import shared from '../shared.module.css'
 import styles from './RequestForm.module.css'
-import { EquipmentStep, IdentityStep, MissionStep } from './RequestSteps.tsx'
+import { EquipmentStep, ErrorSummary, IdentityStep, MissionStep } from './RequestSteps.tsx'
 
 interface RequestFormProps {
   readonly today: string
@@ -20,11 +20,14 @@ export function RequestForm({ today, onSubmit, onCancel }: RequestFormProps) {
   const [draft, setDraft] = useState<RequestDraft>(EMPTY_DRAFT)
   const [errors, setErrors] = useState<RequestErrors>({})
   const [step, setStep] = useState<StepIndex>(0)
+  const summaryRef = useRef<HTMLElement>(null)
   const [focusRequest, setFocusRequest] = useState<{ readonly field: FieldName } | null>(null)
 
-  // Après chaque changement d'étape ou validation échouée, le focus suit : jamais perdu sur le body.
+  // Après chaque changement d'étape, le focus suit : sur le résumé d'erreurs s'il y en a, sinon sur le champ.
   useEffect(() => {
-    if (focusRequest !== null) document.getElementById(`${uid}-${focusRequest.field}`)?.focus()
+    if (focusRequest === null) return
+    const target = summaryRef.current ?? document.getElementById(`${uid}-${focusRequest.field}`)
+    target?.focus()
   }, [focusRequest, uid])
 
   const goTo = (next: StepIndex, nextErrors: RequestErrors, field: FieldName) => {
@@ -59,6 +62,7 @@ export function RequestForm({ today, onSubmit, onCancel }: RequestFormProps) {
         Étape {step + 1} sur {STEP_INDEXES.length} : {STEPS[step].title}
       </p>
       <div className={shared.stack}>
+        <ErrorSummary uid={uid} fields={STEPS[step].fields} errors={errors} summaryRef={summaryRef} />
         <Step uid={uid} draft={draft} errors={errors} today={today}
           onChange={(field, value) => setDraft((previous) => ({ ...previous, [field]: value }))}
           onToggleEquipment={toggleEquipment} />

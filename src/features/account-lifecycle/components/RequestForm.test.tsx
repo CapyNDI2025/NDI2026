@@ -15,15 +15,15 @@ function setup() {
 type User = ReturnType<typeof userEvent.setup>
 
 async function fillIdentity(user: User) {
-  await user.type(screen.getByLabelText('Nom complet'), '  Amelie Roche ')
-  await user.type(screen.getByLabelText('Adresse e-mail'), 'amelie@qg.fr')
+  await user.type(screen.getByLabelText(/^Nom complet/), '  Amelie Roche ')
+  await user.type(screen.getByLabelText(/^Adresse e-mail/), 'amelie@qg.fr')
   await user.click(screen.getByRole('button', { name: 'Suivant' }))
 }
 
 async function fillMission(user: User) {
-  await user.selectOptions(screen.getByLabelText('Rôle dans l’expédition'), 'medic')
-  await user.type(screen.getByLabelText('Début de mission'), '2026-12-10')
-  await user.type(screen.getByLabelText('Fin de mission'), '2026-12-20')
+  await user.selectOptions(screen.getByLabelText(/^Rôle dans l’expédition/), 'medic')
+  await user.type(screen.getByLabelText(/^Début de mission/), '2026-12-10')
+  await user.type(screen.getByLabelText(/^Fin de mission/), '2026-12-20')
   await user.click(screen.getByRole('button', { name: 'Suivant' }))
 }
 
@@ -35,7 +35,7 @@ describe('RequestForm', () => {
 
   it('completes the whole flow with the keyboard and submits a trimmed request', async () => {
     const { user, onSubmit } = setup()
-    await user.click(screen.getByLabelText('Nom complet'))
+    await user.click(screen.getByLabelText(/^Nom complet/))
     await user.keyboard('  Amelie Roche {Tab}amelie@qg.fr{Enter}')
     expect(screen.getByText('Étape 2 sur 3 : Mission')).toBeInTheDocument()
     await fillMission(user)
@@ -44,7 +44,7 @@ describe('RequestForm', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Trousse médicale' }))
     await user.click(screen.getByRole('checkbox', { name: 'Balise GPS de détresse' }))
     await user.click(screen.getByRole('checkbox', { name: 'Balise GPS de détresse' }))
-    await user.type(screen.getByLabelText('Motivation'), '  Soutien médical pour la traversée. ')
+    await user.type(screen.getByLabelText(/^Motivation/), '  Soutien médical pour la traversée. ')
     await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }))
     expect(onSubmit).toHaveBeenCalledWith({
       fullName: 'Amelie Roche',
@@ -57,14 +57,14 @@ describe('RequestForm', () => {
     })
   })
 
-  it('blocks the first step, links errors and focuses the first invalid field', async () => {
+  it('blocks the first step, links errors and focuses the error summary', async () => {
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Suivant' }))
-    const name = screen.getByLabelText('Nom complet')
-    expect(name).toHaveFocus()
+    const name = screen.getByLabelText(/^Nom complet/)
+    expect(screen.getByRole('region', { name: '2 erreurs à corriger' })).toHaveFocus()
     expect(name).toHaveAttribute('aria-invalid', 'true')
     expect(name).toHaveAccessibleDescription(/Indiquez votre nom/)
-    expect(screen.getByLabelText('Adresse e-mail')).toHaveAccessibleDescription(/adresse e-mail valide/)
+    expect(screen.getByLabelText(/^Adresse e-mail/)).toHaveAccessibleDescription(/adresse e-mail valide/)
     expect(screen.getByText('Étape 1 sur 3 : Identité')).toBeInTheDocument()
   })
 
@@ -72,7 +72,7 @@ describe('RequestForm', () => {
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Suivant' }))
     await fillIdentity(user)
-    expect(screen.getByLabelText('Rôle dans l’expédition')).not.toHaveAttribute('aria-describedby')
+    expect(screen.getByLabelText(/^Rôle dans l’expédition/)).not.toHaveAttribute('aria-describedby')
     expect(screen.queryByText(/Indiquez votre nom/)).not.toBeInTheDocument()
   })
 
@@ -80,33 +80,33 @@ describe('RequestForm', () => {
     const { user } = setup()
     await fillIdentity(user)
     await user.click(screen.getByRole('button', { name: 'Suivant' }))
-    expect(screen.getByLabelText('Rôle dans l’expédition')).toHaveFocus()
-    expect(screen.getByLabelText('Début de mission')).toHaveAccessibleDescription(/début de mission/)
-    expect(screen.getByLabelText('Fin de mission')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('region', { name: '3 erreurs à corriger' })).toHaveFocus()
+    expect(screen.getByLabelText(/^Début de mission/)).toHaveAccessibleDescription(/début de mission/)
+    expect(screen.getByLabelText(/^Fin de mission/)).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('keeps later-step errors hidden and refuses a past start date', async () => {
     const { user } = setup()
     await fillIdentity(user)
-    await user.selectOptions(screen.getByLabelText('Rôle dans l’expédition'), 'explorer')
-    await user.type(screen.getByLabelText('Début de mission'), '2026-12-01')
-    await user.type(screen.getByLabelText('Fin de mission'), '2026-12-05')
+    await user.selectOptions(screen.getByLabelText(/^Rôle dans l’expédition/), 'explorer')
+    await user.type(screen.getByLabelText(/^Début de mission/), '2026-12-01')
+    await user.type(screen.getByLabelText(/^Fin de mission/), '2026-12-05')
     await user.click(screen.getByRole('button', { name: 'Suivant' }))
-    expect(screen.getByLabelText('Début de mission')).toHaveFocus()
-    expect(screen.getByText(/ne peut pas être dans le passé/)).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: '1 erreur à corriger' })).toHaveFocus()
+    expect(screen.getAllByText(/ne peut pas être dans le passé/)).toHaveLength(2)
     expect(screen.queryByText(/entre 10 et 500/)).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: /Équipement/ })).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Fin de mission')).not.toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText(/^Fin de mission/)).not.toHaveAttribute('aria-invalid', 'true')
   })
 
   it('shows the motivation error on the last step', async () => {
     const { user, onSubmit } = setup()
     await fillIdentity(user)
     await fillMission(user)
-    await user.type(screen.getByLabelText('Motivation'), 'court')
+    await user.type(screen.getByLabelText(/^Motivation/), 'court')
     await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }))
-    expect(screen.getByLabelText('Motivation')).toHaveFocus()
-    expect(screen.getByLabelText('Motivation')).toHaveAccessibleDescription(/entre 10 et 500/)
+    expect(screen.getByRole('region', { name: '1 erreur à corriger' })).toHaveFocus()
+    expect(screen.getByLabelText(/^Motivation/)).toHaveAccessibleDescription(/entre 10 et 500/)
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
@@ -116,7 +116,7 @@ describe('RequestForm', () => {
     expect(screen.queryByRole('button', { name: 'Précédent' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Précédent' }))
     expect(screen.getByText('Étape 1 sur 3 : Identité')).toBeInTheDocument()
-    expect(screen.getByLabelText('Adresse e-mail')).toHaveValue('amelie@qg.fr')
+    expect(screen.getByLabelText(/^Adresse e-mail/)).toHaveValue('amelie@qg.fr')
     expect(screen.queryByRole('button', { name: 'Précédent' })).not.toBeInTheDocument()
   })
 
@@ -133,18 +133,50 @@ describe('RequestForm', () => {
   it('moves focus to the first field of the new step, forwards and backwards', async () => {
     const { user } = setup()
     await fillIdentity(user)
-    expect(screen.getByLabelText('Rôle dans l’expédition')).toHaveFocus()
+    expect(screen.getByLabelText(/^Rôle dans l’expédition/)).toHaveFocus()
     await fillMission(user)
     expect(screen.getByRole('checkbox', { name: 'Téléphone satellite' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Précédent' }))
-    expect(screen.getByLabelText('Rôle dans l’expédition')).toHaveFocus()
+    expect(screen.getByLabelText(/^Rôle dans l’expédition/)).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Précédent' }))
-    expect(screen.getByLabelText('Nom complet')).toHaveFocus()
+    expect(screen.getByLabelText(/^Nom complet/)).toHaveFocus()
   })
 
   it('calls onCancel', async () => {
     const { user, onCancel } = setup()
     await user.click(screen.getByRole('button', { name: 'Annuler' }))
     expect(onCancel).toHaveBeenCalledOnce()
+  })
+
+  it('marks every required field with a visible text and aria-required', async () => {
+    const { user } = setup()
+    const name = screen.getByLabelText(/^Nom complet/)
+    expect(name).toHaveAccessibleName('Nom complet (obligatoire)')
+    expect(name).toHaveAttribute('aria-required', 'true')
+    expect(screen.getByLabelText(/^Adresse e-mail/)).toHaveAttribute('aria-required', 'true')
+    await fillIdentity(user)
+    expect(screen.getByLabelText(/^Rôle dans l’expédition/)).toHaveAttribute('aria-required', 'true')
+    expect(screen.getByText('Fin de mission', { exact: false })).toHaveTextContent('(obligatoire)')
+    await fillMission(user)
+    expect(screen.getByLabelText(/^Motivation/)).toHaveAttribute('aria-required', 'true')
+    expect(screen.getByRole('group', { name: /facultatif/ })).not.toHaveAttribute('aria-required')
+  })
+
+  it('moves focus from a summary link to the faulty field and drops the summary once fixed', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Suivant' }))
+    await user.click(screen.getByRole('button', { name: /^Adresse e-mail : / }))
+    expect(screen.getByLabelText(/^Adresse e-mail/)).toHaveFocus()
+    await fillIdentity(user)
+    expect(screen.queryByRole('region')).not.toBeInTheDocument()
+  })
+
+  it('does not stack alert and live regions in the summary', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Suivant' }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    const summary = screen.getByRole('region')
+    expect(summary).toHaveAttribute('tabindex', '-1')
+    expect(summary).not.toHaveAttribute('aria-live')
   })
 })

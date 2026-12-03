@@ -11,7 +11,9 @@ interface ReasonFormProps {
 
 export function ReasonForm({ title, onConfirm, onCancel }: ReasonFormProps) {
   const [reason, setReason] = useState('')
+  const [invalid, setInvalid] = useState(false)
   const fieldId = useId()
+  const errorId = `${fieldId}-error`
   const fieldRef = useRef<HTMLTextAreaElement>(null)
   const trimmed = reason.trim()
 
@@ -21,7 +23,10 @@ export function ReasonForm({ title, onConfirm, onCancel }: ReasonFormProps) {
 
   function handleSubmit(event: SyntheticEvent) {
     event.preventDefault()
-    if (trimmed !== '') {
+    if (trimmed === '') {
+      setInvalid(true)
+      fieldRef.current?.focus()
+    } else {
       onConfirm(trimmed)
     }
   }
@@ -34,27 +39,39 @@ export function ReasonForm({ title, onConfirm, onCancel }: ReasonFormProps) {
   }
 
   return (
-    <form className={shared.stack} onSubmit={handleSubmit}>
+    <form className={shared.stack} onSubmit={handleSubmit} noValidate>
       <div className={shared.field}>
-        <label className={shared.label} htmlFor={fieldId}>
-          {title}
-        </label>
+        <div className={shared.row}>
+          <label className={shared.label} htmlFor={fieldId}>
+            {title}
+          </label>
+          <span className={styles.required}>(obligatoire)</span>
+        </div>
         <textarea
           ref={fieldRef}
           id={fieldId}
           className={`${shared.input} ${styles.textarea}`}
           rows={3}
-          required
+          aria-required="true"
+          aria-invalid={invalid}
+          aria-describedby={invalid ? errorId : undefined}
           onKeyDown={handleKeyDown}
           value={reason}
-          onChange={(event) => setReason(event.target.value)}
+          onChange={(event) => {
+            setReason(event.target.value)
+            setInvalid(false)
+          }}
         />
+        {invalid && (
+          <p id={errorId} className={shared.error}>
+            Indiquez un motif avant de confirmer.
+          </p>
+        )}
       </div>
       <div className={shared.row}>
         <button
           type="submit"
           className={`${shared.button} ${shared.primary}`}
-          disabled={trimmed === ''}
           onKeyDown={handleKeyDown}
         >
           Confirmer

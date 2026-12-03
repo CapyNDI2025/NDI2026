@@ -11,15 +11,31 @@ function setup() {
 }
 
 describe('ReasonForm', () => {
-  it('focuses the labelled field and blocks an empty or blank reason', async () => {
-    const { onConfirm, user, field } = setup()
+  it('focuses the labelled field and flags it as required', () => {
+    const { field } = setup()
 
     expect(field).toHaveFocus()
-    const confirm = screen.getByRole('button', { name: 'Confirmer' })
-    expect(confirm).toBeDisabled()
+    expect(field).toHaveAttribute('aria-required', 'true')
+    expect(field).not.toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByText('(obligatoire)')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Confirmer' })).toBeEnabled()
+  })
+
+  it('explains an empty or blank reason, links the error and refocuses the field', async () => {
+    const { onConfirm, user, field } = setup()
+
+    await user.tab()
+    await user.tab()
+    await user.click(screen.getByRole('button', { name: 'Confirmer' }))
+    expect(onConfirm).not.toHaveBeenCalled()
+    expect(field).toHaveFocus()
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field).toHaveAccessibleDescription('Indiquez un motif avant de confirmer.')
+
     await user.type(field, '   ')
-    expect(confirm).toBeDisabled()
+    expect(field).not.toHaveAttribute('aria-invalid', 'true')
     fireEvent.submit(field)
+    expect(field).toHaveAttribute('aria-invalid', 'true')
     expect(onConfirm).not.toHaveBeenCalled()
   })
 
