@@ -11,7 +11,7 @@ export interface MessageChannelLike {
 
 interface BrowserStoreOptions {
   readonly storage: Storage
-  readonly channel: MessageChannelLike | null
+  readonly channel: MessageChannelLike
   readonly fallback: () => LifecycleState
 }
 
@@ -78,7 +78,7 @@ function isStateChangedMessage(data: unknown): boolean {
  */
 export function createBrowserStore({ storage, channel, fallback }: BrowserStoreOptions): LifecycleStore {
   const memory = createMemoryStore(readState(storage, fallback))
-  channel?.addEventListener('message', (event) => {
+  channel.addEventListener('message', (event) => {
     const data: unknown = event.data
     if (isStateChangedMessage(data)) {
       memory.setState(readState(storage, fallback))
@@ -86,7 +86,7 @@ export function createBrowserStore({ storage, channel, fallback }: BrowserStoreO
   })
   // Fonction liée : unicorn/require-post-message-target-origin confond
   // `BroadcastChannel#postMessage` (sans `targetOrigin`) avec `window.postMessage`.
-  const broadcast = channel === null ? () => undefined : channel.postMessage.bind(channel)
+  const broadcast = channel.postMessage.bind(channel)
   return {
     getState: memory.getState,
     subscribe: memory.subscribe,

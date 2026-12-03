@@ -89,7 +89,7 @@ describe('createBrowserStore', () => {
     warn.mockRestore()
   })
 
-  function openStore(channel: MessageChannelLike | null = null) {
+  function openStore(channel: MessageChannelLike = createFakeChannel().channel) {
     return createBrowserStore({ storage, channel, fallback })
   }
 
@@ -170,14 +170,6 @@ describe('createBrowserStore', () => {
     expect(store.getState()).toBe(NEXT)
     expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? 'null')).toEqual(NEXT)
     expect(warn).toHaveBeenCalledExactlyOnceWith('[lifecycle] diffusion aux autres onglets impossible', failure)
-  })
-
-  it('works without a channel', () => {
-    const store = openStore()
-
-    store.setState(NEXT)
-
-    expect(openStore().getState()).toEqual(NEXT)
   })
 
   it('re-reads storage and notifies subscribers when another tab broadcasts a change', () => {
