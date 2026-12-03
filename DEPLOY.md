@@ -3,14 +3,22 @@
 Ce document explique comment déployer automatiquement l'application sur le VPS sans ouvrir de port supplémentaire ni modifier le Nginx Proxy Manager existant.
 
 ## Fonctionnement
-- À chaque `push` sur `main`, [.github/workflows/deploy.yml](.github/workflows/deploy.yml) exécute `npm run check` et `npm run audit:deps`, puis publie l'image Docker sur `ghcr.io/<owner>/<repo>:latest`.
-- L'image de production (`node:22-alpine`, utilisateur **non-root** `node`) lance le serveur Node sur le port interne **`8080`** (inchangé) : il sert le front statique, l'API `/api/*` et le temps réel (SSE), avec les en-têtes de sécurité HTTP.
+- À chaque `push` sur `main`, [.github/workflows/deploy.yml](.github/workflows/deploy.yml) exécute `npm run check` et `npm run audit:deps`, puis publie l'image Docker sur `ghcr.io/<owner>/<repo>:latest` et sous le tag immuable `sha-<commit complet>`.
+- L'image de production (Node `22.23.5-alpine`, épinglé par digest, utilisateur **non-root** `node`) lance le serveur Node sur le port interne **`8080`** (inchangé) : il sert le front statique, l'API `/api/*` et le temps réel (SSE), avec les en-têtes de sécurité HTTP.
 - Santé : `/healthz` (utilisé par le `HEALTHCHECK` de l'image) et `/api/health`.
 - Données : la base SQLite est écrite dans `/app/data` (seul dossier modifiable du conteneur), monté sur le volume nommé `ndi2026-data` pour survivre aux mises à jour.
 - Sur le VPS, [compose.prod.yaml](compose.prod.yaml) lance :
   - `ndi2026-web` (serveur Node sur le port interne `8080`, branché au réseau Docker de Nginx Proxy Manager, volume `ndi2026-data`).
   - `ndi2026-watchtower` (vérifie toutes les 60s s'il y a une nouvelle image et met à jour uniquement `ndi2026-web`).
 - Migration depuis l'ancienne image nginx : recopier le nouveau `compose.prod.yaml` sur le VPS puis relancer une fois `docker compose -f compose.prod.yaml up -d`. Watchtower recrée le conteneur avec sa configuration existante : sans cette étape, le volume n'est pas monté et la base repart de zéro à chaque mise à jour.
+
+
+## Instance de test aquarius (déploiement continu par tirage)
+
+- Serveur de l'école, joignable **uniquement** par le tailnet de l'équipe : `https://pixelpostmortem-hq.tail2479d8.ts.net:8445/` (dossier `~/ndi2026`, conteneur `ndi2026-test`, volume SQLite conservé entre versions).
+- **Tirage, pas de poussée** : GitHub n'a aucun accès entrant (dépôt public, aucune clé SSH ni Tailscale dans ses secrets). Toutes les 2 minutes, une tâche cron d'aquarius lit le dernier commit de `main`, et si l'image `ghcr.io/capyndi2025/ndi2026:sha-<commit>` existe (donc si la CI a réussi), la déploie, attend `healthy` et revient automatiquement à la version précédente en cas d'échec. Journal : `~/ndi2026/deploy.log`.
+- Commandes sur aquarius : `./deploy.sh --status` (version en ligne), `./deploy.sh --image <ref ghcr>` (image de la CI), `./deploy.sh <branche|sha>` (construction locale pour tester une branche), `./deploy.sh --rollback`.
+- **Figer une version** (démo) : `touch ~/ndi2026/PAUSE` ; reprendre : `rm ~/ndi2026/PAUSE`.
 
 ---
 
