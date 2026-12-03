@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { triggerAlertFeedback } from '../namib-flow/feedback.ts'
-import { settleJourney } from './auto-advance.ts'
+import { SUCCESS_DISPLAY_TICKS, settleJourney } from './auto-advance.ts'
 import {
   acknowledgeEnvHazard,
   closeJourneyStep,
   completeActiveStep,
   confirmAlive,
-  continueAfterFeedback,
   openJourneyStep,
   resetJourney,
   selectExpeditionMode,
@@ -38,7 +37,6 @@ export interface NamibPulseActions {
   readonly ackHazard: () => void
   readonly confirmAlive: () => void
   readonly completeStep: () => void
-  readonly continueStep: () => void
   readonly reset: () => void
 }
 
@@ -111,8 +109,7 @@ export function useNamibPulse(
       hazard: (kind) => apply((s, now) => triggerEnvHazard(s, kind, now)),
       ackHazard: () => apply(acknowledgeEnvHazard),
       confirmAlive: () => apply(confirmAlive),
-      completeStep: () => apply(completeActiveStep),
-      continueStep: () => apply(continueAfterFeedback),
+      completeStep: () => apply((s, now) => completeActiveStep(s, now, s.tickCount + SUCCESS_DISPLAY_TICKS)),
       reset: () => apply((_s, now) => resetJourney(now)),
     }),
     [apply],
