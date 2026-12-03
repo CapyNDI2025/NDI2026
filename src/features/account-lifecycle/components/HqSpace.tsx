@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { EQUIPMENT_LABELS, EXPEDITION_ROLE_LABELS, STATUS_LABELS } from '../labels.ts'
 import { formatDate, isoDateToEpoch } from '../format.ts'
 import { availableEvents } from '../machine.ts'
@@ -62,38 +62,56 @@ export function HqSpace({
   onAdvanceClock,
   onResetClock,
 }: HqSpaceProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(() => firstToProcess(accounts))
+  const [pickedId, setPickedId] = useState<string | null>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const focusPending = useRef(false)
+  const selectedId = pickedId ?? firstToProcess(accounts)
   const selected = accounts.find((account) => account.id === selectedId) ?? null
+  const [seenId, setSeenId] = useState<string | null>(null)
+  if (selected !== null && selected.id !== seenId) {
+    setSeenId(selected.id)
+  }
+
+  useEffect(() => {
+    if (focusPending.current) {
+      focusPending.current = false
+      headingRef.current?.focus()
+    }
+  })
+
+  function handleSelect(id: string) {
+    focusPending.current = true
+    setPickedId(id)
+  }
   const actor = { id: staffMember.id, role: staffMember.role }
 
   return (
     <div className={shared.stack}>
       <h2 className={shared.title}>Espace QG</h2>
       <div className={styles.layout}>
-        <section className={styles.queue} aria-labelledby="hq-queue-title">
-          <h3 id="hq-queue-title" className={shared.srOnly}>
-            File des demandes
-          </h3>
-          <AdminQueue accounts={accounts} selectedId={selected?.id ?? null} onSelect={setSelectedId} />
+        <section aria-label="File des demandes">
+          <AdminQueue accounts={accounts} selectedId={selected?.id ?? null} onSelect={handleSelect} />
         </section>
-        <section className={shared.stack} aria-labelledby="hq-detail-title">
+        <section className={shared.stack} aria-label="Fiche de la demande">
+          <output className={shared.muted}>
+            {selected === null && seenId !== null ? "La demande n'est plus disponible" : ''}
+          </output>
           {selected === null ? (
-            <>
-              <h3 id="hq-detail-title" className={shared.srOnly}>
-                Fiche de la demande
-              </h3>
-              <p className={shared.muted}>Sélectionnez une demande dans la file</p>
-            </>
+            <p className={shared.muted}>Sélectionnez une demande dans la file</p>
           ) : (
             <>
               <header className={shared.row}>
-                <h3 id="hq-detail-title" className={shared.title}>
+                <h2 className={shared.title} ref={headingRef} tabIndex={-1}>
                   {selected.request.fullName}
-                </h3>
+                </h2>
                 <span className={shared.badge}>{STATUS_LABELS[selected.status]}</span>
               </header>
               <RequestDetails account={selected} />
-              <StatusTracker view={trackerView(selected)} history={selected.history} />
+              <StatusTracker
+                view={trackerView(selected)}
+                history={selected.history}
+                label={`Suivi de la demande de ${selected.request.fullName}`}
+              />
               <AdminActions
                 account={selected}
                 available={availableEvents(selected, actor)}
@@ -112,10 +130,7 @@ export function HqSpace({
             </>
           )}
         </section>
-        <section className={shared.stack} aria-labelledby="hq-side-title">
-          <h3 id="hq-side-title" className={shared.srOnly}>
-            Outils du QG
-          </h3>
+        <section className={shared.stack} aria-label="Outils du QG">
           {staffMember.role === 'admin' && (
             <DemoClock now={now} onAdvance={onAdvanceClock} onReset={onResetClock} />
           )}

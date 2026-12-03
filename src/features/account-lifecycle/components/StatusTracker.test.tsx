@@ -65,4 +65,9 @@ describe('StatusTracker', () => {
       `${formatDateTime(NOW + 3000)}En pausePièce manquante`,
     ])
   })
+
+  it('uses a custom region label when provided', () => {
+    render(<StatusTracker view={trackerView(makeAccount())} history={[]} label="Suivi de la demande de Léa" />)
+    expect(screen.getByRole('region', { name: 'Suivi de la demande de Léa' })).toBeInTheDocument()
+  })
 })

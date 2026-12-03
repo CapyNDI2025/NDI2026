@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ADMIN, LEAD, NOW, makeAccount, makeRequest } from '../../../test/lifecycle-fixtures.ts'
@@ -33,12 +33,18 @@ function setup(staffMember: StaffMember = ADMIN, list: readonly Account[] = acco
   return { ...handlers, rerender: (next: readonly Account[]) => view.rerender(space(staffMember, next)) }
 }
 
+async function withReason(user: ReturnType<typeof userEvent.setup>, action: string, field: string, reason: string) {
+  await user.click(screen.getByRole('button', { name: action }))
+  await user.type(screen.getByLabelText(field), reason)
+  await user.click(screen.getByRole('button', { name: 'Confirmer' }))
+}
+
 describe('HqSpace', () => {
   it('selects the first account to process and shows its sheet', () => {
     setup()
 
     expect(screen.getByRole('heading', { level: 2, name: 'Espace QG' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 3, name: 'Léa Martin' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Léa Martin' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Léa Martin/ })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('lea.martin@expedition.example')).toBeInTheDocument()
     expect(screen.getByText('Explorateur ou exploratrice', { selector: 'dd' })).toBeInTheDocument()
@@ -53,9 +59,15 @@ describe('HqSpace', () => {
 
     await user.click(screen.getByRole('button', { name: /Noé Petit/ }))
 
-    expect(screen.getByRole('heading', { level: 3, name: 'Noé Petit' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Noé Petit' })).toBeInTheDocument()
     expect(screen.getByText('noe.petit@expedition.example')).toBeInTheDocument()
     expect(screen.getByText('Aucun')).toBeInTheDocument()
+  })
+
+  it('shows an unreadable mission date as typed', () => {
+    setup(ADMIN, [makeAccount({ request: makeRequest({ missionStart: 'bientôt' }) })])
+
+    expect(screen.getByText(/du bientôt au 10 avril 2027/)).toBeInTheDocument()
   })
 
   it('reports the start_review action for the selected account', async () => {
@@ -90,7 +102,7 @@ describe('HqSpace', () => {
     const { onAction, rerender } = setup()
 
     await user.click(screen.getByRole('button', { name: /Iris Blanc/ }))
-    fireEvent.change(screen.getByLabelText('Date de fermeture'), { target: { value: '2026-12-20' } })
+    await user.type(screen.getByLabelText('Date de fermeture'), '2026-12-20')
     await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
     expect(onAction).toHaveBeenCalledExactlyOnceWith('account-9', {
       type: 'schedule_closure',
@@ -115,13 +127,78 @@ describe('HqSpace', () => {
     expect(screen.queryByRole('button', { name: 'Prendre en charge' })).not.toBeInTheDocument()
   })
 
+  it('moves focus to the sheet title on selection but not on first render', async () => {
+    const user = userEvent.setup()
+    setup()
+    expect(screen.getByRole('heading', { level: 2, name: 'Léa Martin' })).not.toHaveFocus()
+
+    await user.click(screen.getByRole('button', { name: /Noé Petit/ }))
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Noé Petit' })).toHaveFocus()
+  })
+
+  it('picks up an account that arrives after the first render', () => {
+    const { rerender } = setup(ADMIN, [])
+    expect(screen.getByText('Sélectionnez une demande dans la file')).toBeInTheDocument()
+
+    rerender(accounts)
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Léa Martin' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Suivi de la demande de Léa Martin' })).toBeInTheDocument()
+  })
+
+  it('reports approve, pause with a reason and reject', async () => {
+    const user = userEvent.setup()
+    const { onAction } = setup(ADMIN, [makeAccount({ id: 'account-3', status: 'in_review' })])
+
+    await user.click(screen.getByRole('button', { name: 'Valider' }))
+    await withReason(user, 'Mettre en pause', 'Motif de la mise en pause', 'Dossier incomplet')
+    await withReason(user, 'Refuser', 'Motif du refus', 'Hors périmètre')
+
+    expect(onAction.mock.calls).toEqual([
+      ['account-3', { type: 'approve' }],
+      ['account-3', { type: 'pause', reason: 'Dossier incomplet' }],
+      ['account-3', { type: 'reject', reason: 'Hors périmètre' }],
+    ])
+  })
+
+  it.each([
+    ['paused', 'En pause'],
+    ['rejected', 'Refusée'],
+    ['closed', 'Compte fermé'],
+  ] as const)('shows the sheet of a %s account', async (status, label) => {
+    const user = userEvent.setup()
+    setup(ADMIN, [makeAccount({ id: 'account-4', status, closedAt: NOW, purgeAt: NOW })])
+
+    await user.click(screen.getByRole('button', { name: /Léa Martin/ }))
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Léa Martin' })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Fiche de la demande' })).getAllByText(label).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: 'Prendre en charge' })).not.toBeInTheDocument()
+  })
+
+  it('gives a lead neither the clock nor admin review actions, but closure management', async () => {
+    const user = userEvent.setup()
+    const { onAction } = setup(LEAD, [IRIS, makeAccount()])
+
+    expect(screen.queryByRole('button', { name: '+1 jour' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Prendre en charge' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Refuser' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Iris Blanc/ }))
+    await user.type(screen.getByLabelText('Date de fermeture'), '2026-12-20')
+    await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
+    expect(onAction).toHaveBeenCalledOnce()
+  })
+
   it('falls back to no selection when the selected account disappears', () => {
     const { rerender } = setup()
-    expect(screen.getByRole('heading', { level: 3, name: 'Léa Martin' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Léa Martin' })).toBeInTheDocument()
 
     rerender([IRIS])
 
     expect(screen.getByText('Sélectionnez une demande dans la file')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent("La demande n'est plus disponible")
     expect(within(screen.getByRole('region', { name: /Comptes actifs/ })).getByText('Iris Blanc')).toBeInTheDocument()
   })
 
