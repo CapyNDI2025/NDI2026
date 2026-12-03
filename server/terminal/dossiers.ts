@@ -52,3 +52,10 @@ export function actorName(state: LifecycleState, actorId: string): string {
   const account = state.accounts.find((candidate) => candidate.id === actorId)
   return account?.request.fullName ?? 'Automatique'
 }
+
+/** Dossier qui doit exister (juste créé ou modifié) : son absence est une erreur interne. */
+export function requireAccount(state: LifecycleState, accountId: string): Account {
+  const account = state.accounts.find((candidate) => candidate.id === accountId)
+  if (account === undefined) throw new Error(`Dossier ${accountId} absent de l'état`)
+  return account
+}
