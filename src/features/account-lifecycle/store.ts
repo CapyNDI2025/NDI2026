@@ -16,7 +16,7 @@ interface BrowserStoreOptions {
 }
 
 const STATE_CHANGED = 'state-changed'
-/** Copie de la dernière valeur illisible écartée au profit de `fallback()`. */
+/** Copie d'une valeur illisible écartée au profit de `fallback()` (la plus ancienne est gardée). */
 export const CORRUPT_KEY = `${STORAGE_KEY}.corrupt`
 
 export function createMemoryStore(initial: LifecycleState): LifecycleStore {
@@ -37,29 +37,20 @@ export function createMemoryStore(initial: LifecycleState): LifecycleStore {
   }
 }
 
-/** Valeur stockée → état, ou motif du refus. */
-function decode(raw: string): LifecycleState | string {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(raw)
-  } catch {
-    return 'JSON invalide'
-  }
-  return parseState(parsed) ?? 'schéma refusé'
-}
-
 /**
- * Met de côté une valeur illisible avant que le premier `setState` ne l'écrase. Une copie déjà présente est
- * gardée : c'est la plus ancienne, prise avant la perte (les suivantes ne sont souvent que des relectures).
+ * Signale une valeur illisible et la met de côté avant que le premier `setState` ne l'écrase, puis renvoie
+ * `fallback()`. Une copie déjà présente est gardée : c'est la plus ancienne, prise avant la perte.
  */
-function quarantine(storage: Storage, raw: string, reason: string): void {
+function setAside(storage: Storage, raw: string, reason: string, fallback: () => LifecycleState): LifecycleState {
   console.warn(`[lifecycle] état local illisible (${reason}) : remplacé par l'état de démonstration`)
-  if (storage.getItem(CORRUPT_KEY) !== null) return
-  try {
-    storage.setItem(CORRUPT_KEY, raw)
-  } catch (error) {
-    console.warn("[lifecycle] copie de l'état illisible impossible", error)
+  if (storage.getItem(CORRUPT_KEY) === null) {
+    try {
+      storage.setItem(CORRUPT_KEY, raw)
+    } catch (error) {
+      console.warn("[lifecycle] copie de l'état illisible impossible", error)
+    }
   }
+  return fallback()
 }
 
 function readState(storage: Storage, fallback: () => LifecycleState): LifecycleState {
@@ -67,10 +58,13 @@ function readState(storage: Storage, fallback: () => LifecycleState): LifecycleS
   if (raw === null) {
     return fallback()
   }
-  const decoded = decode(raw)
-  if (typeof decoded !== 'string') return decoded
-  quarantine(storage, raw, decoded)
-  return fallback()
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return setAside(storage, raw, 'JSON invalide', fallback)
+  }
+  return parseState(parsed) ?? setAside(storage, raw, 'schéma refusé', fallback)
 }
 
 function isStateChangedMessage(data: unknown): boolean {
