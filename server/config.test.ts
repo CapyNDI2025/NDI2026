@@ -15,6 +15,7 @@ describe('readConfig', () => {
       distDir: 'dist',
       tickIntervalMs: 15000,
       revision: 'dev',
+      trustProxy: false,
     })
   })
 
@@ -35,6 +36,7 @@ describe('readConfig', () => {
         DIST_DIR: 'build',
         TICK_INTERVAL_MS: '1000',
         APP_REVISION: 'abc1234',
+        TRUST_PROXY: '1',
       }),
     ).toEqual({
       port: 3000,
@@ -43,6 +45,7 @@ describe('readConfig', () => {
       distDir: 'build',
       tickIntervalMs: 1000,
       revision: 'abc1234',
+      trustProxy: true,
     })
   })
 
