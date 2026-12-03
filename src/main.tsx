@@ -3,18 +3,21 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import './styles/tokens.css'
 import App from './App.tsx'
-import { createHttpClient } from './features/account-lifecycle/client.ts'
+import { createClient } from './features/account-lifecycle/create-client.ts'
 
 const rootElement = document.getElementById('root')
 if (!rootElement) {
   throw new Error('Root element #root not found')
 }
 
-/** API servie par la même origine : proxy Vite en développement, serveur Node en production. */
-const client = createHttpClient({
-  baseUrl: '',
+const client = await createClient({
+  baseUrl: window.location.origin,
   fetchFn: globalThis.fetch.bind(globalThis),
   openEventSource: (url) => new EventSource(url),
+  storage: () => window.localStorage,
+  openChannel: (name) => new BroadcastChannel(name),
+  ids: { next: () => crypto.randomUUID() },
+  realNow: Date.now,
 })
 
 createRoot(rootElement).render(
