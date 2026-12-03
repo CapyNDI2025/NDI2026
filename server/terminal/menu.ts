@@ -10,6 +10,7 @@ export interface MenuEntry {
 }
 
 export const SCREENS: readonly MenuEntry[] = [
+  { label: 'Cockpit de Léa : météo, camp, consigne de QrX16', path: '/mission' },
   { label: "Registre de l'expédition, le même que sur /acces", path: '/equipe' },
   { label: 'Fiche et suivi du dossier n°2', path: '/dossier/2' },
   { label: 'Accueil', path: '' },
