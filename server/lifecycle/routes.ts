@@ -25,6 +25,7 @@ export interface LifecycleService {
   readonly completeOnboarding: (accountId: string, stepId: OnboardingStepId, userId: string) => ServiceResult
   readonly advanceClock: (userId: string, ms: number) => ServiceResult
   readonly resetClock: (userId: string) => ServiceResult
+  readonly resetDemo: (userId: string) => ServiceResult
 }
 
 const BASE = '/api/lifecycle'

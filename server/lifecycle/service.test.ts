@@ -2,7 +2,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DAY_MS, REMINDER_BEFORE_MS } from '../../src/features/account-lifecycle/config.ts'
-import { bootstrapState, type IdSource } from '../../src/features/account-lifecycle/engine.ts'
+import { bootstrapState, resetDemo, type IdSource } from '../../src/features/account-lifecycle/engine.ts'
 import { seedState } from '../../src/features/account-lifecycle/seed.ts'
 import type { Account, LifecycleEvent, LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import { ADMIN, LEAD, makeAccount, makeRequest, makeState, NOW } from '../../src/test/lifecycle-fixtures.ts'
@@ -207,6 +207,9 @@ const FAILURES: readonly (readonly [string, (service: Service) => unknown, strin
   ['horloge avancée par un membre', (s) => s.advanceClock(ACTIVE.id, DAY_MS), 'forbidden'],
   ['horloge remise par un inconnu', (s) => s.resetClock('stranger'), 'unknown_user'],
   ['horloge remise par le chef de mission', (s) => s.resetClock(LEAD.id), 'forbidden'],
+  ['démo réinitialisée par un inconnu', (s) => s.resetDemo('stranger'), 'unknown_user'],
+  ['démo réinitialisée par le chef de mission', (s) => s.resetDemo(LEAD.id), 'forbidden'],
+  ['démo réinitialisée par un membre', (s) => s.resetDemo(ACTIVE.id), 'forbidden'],
 ]
 
 describe('createLifecycleService — mutations', () => {
@@ -230,6 +233,17 @@ describe('createLifecycleService — mutations', () => {
     expect(accountOf(state, SCHEDULED.id)?.status).toBe('closed')
     expect(state.notifications.map((note) => note.kind)).toEqual(['closure_reminder', 'account_closed'])
     expectCommitted(harness)
+  })
+
+  it('remet la démo à neuf à l’heure réelle (comptes de répétition effacés, horloge au présent), sauvegarde et diffuse', () => {
+    const { service, repository, save, broadcast } = start()
+    const fresh = { state: resetDemo(sequence(), NOW), now: NOW }
+    expect(service.resetDemo(ADMIN.id)).toEqual({ ok: true })
+    expect(service.snapshot()).toEqual(fresh)
+    expect(accountOf(fresh.state, SUBMITTED.id)).toBeUndefined()
+    expect(save).toHaveBeenCalledOnce()
+    expect(repository.load()).toEqual(byTime(fresh.state))
+    expect(broadcast).toHaveBeenCalledExactlyOnceWith('snapshot', fresh)
   })
 
   it('sauvegarde et diffuse aussi une mutation acceptée sans effet', () => {

@@ -48,6 +48,10 @@ function createFake(): FakeService {
       calls.push(['resetClock', ...args])
       return fake.result
     },
+    resetDemo: (...args) => {
+      calls.push(['resetDemo', ...args])
+      return fake.result
+    },
   }
   return fake
 }
