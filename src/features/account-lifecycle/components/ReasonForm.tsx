@@ -34,7 +34,7 @@ export function ReasonForm({ title, onConfirm, onCancel }: ReasonFormProps) {
   }
 
   return (
-    <form className={`${shared.stack} ${styles.form}`} onSubmit={handleSubmit}>
+    <form className={shared.stack} onSubmit={handleSubmit}>
       <div className={shared.field}>
         <label className={shared.label} htmlFor={fieldId}>
           {title}

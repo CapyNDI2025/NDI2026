@@ -44,7 +44,7 @@ export function AdminQueue({ accounts, selectedId, onSelect }: AdminQueueProps) 
                   <li key={account.id}>
                     <button
                       type="button"
-                      className={styles.item}
+                      className={`${shared.button} ${styles.item}`}
                       aria-pressed={account.id === selectedId}
                       onClick={() => onSelect(account.id)}
                     >

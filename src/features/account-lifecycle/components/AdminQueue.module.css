@@ -13,51 +13,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  outline-offset: 2px;
   text-align: left;
-  background-color: var(--bg);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 10px 12px;
-  font-family: var(--font-body);
-  font-size: 14px;
-  cursor: pointer;
-  transition:
-    background-color 150ms var(--ease-out),
-    border-color 150ms var(--ease-out),
-    transform 120ms var(--ease-out);
-}
-
-.item:active {
-  transform: scale(0.97);
 }
 
 .item[aria-pressed='true'] {
   border-color: var(--accent);
-  background-color: var(--surface-hover);
 }
 
 .name {
   font-weight: 600;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .item:hover {
-    background-color: var(--surface-hover);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .item {
-    transition: background-color 150ms ease, border-color 150ms ease;
-  }
-
-  .item:active {
-    transform: none;
-  }
-}
-
-.item:focus-visible {
-  outline: 2px solid var(--accent);
 }
