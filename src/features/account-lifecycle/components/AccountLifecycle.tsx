@@ -34,6 +34,8 @@ interface ViewProps {
   /** Une action est en cours : ses boutons d'envoi sont désactivés. */
   readonly busy: boolean
   readonly onSwitch: SwitchUser
+  /** Étape hors connexion choisie par l'utilisateur (demande d'accès, annulation) : l'alerte précédente est effacée. */
+  readonly onNavigate: () => void
 }
 
 type GuestStep =
@@ -41,8 +43,12 @@ type GuestStep =
   | { readonly kind: 'submitted'; readonly accountId: string; readonly fullName: string }
 
 /** Connexion → demande → confirmation. Le suivi s'ouvre dès que le compte créé arrive dans l'état. */
-function GuestFlow({ state, now, client, run, busy, onSwitch }: ViewProps) {
+function GuestFlow({ state, now, client, run, busy, onSwitch, onNavigate }: ViewProps) {
   const [step, setStep] = useState<GuestStep>({ kind: 'login' })
+  const show = (kind: 'login' | 'request') => {
+    onNavigate()
+    setStep({ kind })
+  }
   if (step.kind === 'submitted') {
     return <RequestSubmitted fullName={step.fullName} accountId={step.accountId} onTrack={() => onSwitch(step.accountId)} />
   }
@@ -53,11 +59,11 @@ function GuestFlow({ state, now, client, run, busy, onSwitch }: ViewProps) {
         setStep({ kind: 'submitted', accountId, fullName: request.fullName })
       })
     }
-    return <RequestForm today={epochToIsoDate(now)} busy={busy} onSubmit={submit} onCancel={() => setStep({ kind: 'login' })} />
+    return <RequestForm today={epochToIsoDate(now)} busy={busy} onSubmit={submit} onCancel={() => show('login')} />
   }
   return (
     <LoginPanel staff={state.staff} accounts={state.accounts} onLogin={onSwitch}
-      onRequestAccess={() => setStep({ kind: 'request' })} />
+      onRequestAccess={() => show('request')} />
   )
 }
 
@@ -164,7 +170,7 @@ export function AccountLifecycle({ client, storage }: AccountLifecycleProps) {
         <p className={shared.muted}>Chargement de l’expédition…</p>
       ) : (
         <Screen state={snapshot.state} now={snapshot.now} client={client} run={run} busy={busy} onSwitch={switchUser}
-          session={session} />
+          onNavigate={clearError} session={session} />
       )}
     </div>
   )

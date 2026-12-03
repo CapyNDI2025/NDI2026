@@ -206,6 +206,17 @@ describe('AccountLifecycle', () => {
     expect(button).toBeEnabled()
   })
 
+  it('clears the alert when the access request is cancelled', async () => {
+    const { client, user } = setup()
+    client.submitRequest.mockRejectedValueOnce(new ClientError(400, 'invalid_request'))
+    await user.click(await screen.findByRole('button', { name: 'Demander un accès' }))
+    await submitNewcomerRequest(user)
+    expect(screen.getByRole('alert')).toHaveTextContent('Les informations envoyées sont invalides.')
+
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement()
+  })
+
   it('marks the page busy until the first snapshot arrives', async () => {
     setup()
     const root = screen.getByRole('alert').parentElement
