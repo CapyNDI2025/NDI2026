@@ -29,28 +29,47 @@ function validateDate(value: string, earliestDate: string): { readonly closeAt: 
   return { closeAt }
 }
 
-/** Après une action utilisateur le bloc est remplacé : le focus passe au titre du nouvel état. */
-function useFocusOnStatusChange(account: Account): RefObject<HTMLHeadingElement | null> {
+/**
+ * Après une action faite dans ce panneau (programmer, annuler), le bloc est remplacé :
+ * le focus passe au titre du nouvel état. Un changement venu d'ailleurs ne vole pas le focus.
+ */
+function useFocusOnOwnAction(account: Account) {
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const acted = useRef(false)
   const previous = useRef({ id: account.id, status: account.status })
   useEffect(() => {
-    if (previous.current.id === account.id && previous.current.status !== account.status) {
-      headingRef.current?.focus()
+    const { id, status } = previous.current
+    if (id !== account.id || status !== account.status) {
+      if (id === account.id && acted.current) {
+        headingRef.current?.focus()
+      }
+      acted.current = false
     }
     previous.current = { id: account.id, status: account.status }
   }, [account.id, account.status])
-  return headingRef
+  function markAction() {
+    acted.current = true
+  }
+  return { headingRef, markAction }
 }
 
 export function ClosurePanel({ account, earliestDate, countdown, canManage, onSchedule, onCancel }: ClosurePanelProps) {
-  const headingRef = useFocusOnStatusChange(account)
+  const { headingRef, markAction } = useFocusOnOwnAction(account)
+  function schedule(closeAt: number, retention: RetentionPolicy) {
+    markAction()
+    onSchedule(closeAt, retention)
+  }
+  function cancel() {
+    markAction()
+    onCancel()
+  }
   if (account.status === 'active') {
     return canManage ? (
       <ScheduleForm
         key={account.id}
         headingRef={headingRef}
         earliestDate={earliestDate}
-        onSchedule={onSchedule}
+        onSchedule={schedule}
       />
     ) : null
   }
@@ -79,7 +98,7 @@ export function ClosurePanel({ account, earliestDate, countdown, canManage, onSc
         </dl>
         {canManage && (
           <div className={shared.row}>
-            <button type="button" className={shared.button} onClick={onCancel}>
+            <button type="button" className={shared.button} onClick={cancel}>
               {EVENT_LABELS.cancel_closure}
             </button>
           </div>
