@@ -87,16 +87,44 @@ describe('createRateLimiter', () => {
   })
 })
 
+function requestFrom(remoteAddress: string | undefined, forwardedFor?: string): IncomingMessage {
+  const headers = forwardedFor === undefined ? {} : { 'x-forwarded-for': forwardedFor }
+  return { socket: { remoteAddress }, headers } as unknown as IncomingMessage
+}
+
 describe('clientKey', () => {
   it('utilise l\'adresse distante du socket', () => {
-    const req = { socket: { remoteAddress: '203.0.113.7' } } as unknown as IncomingMessage
-
-    expect(clientKey(req)).toBe('203.0.113.7')
+    expect(clientKey(requestFrom('203.0.113.7'))).toBe('203.0.113.7')
   })
 
   it('renvoie "unknown" sans adresse distante', () => {
-    const req = { socket: {} } as unknown as IncomingMessage
+    expect(clientKey(requestFrom(undefined))).toBe('unknown')
+  })
 
-    expect(clientKey(req)).toBe('unknown')
+  it('ignore X-Forwarded-For quand le proxy n\'est pas de confiance', () => {
+    expect(clientKey(requestFrom('10.0.0.2', '198.51.100.9'))).toBe('10.0.0.2')
+    expect(clientKey(requestFrom('10.0.0.2', '198.51.100.9'), false)).toBe('10.0.0.2')
+  })
+
+  it.each([
+    ['une seule adresse', '198.51.100.9', '198.51.100.9'],
+    ['plusieurs adresses : la plus à droite', '192.0.2.1, 198.51.100.4,198.51.100.9', '198.51.100.9'],
+    ['des espaces autour', '   198.51.100.9   ', '198.51.100.9'],
+    ['des espaces entre adresses', '192.0.2.1 ,  198.51.100.9 ', '198.51.100.9'],
+  ])('avec proxy de confiance : %s', (_label, header, expected) => {
+    expect(clientKey(requestFrom('10.0.0.2', header), true)).toBe(expected)
+  })
+
+  it.each([
+    ['sans en-tête', undefined],
+    ['en-tête vide', ''],
+    ['en-tête blanc', '   '],
+    ['dernière adresse vide', '198.51.100.9,'],
+  ])('avec proxy de confiance et %s : repli sur l\'adresse du socket', (_label, header) => {
+    expect(clientKey(requestFrom('10.0.0.2', header), true)).toBe('10.0.0.2')
+  })
+
+  it('avec proxy de confiance, sans en-tête ni socket : "unknown"', () => {
+    expect(clientKey(requestFrom(undefined), true)).toBe('unknown')
   })
 })

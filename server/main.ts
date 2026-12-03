@@ -57,7 +57,7 @@ export async function start(env: EnvironmentVariables): Promise<RunningServer> {
     distDir: config.distDir,
     revision: config.revision,
     registerRoutes: (router) => registerLifecycleRoutes(router, service, hub),
-    allowMutation: (req) => limiter.allow(clientKey(req), Date.now()),
+    allowMutation: (req) => limiter.allow(clientKey(req, config.trustProxy), Date.now()),
   })
   const server = createServer((req, res) => {
     app(req, res).catch((error: unknown) => sendError(res, error))

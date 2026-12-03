@@ -75,7 +75,17 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
   }
 }
 
-/** Clé de limitation : adresse distante du socket, ou `unknown` si absente. */
-export function clientKey(req: IncomingMessage): string {
-  return req.socket.remoteAddress ?? 'unknown'
+/** Dernière adresse de `X-Forwarded-For`, celle ajoutée par notre proxy (les précédentes sont falsifiables). */
+function forwardedAddress(req: IncomingMessage): string {
+  const header = String(req.headers['x-forwarded-for'] ?? '')
+  return header.slice(header.lastIndexOf(',') + 1).trim()
+}
+
+/**
+ * Clé de limitation. Avec `trustProxy`, l'adresse la plus à droite de `X-Forwarded-For` ;
+ * sinon (ou si l'en-tête est absent ou vide) l'adresse distante du socket, ou `unknown`.
+ */
+export function clientKey(req: IncomingMessage, trustProxy = false): string {
+  const forwarded = trustProxy ? forwardedAddress(req) : ''
+  return forwarded || (req.socket.remoteAddress ?? 'unknown')
 }
