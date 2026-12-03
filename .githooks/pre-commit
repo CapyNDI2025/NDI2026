@@ -19,7 +19,7 @@ if command -v docker >/dev/null 2>&1 && docker compose ps --status running --ser
   echo "🔍 [TPS Jidoka] Vérification lint + types via Docker..."
   docker compose exec -T web npm run lint
   docker compose exec -T web npm run typecheck
-elif command -v npm >/dev/null 2>&1 && [[ -d node_modules ]]; then
+elif command -v npm >/dev/null 2>&1 && [[ -x node_modules/.bin/oxlint && -x node_modules/.bin/tsc ]]; then
   echo "🔍 [TPS Jidoka] Vérification lint + types en local..."
   npm run lint
   npm run typecheck
