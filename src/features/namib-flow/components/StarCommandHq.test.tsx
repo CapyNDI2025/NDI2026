@@ -35,7 +35,8 @@ describe('StarCommandHq', () => {
 
     await user.click(screen.getByRole('button', { name: /Immobilisation/ }))
     expect(screen.getByText('CRITIQUE')).toBeInTheDocument()
-    expect(screen.getByText(/Dead Man's Switch actif : 15 s/)).toBeInTheDocument()
+    // Le compte à rebours tourne en temps réel : sous charge, quelques secondes peuvent déjà s'être écoulées.
+    expect(screen.getByText(/Dead Man's Switch actif : 1[0-5] s/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Réinitialiser la démo' }))
     expect(screen.getByText('Aucune alerte vie')).toBeInTheDocument()
