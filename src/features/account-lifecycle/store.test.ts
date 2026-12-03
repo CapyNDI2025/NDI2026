@@ -1,52 +1,12 @@
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
-import { ADMIN, makeAccount, makeState, NOW } from '../../test/lifecycle-fixtures.ts'
+import { makeState } from '../../test/lifecycle-fixtures.ts'
 import { STORAGE_KEY } from './config.ts'
-import { createBrowserStore, createMemoryStore, parseState, type MessageChannelLike } from './store.ts'
-import type { LifecycleState, Notification } from './types.ts'
-
-const SCHEDULED = makeAccount({
-  id: 'account-2',
-  status: 'closure_scheduled',
-  login: 'lea.martin',
-  closure: { closeAt: NOW + 1, retention: 'extended', reminderSentAt: null },
-  onboardingDone: ['profile'],
-  history: [{ id: 'entry-2', at: NOW, actorId: 'staff-admin', from: 'active', to: 'closure_scheduled', note: null }],
-})
-
-const NOTIFICATION: Notification = {
-  id: 'n-1',
-  at: NOW,
-  kind: 'closure_scheduled',
-  accountId: 'account-2',
-  to: ['account-2'],
-  subject: 'Sujet',
-  lines: ['Ligne'],
-}
-
-const FULL_STATE = makeState({
-  accounts: [makeAccount(), SCHEDULED],
-  notifications: [NOTIFICATION],
-  clockOffsetMs: 3_600_000,
-})
+import { createBrowserStore, createMemoryStore, type MessageChannelLike } from './store.ts'
+import type { LifecycleState } from './types.ts'
 
 const SEED = makeState()
+const STORED = makeState({ clockOffsetMs: 3_600_000 })
 const NEXT = makeState({ clockOffsetMs: 42 })
-
-function withStaffMember(overrides: Record<string, unknown>): unknown {
-  return { ...FULL_STATE, staff: [{ ...ADMIN, ...overrides }] }
-}
-
-function withNotification(overrides: Record<string, unknown>): unknown {
-  return { ...FULL_STATE, notifications: [{ ...NOTIFICATION, ...overrides }] }
-}
-
-function withAccount(overrides: Record<string, unknown>): unknown {
-  return { ...FULL_STATE, accounts: [{ ...SCHEDULED, ...overrides }] }
-}
-
-function withRequest(overrides: Record<string, unknown>): unknown {
-  return withAccount({ request: { ...SCHEDULED.request, ...overrides } })
-}
 
 function createMemoryStorage(): Storage {
   const items = new Map<string, string>()
@@ -81,43 +41,6 @@ function createFakeChannel() {
   }
   return { channel, receive }
 }
-
-describe('parseState', () => {
-  it('accepts a complete valid state', () => {
-    expect(parseState(FULL_STATE)).toEqual(FULL_STATE)
-  })
-
-  it('accepts a state that went through JSON', () => {
-    expect(parseState(JSON.parse(JSON.stringify(FULL_STATE)))).toEqual(FULL_STATE)
-  })
-
-  it.each<[string, unknown]>([
-    ['null', null],
-    ['a string', 'state'],
-    ['an array', []],
-    ['version 2', { ...FULL_STATE, version: 2 }],
-    ['a missing version', { ...FULL_STATE, version: undefined }],
-    ['a non-array staff', { ...FULL_STATE, staff: {} }],
-    ['an unknown staff role', withStaffMember({ role: 'member' })],
-    ['a missing staff e-mail', withStaffMember({ email: undefined })],
-    ['a non-finite clock offset', { ...FULL_STATE, clockOffsetMs: Number.NaN }],
-    ['an unknown notification kind', withNotification({ kind: 'spam' })],
-    ['a non-string recipient', withNotification({ to: [1] })],
-    ['an unknown account status', withAccount({ status: 'archived' })],
-    ['a missing account id', withAccount({ id: undefined })],
-    ['a numeric login', withAccount({ login: 7 })],
-    ['an unknown retention', withAccount({ closure: { ...SCHEDULED.closure, retention: 'forever' } })],
-    ['a string reminder date', withAccount({ closure: { ...SCHEDULED.closure, reminderSentAt: 'hier' } })],
-    ['an unknown onboarding step', withAccount({ onboardingDone: ['sleep'] })],
-    ['a history entry with an unknown origin', withAccount({ history: [{ ...SCHEDULED.history[0], from: 'lost' }] })],
-    ['a history entry with a numeric note', withAccount({ history: [{ ...SCHEDULED.history[0], note: 3 }] })],
-    ['an unknown expedition role', withRequest({ expeditionRole: 'tourist' })],
-    ['an unknown equipment', withRequest({ equipment: ['jetpack'] })],
-    ['a missing motivation', withRequest({ motivation: undefined })],
-  ])('rejects %s', (_label, raw) => {
-    expect(parseState(raw)).toBeNull()
-  })
-})
 
 describe('createMemoryStore', () => {
   it('returns the initial state, then the latest one, and notifies subscribers', () => {
@@ -165,11 +88,11 @@ describe('createBrowserStore', () => {
   })
 
   it('reads a valid stored state without calling the fallback', () => {
-    storage.setItem(STORAGE_KEY, JSON.stringify(FULL_STATE))
+    storage.setItem(STORAGE_KEY, JSON.stringify(STORED))
 
     const store = openStore()
 
-    expect(store.getState()).toEqual(FULL_STATE)
+    expect(store.getState()).toEqual(STORED)
     expect(store.getState()).toBe(store.getState())
     expect(fallback).not.toHaveBeenCalled()
   })
@@ -177,7 +100,7 @@ describe('createBrowserStore', () => {
   it.each([
     ['absent', null],
     ['corrupted JSON', '{"version": 1,'],
-    ['from an older version', JSON.stringify({ ...FULL_STATE, version: 0 })],
+    ['from an older version', JSON.stringify({ ...STORED, version: 0 })],
   ])('falls back to the demo state when storage is %s', (_label, stored) => {
     if (stored !== null) {
       storage.setItem(STORAGE_KEY, stored)
@@ -195,7 +118,7 @@ describe('createBrowserStore', () => {
 
     store.setState(NEXT)
 
-    expect(parseState(JSON.parse(storage.getItem(STORAGE_KEY) ?? 'null'))).toEqual(NEXT)
+    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? 'null')).toEqual(NEXT)
     expect(store.getState()).toBe(NEXT)
     expect(listener).toHaveBeenCalledExactlyOnceWith(NEXT)
     expect(channel.postMessage).toHaveBeenCalledExactlyOnceWith({ type: 'state-changed' })

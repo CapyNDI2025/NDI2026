@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { NOW, STAFF } from '../../test/lifecycle-fixtures.ts'
 import { seedState } from './seed.ts'
-import { parseState } from './store.ts'
+import { parseState } from './state-schema.ts'
 import type { Account } from './types.ts'
 
 const state = seedState(NOW)
