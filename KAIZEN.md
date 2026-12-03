@@ -22,6 +22,16 @@ Ce journal trace les itérations d'amélioration continue (*Kaizen*) menées par
   - Ajout de `--ignore-scripts` à tous les `npm ci`, passage des fichiers copiés dans `Dockerfile.prod` en lecture seule pour `USER 101`, et épinglage par SHA 40 caractères des actions GitHub tierces dans `ci.yml` et `deploy.yml`.
 - **Impact mesuré** : Couverture `src/` 80,0 % → 100,0 %, vulnérabilités CI/Docker corrigées vers Security Rating A.
 
+## Itération #2 — 3 déc. 21 h — Jidoka : faux positif du hook dans les worktrees parallèles
+
+- **Constat (vélocité)** : pendant la mise en production parallèle du défi « Jour 1 → Dernier jour » (10 mini-PR simultanées, une par worktree Git), 7 commits sur 10 ont été bloqués par `.githooks/pre-commit` (`oxlint: not found`), alors que `npm run check` passait dans Docker.
+- **Cause racine (5 pourquoi)** : la vérification Docker montait le worktree avec un volume anonyme `-v /app/node_modules` → Docker crée un dossier `node_modules` **vide** côté hôte → le hook testait seulement `[ -d node_modules ]` → il lançait `npm run lint` sur l'hôte, sans binaires.
+- **Action Kaizen** :
+  - Hook : la branche « dépendances locales » exige désormais les binaires réels (`node_modules/.bin/oxlint` et `tsc`), sinon elle retombe sur le rappel Docker.
+  - Vérification des worktrees sans artefact : `docker run --rm -v "$PWD:/src:ro" ndi2026-web sh -c 'cp -r /src/. /app/ && npm run check'` (le worktree est copié dans l'image, qui garde ses propres `node_modules`).
+  - Revue croisée systématique avant merge (2 relecteurs indépendants) : 1 bug de date dans le suivi, 3 pertes de focus clavier et 1 état de formulaire conservé entre deux comptes corrigés **avant** d'atteindre `main`.
+- **Impact mesuré** : 0 contournement de hook (`--no-verify` refusé et jamais utilisé), 0 run rouge sur `main`, 25 PR fusionnées en `--merge`, couverture `main` 100 % lignes / 97 % branches sur 371 tests.
+
 ---
 
 ## Modèle pour les checkpoints de la nuit
