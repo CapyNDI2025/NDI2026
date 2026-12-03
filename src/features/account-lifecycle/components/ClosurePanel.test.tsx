@@ -121,6 +121,27 @@ describe('ClosurePanel', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(`au plus tôt le ${formatDate(Date.UTC(2026, 11, 7))}`)
   })
 
+  it.each([
+    ['an empty date', ''],
+    ['a date before the earliest date', '2026-12-06'],
+  ])('moves focus to the date field after refusing %s, at every attempt', async (_, value) => {
+    const user = userEvent.setup()
+    renderPanel(active)
+    const input = screen.getByLabelText('Date de fermeture')
+    const submit = screen.getByRole('button', { name: 'Programmer la fermeture' })
+    const describedAtFocus: Array<string | null> = []
+    input.addEventListener('focus', () => describedAtFocus.push(input.getAttribute('aria-describedby')))
+    fireEvent.change(input, { target: { value } })
+
+    await user.click(submit)
+    expect(input).toHaveFocus()
+
+    await user.click(submit)
+    expect(input).toHaveFocus()
+    const errorId = screen.getByRole('alert').id
+    expect(describedAtFocus).toEqual([errorId, errorId])
+  })
+
   it('clears the error once the date changes', async () => {
     const user = userEvent.setup()
     renderPanel(active)

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type RefObject, type SyntheticEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { RETENTION_DAYS } from '../config.ts'
 import { formatDate, isoDateToEpoch } from '../format.ts'
 import { EVENT_LABELS, RETENTION_LABELS } from '../labels.ts'
@@ -135,6 +136,7 @@ interface ScheduleFormProps {
 }
 
 interface ScheduleFormState {
+  readonly dateRef: RefObject<HTMLInputElement | null>
   readonly date: string
   readonly retention: RetentionPolicy
   readonly error: string | null
@@ -150,6 +152,7 @@ function useScheduleForm(
   const [date, setDate] = useState('')
   const [retention, setRetention] = useState<RetentionPolicy>('standard')
   const [error, setError] = useState<string | null>(null)
+  const dateRef = useRef<HTMLInputElement>(null)
 
   function handleDateChange(event: ChangeEvent<HTMLInputElement>) {
     setDate(event.target.value)
@@ -160,19 +163,21 @@ function useScheduleForm(
     event.preventDefault()
     const result = validateDate(date, earliestDate)
     if ('error' in result) {
-      setError(result.error)
+      // Le champ porte l'erreur (aria-invalid, aria-describedby) avant de recevoir le focus.
+      flushSync(() => setError(result.error))
+      dateRef.current?.focus()
       return
     }
     setError(null)
     onSchedule(result.closeAt, retention)
   }
 
-  return { date, retention, error, setRetention, handleDateChange, handleSubmit }
+  return { dateRef, date, retention, error, setRetention, handleDateChange, handleSubmit }
 }
 
 function ScheduleForm({ headingRef, earliestDate, busy, onSchedule }: ScheduleFormProps) {
   const baseId = useId()
-  const { date, retention, error, setRetention, handleDateChange, handleSubmit } = useScheduleForm(
+  const { dateRef, date, retention, error, setRetention, handleDateChange, handleSubmit } = useScheduleForm(
     earliestDate,
     onSchedule,
   )
@@ -183,6 +188,7 @@ function ScheduleForm({ headingRef, earliestDate, busy, onSchedule }: ScheduleFo
         Départ maîtrisé
       </h2>
       <DateField
+        inputRef={dateRef}
         baseId={baseId}
         min={earliestDate}
         value={date}
@@ -200,6 +206,7 @@ function ScheduleForm({ headingRef, earliestDate, busy, onSchedule }: ScheduleFo
 }
 
 interface DateFieldProps {
+  readonly inputRef: RefObject<HTMLInputElement | null>
   readonly baseId: string
   readonly min: string
   readonly value: string
@@ -207,7 +214,7 @@ interface DateFieldProps {
   readonly onChange: (event: ChangeEvent<HTMLInputElement>) => void
 }
 
-function DateField({ baseId, min, value, error, onChange }: DateFieldProps) {
+function DateField({ inputRef, baseId, min, value, error, onChange }: DateFieldProps) {
   const errorId = `${baseId}-error`
   return (
     <div className={shared.field}>
@@ -215,6 +222,7 @@ function DateField({ baseId, min, value, error, onChange }: DateFieldProps) {
         Date de fermeture
       </label>
       <input
+        ref={inputRef}
         id={`${baseId}-date`}
         className={shared.input}
         type="date"
