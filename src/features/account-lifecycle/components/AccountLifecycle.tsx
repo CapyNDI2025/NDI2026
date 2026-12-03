@@ -137,7 +137,7 @@ export function AccountLifecycle({ client, storage }: AccountLifecycleProps) {
     void perform(action)
   }
   return (
-    <div aria-busy={busy}>
+    <div className={styles.namibTheme} data-theme="namib" aria-busy={busy}>
       <p role="alert" className={`${shared.error} ${styles.alert}`}>
         {error}
       </p>
