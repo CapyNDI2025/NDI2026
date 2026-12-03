@@ -39,12 +39,12 @@ export function AdminQueue({ accounts, selectedId, onSelect }: AdminQueueProps) 
             {items.length === 0 ? (
               <p className={shared.muted}>Rien ici</p>
             ) : (
-              <ul className={styles.list}>
+              <ul className={shared.list}>
                 {items.map((account) => (
                   <li key={account.id}>
                     <button
                       type="button"
-                      className={`${shared.button} ${styles.item}`}
+                      className={`${shared.option} ${styles.item}`}
                       aria-pressed={account.id === selectedId}
                       onClick={() => onSelect(account.id)}
                     >

@@ -26,10 +26,10 @@ function LoginGroup({ title, options, onLogin }: LoginGroupProps) {
   return (
     <div className={shared.stack}>
       <h3 className={styles.heading}>{title}</h3>
-      <ul className={styles.list}>
+      <ul className={shared.list}>
         {options.map((option) => (
           <li key={option.id}>
-            <button type="button" className={`${shared.button} ${styles.option}`} onClick={() => onLogin(option.id)}>
+            <button type="button" className={shared.option} onClick={() => onLogin(option.id)}>
               <span>{option.name}</span>
               <span className={shared.badge}>{option.badge}</span>
             </button>
