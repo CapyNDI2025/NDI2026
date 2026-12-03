@@ -75,6 +75,12 @@ const toEveryone: (kind: NotificationKind, subject: string, body: (context: Cont
     lines: body(context),
   })
 
+const acknowledgement = toMember('request_acknowledged', 'Demande bien reçue', () => [
+  "Votre demande d'accès au cockpit de mission est bien enregistrée.",
+  "Prochaine étape : un administrateur du QG la prend en charge, puis l'examine.",
+  'Vous serez prévenu(e) ici à chaque changement de statut.',
+])
+
 const DRAFT_BUILDERS: Readonly<Record<LifecycleEventType, DraftBuilder>> = {
   start_review: toMember('review_started', "Votre demande est en cours d'examen", () => [
     "Le QG a pris en charge votre demande d'accès : un administrateur l'examine.",
@@ -136,6 +142,11 @@ export function notificationForSubmission(
     id,
     now,
   )
+}
+
+/** Accusé de réception adressé au demandeur. */
+export function notificationForAcknowledgement(account: Account, id: string, now: number): Notification {
+  return finalize(acknowledgement({ after: account, reason: '', staff: [], now }), account.id, id, now)
 }
 
 export function notificationForEvent(

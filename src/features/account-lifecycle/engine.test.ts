@@ -113,7 +113,7 @@ describe('currentTime and resolveActor', () => {
 })
 
 describe('submitRequest', () => {
-  it('creates a submitted account owned by the applicant and alerts the admins', () => {
+  it('creates a submitted account owned by the applicant, alerts the admins and acknowledges receipt', () => {
     const { state, accountId } = submitRequest(frozenState({ accounts: [] }), makeRequest(), counter(), NOW)
 
     expect(accountId).toBe('id-1')
@@ -123,6 +123,7 @@ describe('submitRequest', () => {
     ])
     expect(state.notifications).toEqual([
       expect.objectContaining({ id: 'id-3', at: NOW, kind: 'request_received', accountId, to: [ADMIN.id] }),
+      expect.objectContaining({ id: 'id-4', at: NOW, kind: 'request_acknowledged', accountId, to: [accountId] }),
     ])
   })
 
@@ -327,9 +328,10 @@ describe('bootstrapState', () => {
     expect(state.notifications).toEqual([
       expect.objectContaining({ id: 'id-1', at: activatedAt, kind: 'activation_recap', to: [MEMBER_ID, ADMIN.id, LEAD.id] }),
       expect.objectContaining({ id: 'id-2', at: NOW, kind: 'request_received', accountId: 'pending', to: [ADMIN.id] }),
-      expect.objectContaining({ id: 'id-3', at: pausedAt, kind: 'request_paused', accountId: 'paused', to: ['paused'] }),
+      expect.objectContaining({ id: 'id-3', at: NOW, kind: 'request_acknowledged', accountId: 'pending', to: ['pending'] }),
+      expect.objectContaining({ id: 'id-4', at: pausedAt, kind: 'request_paused', accountId: 'paused', to: ['paused'] }),
     ])
-    expect(state.notifications[2]?.lines.join(' ')).toContain(PAUSE_REASON)
+    expect(state.notifications[3]?.lines.join(' ')).toContain(PAUSE_REASON)
     expect(state.accounts).toBe(seed.accounts)
     expect(parseState(state)).toEqual(state)
   })
@@ -358,7 +360,7 @@ describe('bootstrapState', () => {
     [LEAD.id, ['activation_recap']],
     ['demo-member', ['activation_recap']],
     ['demo-paused', ['request_paused']],
-    ['demo-pending', []],
+    ['demo-pending', ['request_acknowledged']],
   ])('fills the inbox of %s from the demo seed', (userId, kinds) => {
     const state = bootstrapState(deepFreeze(seedState(NOW)), counter(), NOW)
 
@@ -410,6 +412,7 @@ describe('full journey', () => {
       'request_resumed',
       'request_paused',
       'review_started',
+      'request_acknowledged',
     ])
     expect(kindsOf(inboxFor(closed, ADMIN.id))).toEqual([...sharedWithStaff, 'request_received'])
 
