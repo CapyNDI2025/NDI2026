@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import { ACTOR_ROLE_LABELS, STATUS_LABELS } from '../labels.ts'
 import type { Account, StaffMember } from '../types.ts'
 import shared from '../shared.module.css'
@@ -16,6 +17,8 @@ interface LoginGroupProps {
 }
 
 interface LoginPanelProps {
+  /** Reçoit le focus quand le conteneur le demande (retour à la connexion). */
+  readonly titleRef?: Ref<HTMLHeadingElement>
   readonly staff: readonly StaffMember[]
   readonly accounts: readonly Account[]
   readonly onLogin: (userId: string) => void
@@ -41,7 +44,7 @@ function LoginGroup({ title, options, onLogin }: LoginGroupProps) {
 }
 
 /** Comptes de démonstration : aucun mot de passe, le choix du compte suffit à ouvrir la session. */
-export function LoginPanel({ staff, accounts, onLogin, onRequestAccess }: LoginPanelProps) {
+export function LoginPanel({ titleRef, staff, accounts, onLogin, onRequestAccess }: LoginPanelProps) {
   const staffOptions = staff.map((member) => ({
     id: member.id,
     name: member.displayName,
@@ -57,7 +60,9 @@ export function LoginPanel({ staff, accounts, onLogin, onRequestAccess }: LoginP
 
   return (
     <section className={shared.panel}>
-      <h2 className={shared.title}>Connexion</h2>
+      <h2 className={shared.title} ref={titleRef} tabIndex={-1}>
+        Connexion
+      </h2>
       <p className={styles.notice}>
         <strong>Mode démonstration : aucun mot de passe.</strong> Choisissez un compte de test pour l'ouvrir.
       </p>

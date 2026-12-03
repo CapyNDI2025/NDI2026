@@ -71,6 +71,11 @@ function setup({ load = () => Promise.resolve({ state: STATE, now: NOW }), userI
   return { client, user, push }
 }
 
+/** Le compte du nouveau venu arrive dans l'état publié. */
+function pushNewcomer(push: ReturnType<typeof setup>['push']) {
+  push({ state: { ...STATE, accounts: [...STATE.accounts, makeAccount({ id: 'account-new', request: NEWCOMER })] }, now: NOW })
+}
+
 async function submitNewcomerRequest(user: User) {
   await user.click(screen.getByLabelText(/^Nom complet/))
   await user.keyboard(`${NEWCOMER.fullName}{Tab}${NEWCOMER.email}{Enter}`)
@@ -98,7 +103,7 @@ describe('AccountLifecycle', () => {
   it('opens the HQ space for a staff member, follows the demo clock and sends their actions', async () => {
     const { client, user, push } = setup()
     await user.click(await screen.findByRole('button', { name: /Camille Durand/ }))
-    expect(screen.getByRole('heading', { name: 'Espace QG' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Espace QG' })).toHaveFocus()
     expect(readSession(sessionStorage)).toEqual({ userId: ADMIN.id })
 
     push({ state: { ...STATE, clockOffsetMs: DAY_MS }, now: NOW + DAY_MS })
@@ -115,7 +120,7 @@ describe('AccountLifecycle', () => {
   it('lets a member complete an onboarding step and schedule the closure', async () => {
     const { client, user } = setup()
     await user.click(await screen.findByRole('button', { name: /Léa Martin/ }))
-    expect(screen.getByRole('heading', { name: 'Bonjour Léa' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Bonjour Léa' })).toHaveFocus()
 
     await user.click(screen.getByRole('button', { name: 'Marquer « Compléter mon profil » comme fait' }))
     await user.type(screen.getByLabelText('Date de fermeture'), '2026-12-20')
@@ -137,7 +142,9 @@ describe('AccountLifecycle', () => {
   it('walks a newcomer from the access request to the live tracking of their file', async () => {
     const { client, user, push } = setup()
     await user.click(await screen.findByRole('button', { name: 'Demander un accès' }))
+    expect(screen.getByRole('heading', { name: 'Demande d’accès à l’expédition' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(screen.getByRole('heading', { name: 'Connexion' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Demander un accès' }))
     await submitNewcomerRequest(user)
     expect(client.submitRequest).toHaveBeenCalledWith(NEWCOMER)
@@ -146,8 +153,25 @@ describe('AccountLifecycle', () => {
     expect(readSession(sessionStorage)).toEqual({ userId: 'account-new' })
     expect(screen.getByRole('heading', { name: 'Demande envoyée, Noa !' })).toBeInTheDocument()
 
-    push({ state: { ...STATE, accounts: [...STATE.accounts, makeAccount({ id: 'account-new', request: NEWCOMER })] }, now: NOW })
-    expect(screen.getByRole('heading', { name: 'Bonjour Noa' })).toBeInTheDocument()
+    pushNewcomer(push)
+    expect(screen.getByRole('heading', { name: 'Bonjour Noa' })).toHaveFocus()
+  })
+
+  it('leaves the focus alone on the first render and on an update from another tab', async () => {
+    const { push } = setup({ userId: 'account-new' })
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).not.toHaveFocus()
+
+    pushNewcomer(push)
+    expect(screen.getByRole('heading', { name: 'Bonjour Noa' })).not.toHaveFocus()
+  })
+
+  it('spends the focus request on the next screen only, not on a later update from another tab', async () => {
+    const { user, push } = setup()
+    await user.click(await screen.findByRole('button', { name: /Léa Martin/ }))
+    expect(screen.getByRole('heading', { name: 'Bonjour Léa' })).toHaveFocus()
+
+    push({ state: { ...STATE, accounts: [PENDING] }, now: NOW })
+    expect(screen.getByRole('heading', { name: 'Connexion' })).not.toHaveFocus()
   })
 
   it('reports a refused action in the alert region, then clears it when switching account', async () => {
@@ -157,7 +181,7 @@ describe('AccountLifecycle', () => {
     expect(await screen.findByText("Vous n'avez pas le droit d'effectuer cette action.")).toHaveAttribute('role', 'alert')
 
     await user.click(screen.getByRole('button', { name: 'Changer de compte' }))
-    expect(screen.getByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Connexion' })).toHaveFocus()
     expect(screen.getByRole('alert')).toBeEmptyDOMElement()
     expect(readSession(sessionStorage)).toBeNull()
   })

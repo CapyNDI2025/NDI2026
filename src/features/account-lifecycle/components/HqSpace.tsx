@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { Ref } from 'react'
 import { EQUIPMENT_LABELS, EXPEDITION_ROLE_LABELS, STATUS_LABELS } from '../labels.ts'
 import { formatDate, isoDateToEpoch } from '../format.ts'
 import { availableEvents } from '../machine.ts'
@@ -15,6 +16,8 @@ import { StatusTracker } from './StatusTracker.tsx'
 import styles from './HqSpace.module.css'
 
 interface HqSpaceProps {
+  /** Reçoit le focus quand le conteneur le demande (ouverture de l'espace). */
+  readonly titleRef?: Ref<HTMLHeadingElement>
   readonly staffMember: StaffMember
   readonly accounts: readonly Account[]
   readonly now: number
@@ -57,6 +60,7 @@ function RequestDetails({ account }: { readonly account: Account }) {
 }
 
 export function HqSpace({
+  titleRef,
   staffMember,
   accounts,
   now,
@@ -91,7 +95,9 @@ export function HqSpace({
 
   return (
     <div className={shared.stack}>
-      <h2 className={shared.title}>Espace QG</h2>
+      <h2 className={shared.title} ref={titleRef} tabIndex={-1}>
+        Espace QG
+      </h2>
       <div className={styles.layout}>
         <section aria-label="File des demandes">
           <AdminQueue accounts={accounts} selectedId={selected?.id ?? null} onSelect={handleSelect} />

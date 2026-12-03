@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { ReactNode, Ref } from 'react'
 import type { LifecycleClient } from '../client.ts'
 import { inboxFor } from '../engine.ts'
 import { epochToIsoDate } from '../format.ts'
@@ -36,6 +36,8 @@ interface ViewProps {
   readonly onSwitch: SwitchUser
   /** Étape hors connexion choisie par l'utilisateur (demande d'accès, annulation) : l'alerte précédente est effacée. */
   readonly onNavigate: () => void
+  /** Titre de l'écran affiché : il reçoit le focus après une bascule demandée dans cet onglet. */
+  readonly titleRef: Ref<HTMLHeadingElement>
 }
 
 type GuestStep =
@@ -43,7 +45,7 @@ type GuestStep =
   | { readonly kind: 'submitted'; readonly accountId: string; readonly fullName: string }
 
 /** Connexion → demande → confirmation. Le suivi s'ouvre dès que le compte créé arrive dans l'état. */
-function GuestFlow({ state, now, client, run, busy, onSwitch, onNavigate }: ViewProps) {
+function GuestFlow({ state, now, client, run, busy, onSwitch, onNavigate, titleRef }: ViewProps) {
   const [step, setStep] = useState<GuestStep>({ kind: 'login' })
   const show = (kind: 'login' | 'request') => {
     onNavigate()
@@ -59,10 +61,13 @@ function GuestFlow({ state, now, client, run, busy, onSwitch, onNavigate }: View
         setStep({ kind: 'submitted', accountId, fullName: request.fullName })
       })
     }
-    return <RequestForm today={epochToIsoDate(now)} busy={busy} onSubmit={submit} onCancel={() => show('login')} />
+    return (
+      <RequestForm titleRef={titleRef} today={epochToIsoDate(now)} busy={busy} onSubmit={submit}
+        onCancel={() => show('login')} />
+    )
   }
   return (
-    <LoginPanel staff={state.staff} accounts={state.accounts} onLogin={onSwitch}
+    <LoginPanel titleRef={titleRef} staff={state.staff} accounts={state.accounts} onLogin={onSwitch}
       onRequestAccess={() => show('request')} />
   )
 }
@@ -89,10 +94,11 @@ function SignedIn({ name, onSwitch, children }: SignedInProps) {
   )
 }
 
-function HqView({ staffMember, state, now, client, run, busy }: ViewProps & { readonly staffMember: StaffMember }) {
+function HqView({ staffMember, state, now, client, run, busy, titleRef }: ViewProps & { readonly staffMember: StaffMember }) {
   const userId = staffMember.id
   return (
-    <HqSpace staffMember={staffMember} accounts={state.accounts} now={now} inbox={inboxFor(state, userId)} busy={busy}
+    <HqSpace titleRef={titleRef} staffMember={staffMember} accounts={state.accounts} now={now}
+      inbox={inboxFor(state, userId)} busy={busy}
       onAction={(accountId, event) => run(() => client.dispatch(userId, accountId, event))}
       onAdvanceClock={(ms) => {
         void run(() => client.advanceClock(userId, ms))
@@ -103,13 +109,13 @@ function HqView({ staffMember, state, now, client, run, busy }: ViewProps & { re
   )
 }
 
-function MemberView({ account, state, now, client, run, busy }: ViewProps & { readonly account: Account }) {
+function MemberView({ account, state, now, client, run, busy, titleRef }: ViewProps & { readonly account: Account }) {
   const userId = account.id
   const send = (event: LifecycleEvent) => {
     void run(() => client.dispatch(userId, userId, event))
   }
   return (
-    <MemberSpace account={account} now={now} inbox={inboxFor(state, userId)} busy={busy}
+    <MemberSpace titleRef={titleRef} account={account} now={now} inbox={inboxFor(state, userId)} busy={busy}
       onCompleteStep={(stepId) => {
         void run(() => client.completeOnboarding(userId, userId, stepId))
       }}
@@ -140,15 +146,40 @@ function Screen({ session, ...view }: ViewProps & { readonly session: DemoSessio
   return <GuestFlow {...view} />
 }
 
+/**
+ * Après une bascule demandée dans cet onglet (connexion, changement de compte, demande d'accès, annulation),
+ * le focus passe au titre de l'écran suivant dès qu'il est monté. Le premier rendu et les mises à jour venues
+ * d'un autre onglet ne le déplacent pas : seule une action de l'utilisateur arme la demande.
+ */
+function useScreenTitleFocus() {
+  const [title, setTitle] = useState<HTMLHeadingElement | null>(null)
+  const requested = useRef(false)
+  useEffect(() => {
+    if (title !== null && requested.current) {
+      requested.current = false
+      title.focus()
+    }
+  }, [title])
+  const requestFocus = () => {
+    requested.current = true
+  }
+  return { titleRef: setTitle, requestFocus }
+}
+
 /** Conteneur du défi « Jour 1 → Dernier jour » : données via le client, session de démo propre à l'onglet. */
 export function AccountLifecycle({ client, storage }: AccountLifecycleProps) {
   const { snapshot, error, busy, perform, clearError } = useLifecycle(client)
   const [session, setSession] = useState(() => readSession(storage))
+  const { titleRef, requestFocus } = useScreenTitleFocus()
+  const navigate = () => {
+    clearError()
+    requestFocus()
+  }
   const switchUser: SwitchUser = (userId) => {
     const next = userId === null ? null : { userId }
     writeSession(storage, next)
     setSession(next)
-    clearError()
+    navigate()
   }
   const running = useRef(false)
   /** Une action à la fois : la garde ne dépend pas du rendu, un double-clic n'envoie donc qu'une requête. */
@@ -170,7 +201,7 @@ export function AccountLifecycle({ client, storage }: AccountLifecycleProps) {
         <p className={shared.muted}>Chargement de l’expédition…</p>
       ) : (
         <Screen state={snapshot.state} now={snapshot.now} client={client} run={run} busy={busy} onSwitch={switchUser}
-          onNavigate={clearError} session={session} />
+          onNavigate={navigate} titleRef={titleRef} session={session} />
       )}
     </div>
   )
