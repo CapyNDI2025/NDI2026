@@ -76,6 +76,35 @@ Les autres messages ne concernent pas tout le monde. La nouvelle demande part au
 
 Le chef de mission peut programmer ou annuler une fermeture, comme le QG (`machine.ts`). Seul le QG valide, met en pause ou refuse.
 
+## Fiabilité et confort : les ajouts récents
+
+Chaque point est vérifié dans le code.
+
+| Ajout | Ce que fait l'application | Où |
+|---|---|---|
+| Accusé de réception | Dès l'envoi, le demandeur reçoit « Demande bien reçue » dans sa boîte, avec la prochaine étape | `notifications.ts` (`notificationForAcknowledgement`), `engine.ts` |
+| Identifiants uniques | Deux homonymes obtiennent `lea.martin`, `lea.martin2`, `lea.martin3`. Le récapitulatif affiche l'identifiant final | `machine.ts` (`uniqueLogin`), `engine.ts` |
+| Garde contre la double soumission | Une action à la fois, protégée par une `ref` hors rendu : un double-clic n'envoie qu'une requête. Les boutons sont aussi désactivés pendant l'envoi | `components/AccountLifecycle.tsx` (`run`), `useLifecycle.ts` |
+| Focus après changement de compte | Après connexion, changement de compte, demande d'accès ou annulation, le focus passe au titre de l'écran suivant. Les mises à jour venues d'un autre onglet ne le déplacent pas | `components/AccountLifecycle.tsx` (`useScreenTitleFocus`) |
+| Thème clair Namib | Toute la page `/acces` est sous les jetons Namib Flow | `components/AccessPage.module.css`, `src/styles/tokens.css` |
+| Mode fatigue | Bouton dans l'en-tête : texte agrandi, cibles de 44 px, texte secondaire en pleine couleur, animations coupées. La préférence est conservée dans le navigateur | `src/features/comfort/`, `AccessPage.tsx` |
+| Repli local | Si `/api/health` ne répond pas sain, l'application passe en démonstration locale (`localStorage`, synchronisée entre onglets) avec les mêmes règles et les mêmes messages | `api-mode.ts`, `create-client.ts`, `client-local.ts` |
+| Base corrompue refusée | Au démarrage, une base illisible ou non conforme lève `CorruptStateError` : le serveur ne démarre pas, rien n'est réamorcé ni modifié | `server/lifecycle/repository.ts`, `service.ts` |
+
+Contrastes du thème Namib, calculés avec la formule WCAG 2.x à partir des jetons de `tokens.css` et de `AccessPage.module.css` :
+
+| Texte | Fond | Rapport | Seuil AA (4,5:1) |
+|---|---|---|---|
+| Texte principal `#161C24` | Cartes `#FFFFFF` | 17,13:1 | Atteint |
+| Texte principal `#161C24` | Page `#F7F8FA` | 16,12:1 | Atteint |
+| Texte secondaire `#4A5568` | Cartes `#FFFFFF` | 7,53:1 | Atteint |
+| Texte secondaire `#4A5568` | Page `#F7F8FA` | 7,08:1 | Atteint |
+| Texte secondaire `#4A5568` | Survol `#EBF0F5` | 6,56:1 | Atteint |
+| Accent `#1C5400` | Cartes `#FFFFFF` | 9,06:1 | Atteint |
+| Danger `#B91C1C` | Cartes `#FFFFFF` | 6,47:1 | Atteint |
+
+Ces rapports sont calculés, pas testés automatiquement : aucun test du dépôt ne les mesure.
+
 ## Scénario de vidéo (2 minutes)
 
 Deux onglets côte à côte : membre à gauche (Léa Martin), QG à droite (Camille Durand).
