@@ -110,7 +110,7 @@ describe('ClosurePanel', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('refuses an invalid earliest date configuration safely', async () => {
+  it('skips the lower bound check when earliestDate is not a valid date', async () => {
     const user = userEvent.setup()
     const { onSchedule } = renderPanel(active, { earliestDate: "n'importe quoi", countdown: null })
     fireEvent.change(screen.getByLabelText('Date de fermeture'), { target: { value: '2026-12-20' } })
@@ -123,6 +123,7 @@ describe('ClosurePanel', () => {
     const { onCancel } = renderPanel(scheduled(null))
     expect(screen.getByText(formatDate(CLOSE_AT))).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('9 j 23 h')
+    expect(screen.getByText('Fermeture dans')).toBeInTheDocument()
     expect(screen.getByText('Standard : 30 jours')).toBeInTheDocument()
     expect(screen.getByText('Rappel prévu 2 jours avant')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Annuler la fermeture' }))
@@ -157,5 +158,53 @@ describe('ClosurePanel', () => {
   it('renders nothing for a closed account without dates', () => {
     const { container } = renderPanel(makeAccount({ status: 'closed' }), { countdown: null })
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('resets the form when another account is displayed', async () => {
+    const user = userEvent.setup()
+    const props = {
+      earliestDate: EARLIEST,
+      countdown: null,
+      canManage: true,
+      onSchedule: vi.fn<(closeAt: number, retention: RetentionPolicy) => void>(),
+      onCancel: vi.fn<() => void>(),
+    }
+    const { rerender } = render(<ClosurePanel account={active} {...props} />)
+    const input = screen.getByLabelText('Date de fermeture')
+    fireEvent.change(input, { target: { value: '2026-12-20' } })
+    await user.click(screen.getByRole('radio', { name: 'Longue : 1 an' }))
+    fireEvent.change(input, { target: { value: '' } })
+    await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+
+    rerender(<ClosurePanel account={makeAccount({ id: 'account-2', status: 'active' })} {...props} />)
+
+    expect(screen.getByLabelText('Date de fermeture')).toHaveValue('')
+    expect(screen.getByRole('radio', { name: 'Standard : 30 jours' })).toBeChecked()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('moves focus to the new heading on a status change, not on an account change', () => {
+    const props = {
+      earliestDate: EARLIEST,
+      countdown: null,
+      canManage: true,
+      onSchedule: vi.fn<(closeAt: number, retention: RetentionPolicy) => void>(),
+      onCancel: vi.fn<() => void>(),
+    }
+    const { rerender } = render(<ClosurePanel account={active} {...props} />)
+    expect(document.body).toHaveFocus()
+
+    rerender(<ClosurePanel account={scheduled(null)} {...props} />)
+    const banner = screen.getByRole('heading', { name: 'Fermeture programmée' })
+    expect(banner).toHaveFocus()
+
+    rerender(<ClosurePanel account={active} {...props} />)
+    const form = screen.getByRole('heading', { name: 'Départ maîtrisé' })
+    expect(form).toHaveFocus()
+
+    form.blur()
+    rerender(<ClosurePanel account={makeAccount({ id: 'account-3', status: 'closure_scheduled', closure: scheduled(null).closure })} {...props} />)
+    expect(document.body).toHaveFocus()
   })
 })

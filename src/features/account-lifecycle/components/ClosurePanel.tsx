@@ -1,4 +1,4 @@
-import { useId, useState, type ChangeEvent, type SyntheticEvent } from 'react'
+import { useEffect, useId, useRef, useState, type ChangeEvent, type RefObject, type SyntheticEvent } from 'react'
 import { RETENTION_DAYS } from '../config.ts'
 import { formatDate, isoDateToEpoch } from '../format.ts'
 import { EVENT_LABELS, RETENTION_LABELS } from '../labels.ts'
@@ -29,17 +29,36 @@ function validateDate(value: string, earliestDate: string): { readonly closeAt: 
   return { closeAt }
 }
 
+/** Après une action utilisateur le bloc est remplacé : le focus passe au titre du nouvel état. */
+function useFocusOnStatusChange(account: Account): RefObject<HTMLHeadingElement | null> {
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const previous = useRef({ id: account.id, status: account.status })
+  useEffect(() => {
+    if (previous.current.id === account.id && previous.current.status !== account.status) {
+      headingRef.current?.focus()
+    }
+    previous.current = { id: account.id, status: account.status }
+  }, [account.id, account.status])
+  return headingRef
+}
+
 export function ClosurePanel({ account, earliestDate, countdown, canManage, onSchedule, onCancel }: ClosurePanelProps) {
+  const headingRef = useFocusOnStatusChange(account)
   if (account.status === 'active') {
     return canManage ? (
-      <ScheduleForm earliestDate={earliestDate} onSchedule={onSchedule} />
+      <ScheduleForm
+        key={account.id}
+        headingRef={headingRef}
+        earliestDate={earliestDate}
+        onSchedule={onSchedule}
+      />
     ) : null
   }
   if (account.status === 'closure_scheduled' && account.closure !== null) {
     const { closeAt, retention, reminderSentAt } = account.closure
     return (
       <section className={shared.panel} aria-labelledby="closure-scheduled-title">
-        <h2 className={shared.title} id="closure-scheduled-title">
+        <h2 className={shared.title} id="closure-scheduled-title" ref={headingRef} tabIndex={-1}>
           Fermeture programmée
         </h2>
         <dl className={styles.facts}>
@@ -49,12 +68,15 @@ export function ClosurePanel({ account, earliestDate, countdown, canManage, onSc
           <dd>{RETENTION_LABELS[retention]}</dd>
           <dt>Rappel</dt>
           <dd>{reminderSentAt === null ? 'Rappel prévu 2 jours avant' : `Rappel envoyé le ${formatDate(reminderSentAt)}`}</dd>
+          {countdown !== null && (
+            <>
+              <dt>Fermeture dans</dt>
+              <dd>
+                <output className={styles.countdown}>{countdown}</output>
+              </dd>
+            </>
+          )}
         </dl>
-        {countdown !== null && (
-          <output className={styles.countdown}>
-            {countdown}
-          </output>
-        )}
         {canManage && (
           <div className={shared.row}>
             <button type="button" className={shared.button} onClick={onCancel}>
@@ -68,7 +90,7 @@ export function ClosurePanel({ account, earliestDate, countdown, canManage, onSc
   if (account.status === 'closed' && account.closedAt !== null && account.purgeAt !== null) {
     return (
       <section className={shared.panel} aria-labelledby="closure-closed-title">
-        <h2 className={shared.title} id="closure-closed-title">
+        <h2 className={shared.title} id="closure-closed-title" ref={headingRef} tabIndex={-1}>
           Compte fermé
         </h2>
         <dl className={styles.facts}>
@@ -84,11 +106,12 @@ export function ClosurePanel({ account, earliestDate, countdown, canManage, onSc
 }
 
 interface ScheduleFormProps {
+  readonly headingRef: RefObject<HTMLHeadingElement | null>
   readonly earliestDate: string
   readonly onSchedule: (closeAt: number, retention: RetentionPolicy) => void
 }
 
-function ScheduleForm({ earliestDate, onSchedule }: ScheduleFormProps) {
+function ScheduleForm({ headingRef, earliestDate, onSchedule }: ScheduleFormProps) {
   const baseId = useId()
   const errorId = `${baseId}-error`
   const [date, setDate] = useState('')
@@ -113,7 +136,9 @@ function ScheduleForm({ earliestDate, onSchedule }: ScheduleFormProps) {
 
   return (
     <form className={shared.panel} onSubmit={handleSubmit} noValidate>
-      <h2 className={shared.title}>Départ maîtrisé</h2>
+      <h2 className={shared.title} ref={headingRef} tabIndex={-1}>
+        Départ maîtrisé
+      </h2>
       <div className={shared.field}>
         <label className={shared.label} htmlFor={`${baseId}-date`}>
           Date de fermeture
@@ -134,29 +159,41 @@ function ScheduleForm({ earliestDate, onSchedule }: ScheduleFormProps) {
           </p>
         )}
       </div>
-      <fieldset className={styles.retentionGroup}>
-        <legend className={styles.legend}>Conservation des données</legend>
-        {RETENTION_POLICIES.map((policy) => (
-          <label key={policy} className={styles.radio}>
-            <input
-              type="radio"
-              name={`${baseId}-retention`}
-              value={policy}
-              checked={retention === policy}
-              onChange={() => setRetention(policy)}
-            />
-            {RETENTION_LABELS[policy]}
-          </label>
-        ))}
-        <p className={shared.muted}>
-          Vos données seront supprimées définitivement {RETENTION_DAYS[retention]} jours après la fermeture du compte.
-        </p>
-      </fieldset>
+      <RetentionFieldset name={`${baseId}-retention`} value={retention} onChange={setRetention} />
       <div className={shared.row}>
         <button type="submit" className={`${shared.button} ${shared.primary}`}>
           {EVENT_LABELS.schedule_closure}
         </button>
       </div>
     </form>
+  )
+}
+
+interface RetentionFieldsetProps {
+  readonly name: string
+  readonly value: RetentionPolicy
+  readonly onChange: (policy: RetentionPolicy) => void
+}
+
+function RetentionFieldset({ name, value, onChange }: RetentionFieldsetProps) {
+  return (
+    <fieldset className={styles.retentionGroup}>
+      <legend className={styles.legend}>Conservation des données</legend>
+      {RETENTION_POLICIES.map((policy) => (
+        <label key={policy} className={styles.radio}>
+          <input
+            type="radio"
+            name={name}
+            value={policy}
+            checked={value === policy}
+            onChange={() => onChange(policy)}
+          />
+          {RETENTION_LABELS[policy]}
+        </label>
+      ))}
+      <p className={shared.muted}>
+        Vos données seront supprimées définitivement {RETENTION_DAYS[value]} jours après la fermeture du compte.
+      </p>
+    </fieldset>
   )
 }
