@@ -39,7 +39,7 @@ function ChecklistTiles({
           <span>{item.label}</span>
           <span className={`${styles.hudPill} ${item.checked ? styles.hudOk : ''}`}>
             {item.checked ? <Check size={14} aria-hidden="true" /> : null}
-            {item.checked ? 'OK' : 'TAP'}
+            {item.checked ? 'Fait' : 'À faire'}
           </span>
         </button>
       ))}
@@ -139,7 +139,7 @@ function StepFooter({ state, onReset }: StepFooterProps) {
   return (
     <div className={styles.footer}>
       <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={onReset}>
-        NOUVEAU RAID
+        Lancer un nouveau raid
       </button>
     </div>
   )
