@@ -20,12 +20,3 @@
   font-size: 18px;
   color: var(--accent);
 }
-
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}

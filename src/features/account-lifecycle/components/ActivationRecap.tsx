@@ -13,7 +13,6 @@ interface ActivationRecapProps {
 interface RecapItemProps {
   readonly label: string
   readonly children: ReactNode
-  readonly valueClassName?: string
 }
 
 const RECAP_STATUSES: readonly AccountStatus[] = ['active', 'closure_scheduled']
@@ -24,11 +23,11 @@ function displayDate(iso: string): string {
   return epoch === null ? iso : formatDate(epoch)
 }
 
-function RecapItem({ label, children, valueClassName }: RecapItemProps) {
+function RecapItem({ label, children }: RecapItemProps) {
   return (
     <div className={styles.item}>
       <dt className={shared.muted}>{label}</dt>
-      <dd className={valueClassName}>{children}</dd>
+      <dd>{children}</dd>
     </div>
   )
 }
@@ -46,8 +45,8 @@ export function ActivationRecap({ account }: ActivationRecapProps) {
         Votre compte est actif
       </h2>
       <dl className={styles.list}>
-        <RecapItem label="Identifiant" valueClassName={styles.login}>
-          {account.login}
+        <RecapItem label="Identifiant">
+          <code className={styles.login}>{account.login}</code>
         </RecapItem>
         <RecapItem label="Rôle">{EXPEDITION_ROLE_LABELS[request.expeditionRole]}</RecapItem>
         <RecapItem label="Accès">{ACCESS_SUMMARY}</RecapItem>
@@ -58,13 +57,13 @@ export function ActivationRecap({ account }: ActivationRecapProps) {
           {request.equipment.length === 0 ? (
             'Aucun équipement déclaré'
           ) : (
-            <ul className={styles.tags}>
+            <div className={shared.row}>
               {request.equipment.map((id) => (
-                <li key={id} className={shared.badge}>
+                <span key={id} className={shared.badge}>
                   {EQUIPMENT_LABELS[id]}
-                </li>
+                </span>
               ))}
-            </ul>
+            </div>
           )}
         </RecapItem>
       </dl>

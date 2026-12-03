@@ -3,7 +3,6 @@
   overflow: hidden;
   border-radius: 999px;
   background-color: var(--surface-hover);
-  border: 1px solid var(--border);
 }
 
 .fill {
@@ -12,15 +11,6 @@
   transform-origin: left center;
   transform: scaleX(var(--progress));
   transition: transform 250ms var(--ease-out);
-}
-
-.steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
 }
 
 .step {
