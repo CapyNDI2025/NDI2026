@@ -1,5 +1,26 @@
 # Défi « Jour 1 → Dernier jour » (FläktGroup) : rendu
 
+## Liens et comptes de test
+
+Le parcours est sur la route `/acces`.
+
+| Environnement | Lien | Remarque |
+|---|---|---|
+| Instance de test | https://pixelpostmortem-hq.tail2479d8.ts.net:8445/acces | Joignable uniquement depuis le tailnet de l'équipe |
+| En local | http://localhost:5173/acces | `docker compose up` |
+
+La connexion se fait sans mot de passe : on choisit son identité sur l'écran « Connexion ». Aucun secret n'est impliqué.
+
+| Rôle | Compte | Identifiant | État de départ |
+|---|---|---|---|
+| Administrateur | Camille Durand (QG : administration) | `staff-admin` | Valide, met en pause, refuse |
+| Utilisateur | Léa Martin | `lea.martin` (`demo-member`) | Compte actif |
+| Chef de mission | Sacha Morel | `staff-lead` | Destinataire des notifications |
+| Demande en attente | Noé Petit | `demo-pending` | Envoyée, il y a 2 h |
+| Demande en pause | Inès Roux | `demo-paused` | Motif : « Balise GPS en rupture : commande lancée » |
+
+Source : `src/features/account-lifecycle/seed.ts`. Un nouveau demandeur se crée aussi avec « Demander un accès ».
+
 ## Choix de conception
 
 Nous avons ancré le défi dans le sujet national : le compte est celui d'un membre d'expédition, et le QG est le rôle qui valide. Une demande
@@ -31,15 +52,6 @@ Le tout tient dans une image Docker minimale et reste simple à auditer.
 | Voyage dans le temps (démo) | Horloge de démonstration réservée à l'admin | `components/DemoClock.tsx`, `engine.ts` (`advanceClock`) |
 | Accessibilité : clavier, lecteur d'écran, contrastes | Libellés `useId`, `aria-live`, focus déplacé après action, `srOnly`, focus visible | `components/*.tsx`, `shared.module.css` |
 | Persistance et API | SQLite, routes REST, flux SSE, en-tête `X-Demo-User` | `server/db/database.ts`, `server/lifecycle/repository.ts`, `server/http/router.ts` |
-
-## Comptes de test
-
-La connexion se fait sans mot de passe en mode démo : on choisit son identité sur l'écran d'accueil. Aucun secret n'est impliqué.
-
-| Rôle | Nom | Identifiant interne | Identifiant de connexion |
-|---|---|---|---|
-| QG (admin) | Camille Durand | `staff-admin` | choix sur l'écran d'accueil |
-| Membre | Léa Martin | `demo-member` | `lea.martin` |
 
 ## Scénario de vidéo (2 minutes)
 
