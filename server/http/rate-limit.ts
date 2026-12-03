@@ -41,11 +41,17 @@ function refill(bucket: Bucket, capacity: number, refillPerSecond: number, now: 
 }
 
 function evictOverflow(buckets: Map<string, Bucket>, maxKeys: number): void {
-  while (buckets.size > maxKeys) {
-    for (const oldest of buckets.keys()) {
-      buckets.delete(oldest)
+  const overflow = buckets.size - maxKeys
+  if (overflow <= 0) {
+    return
+  }
+  let removed = 0
+  for (const oldest of buckets.keys()) {
+    if (removed >= overflow) {
       break
     }
+    buckets.delete(oldest)
+    removed += 1
   }
 }
 
