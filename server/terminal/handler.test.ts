@@ -1,17 +1,17 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { sendText } from '../http/respond.ts'
 import { startTestServer } from '../testing/http-server.ts'
-import { expectTerminalText, readOnlyService } from '../testing/terminal.ts'
-import { createTerminal } from './handler.ts'
+import { expectTerminalText, liveService } from '../testing/terminal.ts'
+import { createTerminal, type TerminalDeps } from './handler.ts'
 
 const CURL = { 'User-Agent': 'curl/8.5.0', Accept: '*/*' }
 
 /** Le terminal devant un faux site qui répond « site » à tout ce qu'il laisse passer. */
-async function start(): Promise<string> {
-  const terminal = createTerminal({ service: readOnlyService() })
-  const server = await startTestServer((req, res) => {
-    if (!terminal(req, res)) sendText(res, 200, 'site')
+async function start(service: TerminalDeps['service'] = liveService()): Promise<string> {
+  const terminal = createTerminal({ service })
+  const server = await startTestServer(async (req, res) => {
+    if (!(await terminal(req, res))) sendText(res, 200, 'site')
   })
   return server.url
 }
@@ -74,10 +74,88 @@ describe('createTerminal', () => {
     expect(response.status).toBe(200)
   })
 
+  it('turns an unexpected failure into a plain-text 500 instead of crashing', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const broken = { ...liveService(), snapshot: () => { throw new Error('base indisponible') } }
+
+    const response = await fetch(await start(broken), { headers: CURL })
+
+    expect(response.status).toBe(500)
+    expect(await response.text()).toContain('Station momentanément indisponible')
+    expect(error).toHaveBeenCalledWith('[terminal] erreur inattendue', expect.any(Error))
+  })
+
   it('refuses writes on read-only screens', async () => {
     const response = await fetch(await start(), { method: 'DELETE', headers: CURL })
 
     expect(response.status).toBe(405)
     expect(response.headers.get('allow')).toBe('GET, HEAD')
+  })
+})
+
+describe('terminal actions', () => {
+  const FORM = { ...CURL, 'Content-Type': 'application/x-www-form-urlencoded' }
+
+  async function post(url: string, body: string): Promise<{ readonly status: number; readonly text: string }> {
+    const response = await fetch(url, { method: 'POST', headers: FORM, body })
+    return { status: response.status, text: expectTerminalText(await response.text()) }
+  }
+
+  it('files an application that joins the shared register', async () => {
+    const url = await start()
+    const applied = await post(`${url}/postuler`, 'nom=Ada%20Lovelace&role=science')
+
+    expect(applied.status).toBe(201)
+    expect(applied.text).toContain('✓ Candidature reçue : dossier n°4, dans la file du QG.')
+    expect(applied.text).toContain(`Le site l’affiche déjà en direct : ${url}/acces`)
+    expect(applied.text).toContain('ADA LOVELACE · SCIENTIFIQUE')
+    expect(applied.text).toContain('action=examiner')
+    expect(await (await fetch(`${url}/equipe`, { headers: CURL })).text()).toContain('Ada Lovelace')
+  })
+
+  it('walks a dossier through the HQ decisions', async () => {
+    const url = await start()
+
+    const reviewed = await post(`${url}/dossier/3`, 'action=examiner')
+    expect(reviewed.status).toBe(200)
+    expect(reviewed.text).toContain('✓ Décision « examiner » enregistrée par Camille Durand (QG).')
+    expect(reviewed.text).toContain("● En cours d'examen")
+
+    const approved = await post(`${url}/dossier/3`, 'action=valider')
+    expect(approved.text).toContain('● Compte actif')
+    expect(approved.text).not.toContain('DÉCISIONS DU QG')
+  })
+
+  it.each([
+    ['/dossier/3', 'action=reprendre', 409, 'pas possible au statut actuel'],
+    ['/dossier/3', 'action=refuser', 400, 'Un motif est obligatoire'],
+    ['/dossier/3', 'action=effacer', 400, 'Action inconnue.'],
+    ['/dossier/99', 'action=valider', 404, 'Dossier introuvable.'],
+    ['/postuler', 'role=science', 400, 'Indiquez votre nom'],
+  ])('refuses POST %s %s with %i', async (path, body, status, message) => {
+    const refused = await post(`${await start()}${path}`, body)
+
+    expect(refused.status).toBe(status)
+    expect(refused.text).toContain('Transmission refusée')
+    expect(refused.text).toContain(message)
+  })
+
+  it('does not hide a storage failure behind a refusal', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const broken = { ...liveService(), submit: () => { throw new Error('disque plein') } }
+
+    const response = await fetch(`${await start(broken)}/postuler`, { method: 'POST', headers: FORM, body: 'nom=Ada' })
+
+    expect(response.status).toBe(500)
+  })
+
+  it('refuses a non-form body and writes on read-only screens', async () => {
+    const url = await start()
+    const json = await fetch(`${url}/postuler`, { method: 'POST', headers: CURL, body: '{}' })
+
+    expect(json.status).toBe(415)
+    for (const path of ['/equipe', '/postuler/1', '/dossier/3/x', '/']) {
+      expect((await fetch(url + path, { method: 'POST', headers: FORM, body: 'nom=Ada' })).status).toBe(405)
+    }
   })
 })

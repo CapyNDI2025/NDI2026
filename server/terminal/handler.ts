@@ -1,19 +1,17 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import { sendText } from '../http/respond.ts'
-import type { LifecycleService } from '../lifecycle/routes.ts'
-import { paint } from './ansi.ts'
 import { accountByNumber } from './dossiers.ts'
 import { dossierScreen } from './dossier.ts'
 import { homeScreen } from './home.ts'
-import { banner, indent, screen } from './layout.ts'
-import { commandsFooter } from './menu.ts'
+import { messageScreen } from './message.ts'
 import { missionScreen } from './mission.ts'
 import { siteUrl, wantsTerminal } from './negotiate.ts'
+import { handlePost, type Rendered, type WriteService } from './post.ts'
 import { teamScreen } from './team.ts'
 
 export interface TerminalDeps {
-  readonly service: Pick<LifecycleService, 'snapshot'>
+  readonly service: WriteService
 }
 
 /** Ce qu'un écran reçoit : l'adresse du site, l'état partagé, l'heure de démo et le paramètre de chemin. */
@@ -56,21 +54,22 @@ function isTerminalPath(path: string): boolean {
   return !path.slice(path.lastIndexOf('/')).includes('.')
 }
 
-function notFoundScreen(site: string): string {
-  return screen([
-    banner('NAMIB FLOW', 'Écran inconnu'),
-    [''],
-    indent([paint('Cette fréquence ne répond pas. Essayez plutôt :', 'alert')]),
-    commandsFooter(site),
-  ])
+function segmentsOf(path: string): readonly string[] {
+  return path.split('/').filter((segment) => segment !== '')
 }
 
-function render(path: string, request: Omit<ScreenRequest, 'param'>): { readonly status: number; readonly body: string } {
-  const [name = '', param, ...rest] = path.split('/').filter((segment) => segment !== '')
+function render(segments: readonly string[], request: Omit<ScreenRequest, 'param'>): Rendered {
+  const [name = '', param, ...rest] = segments
   const route = SCREEN_ROUTES.get(name)
   const body = rest.length === 0 ? route?.({ ...request, param }) : undefined
-  if (body === undefined || body === null) return { status: 404, body: notFoundScreen(request.site) }
+  if (body === undefined || body === null) {
+    return { status: 404, body: messageScreen(request.site, 'Écran inconnu', ['Cette fréquence ne répond pas. Essayez plutôt :']) }
+  }
   return { status: 200, body }
+}
+
+function isRead(method: string | undefined): boolean {
+  return method === 'GET' || method === 'HEAD'
 }
 
 /**
@@ -78,18 +77,31 @@ function render(path: string, request: Omit<ScreenRequest, 'param'>): { readonly
  * Renvoie `false` pour laisser le site répondre (navigateur, API, fichiers).
  */
 export function createTerminal({ service }: TerminalDeps): TerminalHandler {
-  return (req, res) => {
+  const respond: TerminalHandler = async (req, res) => {
     const path = pathOf(req)
     if (!isTerminalPath(path)) return false
     res.setHeader('Vary', 'Accept, User-Agent')
     if (!wantsTerminal(req.headers)) return false
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
+    const site = siteUrl(req.headers)
+    const segments = segmentsOf(path)
+    const written = req.method === 'POST' ? handlePost(req, segments, site, service) : null
+    if (written === null && !isRead(req.method)) {
       res.setHeader('Allow', 'GET, HEAD')
       sendText(res, 405, 'Méthode non autorisée sur cet écran.\n')
       return true
     }
-    const { status, body } = render(path, { site: siteUrl(req.headers), ...service.snapshot() })
+    const { status, body } = (await written) ?? render(segments, { site, ...service.snapshot() })
     sendText(res, status, body)
     return true
+  }
+  // Comme le routeur de l'API : une erreur imprévue devient un 500, jamais un rejet non géré qui arrêterait Node.
+  return async (req, res) => {
+    try {
+      return await respond(req, res)
+    } catch (error) {
+      console.error('[terminal] erreur inattendue', error)
+      sendText(res, 500, 'Station momentanément indisponible. Réessayez dans un instant.\n')
+      return true
+    }
   }
 }

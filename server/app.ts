@@ -52,8 +52,9 @@ export function createApp(
   return async (req, res) => {
     const path = pathOf(req)
     if (handleHealth(req, res, path, options.revision)) return
-    if (req.method === 'POST' && isApiPath(path) && options.allowMutation?.(req) === false) {
-      sendJson(res, 429, { error: 'rate_limited' })
+    if (req.method === 'POST' && options.allowMutation?.(req) === false) {
+      if (isApiPath(path)) sendJson(res, 429, { error: 'rate_limited' })
+      else sendText(res, 429, 'Trop de transmissions : réessayez dans quelques secondes.\n')
       return
     }
     if (await options.terminal?.(req, res)) return

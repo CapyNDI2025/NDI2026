@@ -4,9 +4,10 @@ import { EQUIPMENT_LABELS, EXPEDITION_ROLE_LABELS, STATUS_LABELS } from '../../s
 import { trackerView } from '../../src/features/account-lifecycle/tracker.ts'
 import type { Account, LifecycleState, TrackerStepState } from '../../src/features/account-lifecycle/types.ts'
 import { clean, padVisible, paint, type Tone } from './ansi.ts'
+import { decisionEntries } from './actions.ts'
 import { actorName, numberOf, shortDate, statusBadge } from './dossiers.ts'
 import { banner, fit, heading, indent, screen, wrap } from './layout.ts'
-import { commandsFooter } from './menu.ts'
+import { commandsFooter, menuLines } from './menu.ts'
 
 const STEP_MARKS: Readonly<Record<TrackerStepState, readonly [string, Tone]>> = {
   done: ['[✓]', 'mint'],
@@ -57,11 +58,19 @@ function history(state: LifecycleState, account: Account): readonly string[] {
 }
 
 /** Fiche d'un dossier : la même frise de suivi que le demandeur voit sur le site. */
-export function dossierScreen(site: string, state: LifecycleState, account: Account): string {
+export function dossierScreen(
+  site: string,
+  state: LifecycleState,
+  account: Account,
+  notice: readonly string[] = [],
+): string {
   const { request } = account
+  const number = numberOf(state, account.id)
+  const decisions = decisionEntries(state, account, number)
   return screen([
-    banner('NAMIB FLOW', `Dossier n°${numberOf(state, account.id)}`),
+    banner('NAMIB FLOW', `Dossier n°${number}`),
     [''],
+    notice.length > 0 ? [...indent(notice), ''] : [],
     [heading(`${fit(clean(request.fullName), 40)} · ${EXPEDITION_ROLE_LABELS[request.expeditionRole]}`)],
     indent(profile(account)),
     [''],
@@ -70,6 +79,7 @@ export function dossierScreen(site: string, state: LifecycleState, account: Acco
     [''],
     [heading('Historique')],
     indent(history(state, account)),
+    decisions.length > 0 ? ['', heading('Décisions du QG'), ...indent(menuLines(site, decisions))] : [],
     commandsFooter(site),
   ])
 }
