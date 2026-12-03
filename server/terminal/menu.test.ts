@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
-import { curlCommand, menuLines, SCREENS } from './menu.ts'
+import { expectTerminalText } from '../testing/terminal.ts'
+import { commandsFooter, curlCommand, menuLines, SCREENS } from './menu.ts'
 
 describe('menu', () => {
   it('builds read and write curl commands for the site', () => {
@@ -12,8 +13,15 @@ describe('menu', () => {
   })
 
   it('lists each entry as a label followed by its indented command', () => {
-    const lines = menuLines('http://localhost:8080', SCREENS).map((line) => stripVTControlCharacters(line))
+    const lines = menuLines('http://localhost:8080', [{ label: 'Accueil', path: '' }])
 
-    expect(lines).toEqual(['▸ Revenir à cet accueil', '  curl -sL http://localhost:8080'])
+    expect(lines.map((line) => stripVTControlCharacters(line))).toEqual(['▸ Accueil', '  curl -sL http://localhost:8080'])
+  })
+
+  it('ends every screen with the full command list', () => {
+    const footer = expectTerminalText(commandsFooter('https://namib.example.org').join('\n'))
+
+    expect(footer).toContain('COMMANDES')
+    for (const entry of SCREENS) expect(footer).toContain(`curl -sL https://namib.example.org${entry.path}\n`)
   })
 })

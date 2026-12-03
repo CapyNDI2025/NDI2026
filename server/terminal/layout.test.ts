@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
-import { banner, heading, indent, rule, screen, WIDTH } from './layout.ts'
+import { banner, fit, gauge, heading, indent, rule, screen, WIDTH, wrap } from './layout.ts'
 
 const plain = (lines: readonly string[]) => lines.map((line) => stripVTControlCharacters(line))
 
@@ -29,5 +29,23 @@ describe('layout', () => {
 
   it('joins blocks into one screen ending with a newline', () => {
     expect(screen([['a', 'b'], ['c']])).toBe('a\nb\nc\n')
+  })
+
+  it('truncates long text with an ellipsis', () => {
+    expect(fit('Namib', 10)).toBe('Namib')
+    expect(fit('Désert du Namib', 7)).toBe('Désert…')
+  })
+
+  it('wraps words within the width and truncates a single oversized word', () => {
+    expect(wrap('  Rallume les deux relais  puis rentre au camp ', 16)).toEqual(['Rallume les deux', 'relais puis', 'rentre au camp'])
+    expect(wrap(`a ${'x'.repeat(12)}`, 5)).toEqual(['a', 'xxxx…'])
+    expect(wrap('xxxxxxxxxxx', 5)).toEqual(['xxxx…'])
+    expect(wrap('   ', 10)).toEqual([])
+  })
+
+  it('draws a clamped gauge of the requested width', () => {
+    expect(stripVTControlCharacters(gauge(50, 10, 'mint'))).toBe('█████░░░░░')
+    expect(stripVTControlCharacters(gauge(140, 4, 'mint'))).toBe('████')
+    expect(stripVTControlCharacters(gauge(-5, 4, 'mint'))).toBe('░░░░')
   })
 })

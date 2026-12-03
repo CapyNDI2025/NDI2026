@@ -34,3 +34,33 @@ export function indent(lines: readonly string[]): readonly string[] {
 export function screen(blocks: readonly (readonly string[])[]): string {
   return `${blocks.flat().join('\n')}\n`
 }
+
+/** Tronque un texte brut à la largeur donnée, avec une ellipse. */
+export function fit(text: string, width: number): string {
+  const chars = [...text]
+  if (chars.length <= width) return text
+  return `${chars.slice(0, Math.max(0, width - 1)).join('')}…`
+}
+
+/** Coupe un texte brut en lignes d'au plus `width` caractères, aux espaces ; un mot trop long est tronqué. */
+export function wrap(text: string, width: number): readonly string[] {
+  const lines: string[] = []
+  let current = ''
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const candidate = current === '' ? word : `${current} ${word}`
+    if ([...candidate].length <= width) {
+      current = candidate
+      continue
+    }
+    if (current !== '') lines.push(current)
+    current = fit(word, width)
+  }
+  if (current !== '') lines.push(current)
+  return lines
+}
+
+/** Jauge de niveau (batterie, progression) sur `width` cases. */
+export function gauge(percent: number, width: number, tone: Tone): string {
+  const filled = Math.round((Math.min(100, Math.max(0, percent)) / 100) * width)
+  return paint('█'.repeat(filled), tone) + paint('░'.repeat(width - filled), 'muted')
+}

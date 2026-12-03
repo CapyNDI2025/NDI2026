@@ -1,0 +1,54 @@
+import { STATUS_LABELS } from '../../src/features/account-lifecycle/labels.ts'
+import type { Account, AccountStatus, ExpeditionRole, LifecycleState } from '../../src/features/account-lifecycle/types.ts'
+import { paint, type Tone } from './ansi.ts'
+
+const STATUS_TONES: Readonly<Record<AccountStatus, Tone>> = {
+  submitted: 'sun',
+  in_review: 'sun',
+  paused: 'alert',
+  rejected: 'alert',
+  active: 'mint',
+  closure_scheduled: 'mint',
+  closed: 'muted',
+}
+
+/** Libellés courts des rôles, pour tenir dans une colonne de tableau. */
+export const ROLE_SHORT: Readonly<Record<ExpeditionRole, string>> = {
+  explorer: 'Exploration',
+  medic: 'Médecine',
+  logistician: 'Logistique',
+  scientist: 'Science',
+}
+
+export function statusBadge(status: AccountStatus): string {
+  return paint(`● ${STATUS_LABELS[status]}`, STATUS_TONES[status])
+}
+
+/** Dossiers dans l'ordre d'arrivée : leur numéro (1, 2, 3…) sert d'adresse courte dans les commandes. */
+export function numberedAccounts(state: LifecycleState): readonly Account[] {
+  return state.accounts.toSorted((a, b) => a.createdAt - b.createdAt)
+}
+
+/** Dossier désigné par son numéro dans le chemin, ou `null`. */
+export function accountByNumber(state: LifecycleState, param: string | undefined): Account | null {
+  if (param === undefined || !/^\d{1,4}$/.test(param)) return null
+  return numberedAccounts(state)[Number(param) - 1] ?? null
+}
+
+export function numberOf(state: LifecycleState, accountId: string): number {
+  return numberedAccounts(state).findIndex((account) => account.id === accountId) + 1
+}
+
+/** `2026-12-10` devient `10/12/26`. */
+export function shortDate(iso: string): string {
+  const [year = '', month = '', day = ''] = iso.split('-')
+  return `${day}/${month}/${year.slice(2)}`
+}
+
+/** Nom affiché de l'auteur d'une étape : membre du QG, demandeur, ou automate. */
+export function actorName(state: LifecycleState, actorId: string): string {
+  const staff = state.staff.find((member) => member.id === actorId)
+  if (staff !== undefined) return `${staff.displayName} (QG)`
+  const account = state.accounts.find((candidate) => candidate.id === actorId)
+  return account?.request.fullName ?? 'Automatique'
+}

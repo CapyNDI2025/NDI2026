@@ -47,6 +47,26 @@ describe('createTerminal', () => {
     }
   })
 
+  it.each([
+    ['/equipe', "MEMBRES DE L'EXPÉDITION"],
+    ['/dossier/2', 'Dossier n°2'],
+    ['/dossier/2/', 'Dossier n°2'],
+  ])('serves %s from the shared data', async (path, title) => {
+    const response = await fetch(`${await start()}${path}`, { headers: CURL })
+
+    expect(response.status).toBe(200)
+    expect(expectTerminalText(await response.text())).toContain(title)
+  })
+
+  it.each(['/dossier', '/dossier/99', '/dossier/abc', '/constructor', '/__proto__', '/equipe/1'])(
+    'answers %s with the terminal 404',
+    async (path) => {
+      const response = await fetch(`${await start()}${path}`, { headers: CURL })
+
+      expect(response.status).toBe(404)
+    },
+  )
+
   it('ignores the query string and the fragment', async () => {
     const response = await fetch(`${await start()}/?couleur=1#ancre`, { headers: CURL })
 

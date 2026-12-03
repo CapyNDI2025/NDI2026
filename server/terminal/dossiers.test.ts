@@ -1,0 +1,31 @@
+// @vitest-environment node
+import { stripVTControlCharacters } from 'node:util'
+import { describe, expect, it } from 'vitest'
+import { demoState } from '../testing/terminal.ts'
+import { accountByNumber, actorName, numberedAccounts, numberOf, shortDate, statusBadge } from './dossiers.ts'
+
+describe('dossiers', () => {
+  it('numbers dossiers in arrival order', () => {
+    const state = demoState()
+
+    expect(numberedAccounts(state).map((account) => account.id)).toEqual(['demo-member', 'demo-paused', 'demo-pending'])
+    expect(numberOf(state, 'demo-pending')).toBe(3)
+    expect(numberOf(state, 'absent')).toBe(0)
+  })
+
+  it.each([['1', 'demo-member'], ['3', 'demo-pending']])('finds dossier n°%s', (param, id) => {
+    expect(accountByNumber(demoState(), param)?.id).toBe(id)
+  })
+
+  it.each([undefined, '0', '4', 'abc', '1e3', '12345', '-1'])('finds nothing for %s', (param) => {
+    expect(accountByNumber(demoState(), param)).toBeNull()
+  })
+
+  it('formats statuses, dates and actors', () => {
+    expect(stripVTControlCharacters(statusBadge('paused'))).toBe('● En pause')
+    expect(shortDate('2026-12-10')).toBe('10/12/26')
+    expect(actorName(demoState(), 'staff-admin')).toBe('Camille Durand (QG)')
+    expect(actorName(demoState(), 'demo-pending')).toBe('Noé Petit')
+    expect(actorName(demoState(), 'system')).toBe('Automatique')
+  })
+})
