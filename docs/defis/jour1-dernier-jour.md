@@ -1,0 +1,61 @@
+# Défi « Jour 1 → Dernier jour » (FläktGroup) : rendu
+
+## Choix de conception
+
+Nous avons ancré le défi dans le sujet national : le compte est celui d'un membre d'expédition, et le QG est le rôle qui valide. Une demande
+d'accès se déroule en trois étapes. Si un équipement n'est pas disponible, le QG met la demande en pause en indiquant un motif. Le demandeur le
+lit, et la reprise ne perd rien de l'historique. Le cycle de vie est une machine à états pure (`machine.ts`) : horloge et identifiants sont
+injectés, il n'y a ni DOM ni aléa, et chaque transition est testée, y compris les droits par rôle. Le suivi est en temps réel : le serveur
+diffuse un instantané à chaque changement par Server-Sent Events, donc le membre voit la décision du QG sans recharger la page. Côté RGPD, la
+fermeture se programme au moins 3 jours à l'avance, avec une durée de conservation au choix (30 jours ou 1 an). Un rappel part 2 jours avant
+l'échéance, puis la fermeture et la purge sont datées (`purgeAt`) ; une horloge de démonstration permet de montrer tout cela en direct. Le
+parcours est accessible : tout se fait au clavier, avec un focus géré après chaque action, des libellés associés, des annonces `aria-live` pour
+les changements de statut et `aria-current="step"` sur l'étape courante. Les contrastes sont d'au moins 4,5:1 et les animations respectent
+`prefers-reduced-motion`. Un mode fatigue réduit le bruit visuel et le mouvement. Le backend n'a aucune dépendance npm : Node 22 natif
+(`node:http`, TypeScript exécuté directement) et SQLite intégré (`node:sqlite`), avec des requêtes préparées et des migrations versionnées.
+Le tout tient dans une image Docker minimale et reste simple à auditer.
+
+## Parcours couvert
+
+| Élément attendu | Réalisation | Fichiers |
+|---|---|---|
+| Arrivée en plusieurs étapes | Formulaire de demande en 3 étapes avec validation | `validation.ts`, `components/RequestForm.tsx`, `components/RequestSteps.tsx` |
+| Validation par un autre rôle : accepté, refusé, en attente | Transitions réservées au QG, motif obligatoire pour pause et refus | `machine.ts`, `components/AdminQueue.tsx`, `components/AdminActions.tsx`, `components/ReasonForm.tsx`, `queue.ts` |
+| Mise en pause possible | Événements `pause` / `resume`, historique conservé à chaque passage | `machine.ts`, `labels.ts` |
+| Suivi en temps réel côté demandeur | Frise de statut, motif de pause visible, diffusion SSE | `tracker.ts`, `components/StatusTracker.tsx`, `server/http/sse.ts` |
+| Récapitulatif à l'activation | Notification (identifiant, accès, prochaines étapes) et panneau de récapitulatif | `notifications.ts`, `components/ActivationRecap.tsx`, `components/Inbox.tsx`, `machine.ts` (`makeLogin`) |
+| Prise en main guidée | 4 étapes (profil, matériel, contact d'urgence, tour du cockpit) | `onboarding.ts`, `components/OnboardingGuide.tsx`, `config.ts` |
+| Fermeture programmée avec échéance | Délai minimal de 3 jours, compte à rebours | `schedule.ts`, `components/ClosurePanel.tsx`, `config.ts` |
+| Durée de conservation standard / longue | 30 jours / 365 jours, date de purge calculée | `config.ts` (`RETENTION_DAYS`), `machine.ts` |
+| Rappel avant fermeture définitive | Rappel 2 jours avant, un seul par programmation, avant la fermeture dans le même tick | `schedule.ts`, `notifications.ts` (`reminderNotification`) |
+| Voyage dans le temps (démo) | Horloge de démonstration réservée à l'admin | `components/DemoClock.tsx`, `engine.ts` (`advanceClock`) |
+| Accessibilité : clavier, lecteur d'écran, contrastes | Libellés `useId`, `aria-live`, focus déplacé après action, `srOnly`, focus visible | `components/*.tsx`, `shared.module.css` |
+| Persistance et API | SQLite, routes REST, flux SSE, en-tête `X-Demo-User` | `server/db/database.ts`, `server/lifecycle/repository.ts`, `server/http/router.ts` |
+
+## Comptes de test
+
+La connexion se fait sans mot de passe en mode démo : on choisit son identité sur l'écran d'accueil. Aucun secret n'est impliqué.
+
+| Rôle | Nom | Identifiant interne | Identifiant de connexion |
+|---|---|---|---|
+| QG (admin) | Camille Durand | `staff-admin` | choix sur l'écran d'accueil |
+| Membre | Léa Martin | `demo-member` | `lea.martin` |
+
+## Scénario de vidéo (2 minutes)
+
+Deux onglets côte à côte : membre à gauche (Léa Martin), QG à droite (Camille Durand).
+
+| Minutage | Onglet | Action | Message à faire passer |
+|---|---|---|---|
+| 00:00 - 00:10 | les deux | Présentation de l'écran d'accueil, connexion de chaque onglet | Mode démo sans mot de passe, deux rôles distincts |
+| 00:10 - 00:30 | membre | Remplissage des 3 étapes de la demande (rôle, dates de mission, équipement), envoi | Validation étape par étape, erreurs lisibles au clavier |
+| 00:30 - 00:40 | QG | La demande apparaît dans la file sans recharger, clic sur « Démarrer l'examen » | Temps réel (SSE), statut « en cours » côté membre |
+| 00:40 - 01:00 | QG puis membre | Pause avec le motif « Matériel indisponible », puis lecture du motif côté membre | Cas du sujet national, motif obligatoire |
+| 01:00 - 01:10 | QG puis membre | Reprise, puis validation | L'historique garde chaque passage |
+| 01:10 - 01:25 | membre | Récapitulatif d'activation (identifiant, accès, prochaines étapes) | Récapitulatif envoyé aux personnes concernées |
+| 01:25 - 01:35 | membre | Prise en main guidée : quelques étapes validées au clavier | Focus géré, annonces lecteur d'écran |
+| 01:35 - 01:45 | QG | Fermeture programmée à J+4 avec conservation « longue », puis aperçu du compte à rebours | RGPD : durée de conservation au choix |
+| 01:45 - 01:50 | QG | Horloge de démonstration +3 jours | Rappel J-2 envoyé automatiquement |
+| 01:50 - 02:00 | QG puis membre | Horloge +2 jours supplémentaires : fermeture effective, date de purge affichée | Fermeture effective, date de purge programmée, tout est tracé |
+
+Avant d'enregistrer, remettre la démo à zéro (horloge réinitialisée, base de démonstration vierge).
