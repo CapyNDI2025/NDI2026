@@ -8,6 +8,8 @@ interface LoginOption {
   readonly id: string
   readonly name: string
   readonly badge: string
+  /** Distingue deux homonymes : identifiant du compte, sinon e-mail de la demande. */
+  readonly handle?: string
 }
 
 interface LoginGroupProps {
@@ -34,6 +36,7 @@ function LoginGroup({ title, options, onLogin }: LoginGroupProps) {
           <li key={option.id}>
             <button type="button" className={shared.option} onClick={() => onLogin(option.id)}>
               <span>{option.name}</span>
+              {option.handle !== undefined && <span className={styles.handle}>{option.handle}</span>}
               <span className={shared.badge}>{option.badge}</span>
             </button>
           </li>
@@ -55,6 +58,7 @@ export function LoginPanel({ titleRef, staff, accounts, onLogin, onRequestAccess
     .map((account) => ({
       id: account.id,
       name: account.request.fullName,
+      handle: account.login ?? account.request.email,
       badge: STATUS_LABELS[account.status],
     }))
 
