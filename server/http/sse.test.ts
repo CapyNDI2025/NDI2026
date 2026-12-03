@@ -107,6 +107,19 @@ describe('createEventHub', () => {
     expect(() => h.broadcast('after', {})).not.toThrow()
   })
 
+  it('keeps the heartbeat running while another client remains', async () => {
+    const { url, hub: h } = await start(20)
+    const first = await open(url)
+    const second = await open(url)
+    await readUntil(second.reader, ': connected')
+    await waitFor(() => h.size() === 2)
+
+    await first.reader.cancel()
+    await waitFor(() => h.size() === 1)
+
+    expect(await readUntil(second.reader, ': ping\n\n')).toContain(': ping')
+  })
+
   it('restarts the heartbeat for a client connecting after all others left', async () => {
     const { url, hub: h } = await start(20)
     const first = await open(url)

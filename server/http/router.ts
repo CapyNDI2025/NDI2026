@@ -23,8 +23,9 @@ interface Route {
 
 /** Découpe un chemin en segments non vides (la query string et le fragment sont ignorés). */
 function splitPath(url: string): string[] {
-  const path = url.split(/[?#]/, 1)[0] ?? ''
-  return path.split('/').filter((segment) => segment !== '')
+  return url
+    .replace(/[?#].*$/s, '')
+    .split('/').filter((segment) => segment !== '')
 }
 
 function matches(route: Route, segments: readonly string[]): boolean {
@@ -40,7 +41,7 @@ function extractParams(route: Route, segments: readonly string[]): RouteParams {
   route.segments.forEach((part, i) => {
     if (!part.startsWith(':')) return
     try {
-      params[part.slice(1)] = decodeURIComponent(segments[i] ?? '')
+      params[part.slice(1)] = decodeURIComponent(String(segments[i]))
     } catch {
       throw new HttpError(400, 'Paramètre de chemin mal encodé')
     }

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import fs from 'node:fs'
-import { createServer, request, type Server } from 'node:http'
+import { createServer, type IncomingMessage, request, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
@@ -11,7 +11,7 @@ let server: Server | null = null
 let tmp: string | null = null
 
 /** Racine servie : `<tmp>/site` (index.html, assets/app.js) ; `<tmp>/secret.txt` est hors racine. */
-async function serveSite(): Promise<string> {
+async function serveSite(tweak: (req: IncomingMessage) => void = () => undefined): Promise<string> {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ndi-static-'))
   const root = path.join(tmp, 'site')
   fs.mkdirSync(path.join(root, 'assets'), { recursive: true })
@@ -21,6 +21,7 @@ async function serveSite(): Promise<string> {
   fs.writeFileSync(path.join(tmp, 'secret.txt'), 'SECRET')
   const handler = createStaticHandler(root)
   server = createServer((req, res) => {
+    tweak(req)
     handler(req, res).then((handled) => {
       if (!handled) {
         res.writeHead(404)
@@ -99,6 +100,12 @@ describe('createStaticHandler', () => {
 
     expect(await (await fetch(`${url}/some/spa/route`)).text()).toBe('<h1>home</h1>')
     expect(await (await fetch(`${url}/assets`)).text()).toBe('<h1>home</h1>')
+  })
+
+  it('serves index.html when the request has no url', async () => {
+    const url = await serveSite((req) => void (req.url = undefined))
+
+    expect(await (await fetch(`${url}/anything`)).text()).toBe('<h1>home</h1>')
   })
 
   it('returns false for a missing file with an extension', async () => {
