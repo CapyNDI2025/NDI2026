@@ -16,8 +16,8 @@ import { RequestSubmitted } from './RequestSubmitted.tsx'
 import styles from './AccountLifecycle.module.css'
 
 type TabStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
-/** Lance une action du client ; l'erreur éventuelle est affichée par la région d'alerte. */
-type Run = (action: () => Promise<unknown>) => void
+/** Lance une action du client et indique si elle a réussi ; l'erreur éventuelle est affichée par la région d'alerte. */
+type Run = (action: () => Promise<unknown>) => Promise<boolean>
 type SwitchUser = (userId: string | null) => void
 
 interface AccountLifecycleProps {
@@ -45,11 +45,12 @@ function GuestFlow({ state, now, client, run, onSwitch }: ViewProps) {
     return <RequestSubmitted fullName={step.fullName} accountId={step.accountId} onTrack={() => onSwitch(step.accountId)} />
   }
   if (step.kind === 'request') {
-    const submit = (request: AccessRequest) =>
-      run(async () => {
+    const submit = (request: AccessRequest) => {
+      void run(async () => {
         const accountId = await client.submitRequest(request)
         setStep({ kind: 'submitted', accountId, fullName: request.fullName })
       })
+    }
     return <RequestForm today={epochToIsoDate(now)} onSubmit={submit} onCancel={() => setStep({ kind: 'login' })} />
   }
   return (
@@ -85,17 +86,25 @@ function HqView({ staffMember, state, now, client, run }: ViewProps & { readonly
   return (
     <HqSpace staffMember={staffMember} accounts={state.accounts} now={now} inbox={inboxFor(state, userId)}
       onAction={(accountId, event) => run(() => client.dispatch(userId, accountId, event))}
-      onAdvanceClock={(ms) => run(() => client.advanceClock(userId, ms))}
-      onResetClock={() => run(() => client.resetClock(userId))} />
+      onAdvanceClock={(ms) => {
+        void run(() => client.advanceClock(userId, ms))
+      }}
+      onResetClock={() => {
+        void run(() => client.resetClock(userId))
+      }} />
   )
 }
 
 function MemberView({ account, state, now, client, run }: ViewProps & { readonly account: Account }) {
   const userId = account.id
-  const send = (event: LifecycleEvent) => run(() => client.dispatch(userId, userId, event))
+  const send = (event: LifecycleEvent) => {
+    void run(() => client.dispatch(userId, userId, event))
+  }
   return (
     <MemberSpace account={account} now={now} inbox={inboxFor(state, userId)}
-      onCompleteStep={(stepId) => run(() => client.completeOnboarding(userId, userId, stepId))}
+      onCompleteStep={(stepId) => {
+        void run(() => client.completeOnboarding(userId, userId, stepId))
+      }}
       onScheduleClosure={(closeAt, retention) => send({ type: 'schedule_closure', closeAt, retention })}
       onCancelClosure={() => send({ type: 'cancel_closure' })} />
   )
@@ -133,9 +142,7 @@ export function AccountLifecycle({ client, storage }: AccountLifecycleProps) {
     setSession(next)
     clearError()
   }
-  const run: Run = (action) => {
-    void perform(action)
-  }
+  const run: Run = (action) => perform(action)
   return (
     <div aria-busy={busy}>
       <p role="alert" className={`${shared.error} ${styles.alert}`}>

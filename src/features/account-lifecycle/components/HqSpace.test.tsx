@@ -19,7 +19,7 @@ const accounts: readonly Account[] = [
 ]
 
 const handlers = {
-  onAction: vi.fn<(accountId: string, event: LifecycleEvent) => void>(),
+  onAction: vi.fn<(accountId: string, event: LifecycleEvent) => Promise<boolean>>(() => Promise.resolve(true)),
   onAdvanceClock: vi.fn<(ms: number) => void>(),
   onResetClock: vi.fn<() => void>(),
 }

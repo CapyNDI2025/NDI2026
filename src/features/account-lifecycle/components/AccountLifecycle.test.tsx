@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ADMIN, makeAccount, makeRequest, makeState, NOW } from '../../../test/lifecycle-fixtures.ts'
+import { confirmWithReason } from '../../../test/lifecycle-actions.ts'
 import { ClientError } from '../client.ts'
 import type { LifecycleClient, LifecycleSnapshot } from '../client.ts'
 import { DAY_MS } from '../config.ts'
@@ -143,6 +144,17 @@ describe('AccountLifecycle', () => {
     expect(screen.getByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
     expect(screen.getByRole('alert')).toBeEmptyDOMElement()
     expect(readSession(sessionStorage)).toBeNull()
+  })
+
+  it('keeps the reason form and the typed reason when the refusal fails', async () => {
+    const { client, user } = setup({ userId: ADMIN.id })
+    client.dispatch.mockRejectedValueOnce(new ClientError(409, 'invalid_transition'))
+    await screen.findByRole('heading', { name: 'Espace QG' })
+
+    await confirmWithReason(user, 'Refuser', 'Motif du refus', 'Hors périmètre')
+
+    expect(screen.getByRole('alert')).toHaveTextContent("Cette action n'est pas possible dans l'état actuel du dossier.")
+    expect(screen.getByLabelText('Motif du refus')).toHaveValue('Hors périmètre')
   })
 
   it('keeps the loading message and explains why the state could not be loaded', async () => {

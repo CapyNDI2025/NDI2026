@@ -8,8 +8,11 @@ import { AdminActions } from './AdminActions.tsx'
 
 const account = makeAccount()
 
+/** `onAction` qui aboutit, sauf réglage contraire dans le test. */
+const succeeding = () => vi.fn<(event: LifecycleEvent) => Promise<boolean>>(() => Promise.resolve(true))
+
 function setup(available: readonly LifecycleEventType[]) {
-  const onAction = vi.fn<(event: LifecycleEvent) => void>()
+  const onAction = succeeding()
   const view = render(<AdminActions account={account} available={available} onAction={onAction} />)
   return { onAction, user: userEvent.setup(), ...view }
 }
@@ -79,8 +82,18 @@ describe('AdminActions', () => {
     expect(trigger).toHaveFocus()
   })
 
+  it('keeps the form open with the typed reason when the action fails', async () => {
+    const { onAction, user } = setup(['reject'])
+    onAction.mockResolvedValueOnce(false)
+
+    await confirmWithReason(user, 'Refuser', 'Motif du refus', 'Hors périmètre')
+
+    expect(onAction).toHaveBeenCalledExactlyOnceWith({ type: 'reject', reason: 'Hors périmètre' })
+    expect(screen.getByLabelText('Motif du refus')).toHaveValue('Hors périmètre')
+  })
+
   it('drops an open form when another account is selected', async () => {
-    const onAction = vi.fn<(event: LifecycleEvent) => void>()
+    const onAction = succeeding()
     const user = userEvent.setup()
     const { rerender } = render(<AdminActions account={account} available={['pause']} onAction={onAction} />)
 

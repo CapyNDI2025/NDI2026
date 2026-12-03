@@ -17,7 +17,8 @@ const REASON_FIELD_LABELS: Readonly<Record<ReasonEventType, string>> = {
 interface AdminActionsProps {
   readonly account: Account
   readonly available: readonly LifecycleEventType[]
-  readonly onAction: (event: LifecycleEvent) => void
+  /** Renvoie `true` si l'action a abouti : le formulaire de motif ne se ferme qu'à ce moment-là. */
+  readonly onAction: (event: LifecycleEvent) => Promise<boolean>
 }
 
 interface PendingReason {
@@ -57,7 +58,7 @@ function ActionButtons({ types, openType, triggers, onClick }: ActionButtonsProp
   )
 }
 
-function useReviewActions(account: Account, onAction: (event: LifecycleEvent) => void) {
+function useReviewActions(account: Account, onAction: AdminActionsProps['onAction']) {
   const [pending, setPending] = useState<PendingReason | null>(null)
   const zone = useRef<HTMLHeadingElement>(null)
   const triggers = useRef<Partial<Record<ReviewEventType, HTMLButtonElement | null>>>({})
@@ -68,7 +69,7 @@ function useReviewActions(account: Account, onAction: (event: LifecycleEvent) =>
       setPending({ accountId: account.id, type })
       return
     }
-    onAction({ type })
+    void onAction({ type })
     zone.current?.focus()
   }
 
@@ -77,10 +78,12 @@ function useReviewActions(account: Account, onAction: (event: LifecycleEvent) =>
     triggers.current[type]?.focus()
   }
 
-  function confirm(type: ReasonEventType, reason: string) {
-    setPending(null)
-    onAction({ type, reason })
-    zone.current?.focus()
+  /** En cas d'échec, le formulaire reste ouvert avec le motif saisi. */
+  async function confirm(type: ReasonEventType, reason: string) {
+    if (await onAction({ type, reason })) {
+      setPending(null)
+      zone.current?.focus()
+    }
   }
 
   return { zone, triggers, openType, handleClick, cancel, confirm }
@@ -100,7 +103,9 @@ export function AdminActions({ account, available, onAction }: AdminActionsProps
         <ReasonForm
           key={openType}
           title={REASON_FIELD_LABELS[openType]}
-          onConfirm={(reason) => confirm(openType, reason)}
+          onConfirm={(reason) => {
+            void confirm(openType, reason)
+          }}
           onCancel={() => cancel(openType)}
         />
       )}

@@ -19,7 +19,8 @@ interface HqSpaceProps {
   readonly accounts: readonly Account[]
   readonly now: number
   readonly inbox: readonly Notification[]
-  readonly onAction: (accountId: string, event: LifecycleEvent) => void
+  /** Renvoie `true` si l'action a abouti. */
+  readonly onAction: (accountId: string, event: LifecycleEvent) => Promise<boolean>
   readonly onAdvanceClock: (ms: number) => void
   readonly onResetClock: () => void
 }
@@ -122,10 +123,12 @@ export function HqSpace({
                 canManage
                 earliestDate={earliestClosureDate(now)}
                 countdown={closureCountdown(selected, now)}
-                onSchedule={(closeAt, retention) =>
-                  onAction(selected.id, { type: 'schedule_closure', closeAt, retention })
-                }
-                onCancel={() => onAction(selected.id, { type: 'cancel_closure' })}
+                onSchedule={(closeAt, retention) => {
+                  void onAction(selected.id, { type: 'schedule_closure', closeAt, retention })
+                }}
+                onCancel={() => {
+                  void onAction(selected.id, { type: 'cancel_closure' })
+                }}
               />
             </>
           )}
