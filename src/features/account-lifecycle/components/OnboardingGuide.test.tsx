@@ -1,11 +1,46 @@
+import { useState } from 'react'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { makeAccount } from '../../../test/lifecycle-fixtures.ts'
 import { ONBOARDING_STEP_IDS } from '../config.ts'
+import type { OnboardingStepId } from '../types.ts'
 import { OnboardingGuide } from './OnboardingGuide.tsx'
 
+function Harness({ initial }: { readonly initial: readonly OnboardingStepId[] }) {
+  const [done, setDone] = useState(initial)
+  return (
+    <OnboardingGuide
+      account={makeAccount({ onboardingDone: done })}
+      onComplete={(id) => {
+        setDone((current) => [...current, id])
+      }}
+    />
+  )
+}
+
 describe('OnboardingGuide', () => {
+  it('moves focus to the next step button after a validation', async () => {
+    const user = userEvent.setup()
+    render(<Harness initial={[]} />)
+
+    await user.click(screen.getAllByRole('button', { name: 'Marquer comme fait' })[0] as HTMLElement)
+
+    expect(screen.getAllByRole('button', { name: 'Marquer comme fait' })[0]).toHaveFocus()
+    expect(screen.getAllByRole('listitem')[1]).toHaveAttribute('aria-current', 'step')
+  })
+
+  it('moves focus to the completion message after the last step', async () => {
+    const user = userEvent.setup()
+    render(<Harness initial={['profile', 'equipment-check', 'emergency-contact']} />)
+
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    await user.click(screen.getByRole('button', { name: 'Marquer comme fait' }))
+
+    expect(screen.getByRole('status')).toHaveFocus()
+    expect(screen.getByRole('status')).toHaveTextContent(/terminée/)
+  })
+
   it('exposes a progress bar with its value and a label', () => {
     render(<OnboardingGuide account={makeAccount({ onboardingDone: ['profile'] })} onComplete={vi.fn<(id: string) => void>()} />)
 
@@ -38,6 +73,7 @@ describe('OnboardingGuide', () => {
     await user.keyboard('{Enter}')
 
     expect(onComplete).toHaveBeenNthCalledWith(1, 'profile')
+    expect(onComplete).toHaveBeenNthCalledWith(2, 'equipment-check')
     expect(onComplete).toHaveBeenCalledTimes(2)
   })
 

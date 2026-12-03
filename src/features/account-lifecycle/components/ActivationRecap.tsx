@@ -1,61 +1,72 @@
-import { EQUIPMENT_LABELS, EXPEDITION_ROLE_LABELS } from '../labels.ts'
+import type { ReactNode } from 'react'
 import { formatDate, isoDateToEpoch } from '../format.ts'
+import { EQUIPMENT_LABELS, EXPEDITION_ROLE_LABELS } from '../labels.ts'
 import { ONBOARDING_STEPS } from '../onboarding.ts'
 import shared from '../shared.module.css'
-import type { Account } from '../types.ts'
+import type { Account, AccountStatus } from '../types.ts'
 import styles from './ActivationRecap.module.css'
 
 interface ActivationRecapProps {
   readonly account: Account
 }
 
+interface RecapItemProps {
+  readonly label: string
+  readonly children: ReactNode
+  readonly valueClassName?: string
+}
+
+const RECAP_STATUSES: readonly AccountStatus[] = ['active', 'closure_scheduled']
+const ACCESS_SUMMARY = 'Cockpit de mission, check-lists, télé-assistance'
+
 function displayDate(iso: string): string {
   const epoch = isoDateToEpoch(iso)
   return epoch === null ? iso : formatDate(epoch)
 }
 
+function RecapItem({ label, children, valueClassName }: RecapItemProps) {
+  return (
+    <div className={styles.item}>
+      <dt className={shared.muted}>{label}</dt>
+      <dd className={valueClassName}>{children}</dd>
+    </div>
+  )
+}
+
 export function ActivationRecap({ account }: ActivationRecapProps) {
-  if (account.login === null) {
+  if (account.login === null || !RECAP_STATUSES.includes(account.status)) {
     return null
   }
   const { request } = account
+  const headingId = `recap-${account.id}`
 
   return (
-    <section className={shared.panel} aria-labelledby={`recap-${account.id}`}>
-      <h2 className={shared.title} id={`recap-${account.id}`}>
+    <section className={shared.panel} aria-labelledby={headingId}>
+      <h2 className={shared.title} id={headingId}>
         Votre compte est actif
       </h2>
       <dl className={styles.list}>
-        <div className={styles.item}>
-          <dt className={shared.muted}>Identifiant</dt>
-          <dd className={styles.login}>{account.login}</dd>
-        </div>
-        <div className={styles.item}>
-          <dt className={shared.muted}>Rôle</dt>
-          <dd>{EXPEDITION_ROLE_LABELS[request.expeditionRole]}</dd>
-        </div>
-        <div className={styles.item}>
-          <dt className={shared.muted}>Accès</dt>
-          <dd>
-            Du {displayDate(request.missionStart)} au {displayDate(request.missionEnd)}
-          </dd>
-        </div>
-        <div className={styles.item}>
-          <dt className={shared.muted}>Équipement</dt>
-          <dd>
-            {request.equipment.length === 0 ? (
-              'Aucun équipement déclaré'
-            ) : (
-              <ul className={styles.tags}>
-                {request.equipment.map((id) => (
-                  <li key={id} className={shared.badge}>
-                    {EQUIPMENT_LABELS[id]}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </dd>
-        </div>
+        <RecapItem label="Identifiant" valueClassName={styles.login}>
+          {account.login}
+        </RecapItem>
+        <RecapItem label="Rôle">{EXPEDITION_ROLE_LABELS[request.expeditionRole]}</RecapItem>
+        <RecapItem label="Accès">{ACCESS_SUMMARY}</RecapItem>
+        <RecapItem label="Mission">
+          Du {displayDate(request.missionStart)} au {displayDate(request.missionEnd)}
+        </RecapItem>
+        <RecapItem label="Équipement">
+          {request.equipment.length === 0 ? (
+            'Aucun équipement déclaré'
+          ) : (
+            <ul className={styles.tags}>
+              {request.equipment.map((id) => (
+                <li key={id} className={shared.badge}>
+                  {EQUIPMENT_LABELS[id]}
+                </li>
+              ))}
+            </ul>
+          )}
+        </RecapItem>
       </dl>
       <div className={shared.stack}>
         <h3 className={shared.title}>Prochaines étapes</h3>
