@@ -1,0 +1,112 @@
+// @vitest-environment node
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { createApp, type AppOptions } from './app.ts'
+import { sendJson } from './http/respond.ts'
+
+let server: Server | null = null
+let distDir = ''
+
+beforeEach(() => {
+  distDir = mkdtempSync(join(tmpdir(), 'ndi-app-'))
+  mkdirSync(join(distDir, 'assets'))
+  writeFileSync(join(distDir, 'index.html'), '<html>spa</html>')
+  writeFileSync(join(distDir, 'assets', 'app.js'), 'console.warn(1)')
+})
+
+afterEach(async () => {
+  await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()))
+  server = null
+  rmSync(distDir, { recursive: true, force: true })
+})
+
+async function start(options: Partial<AppOptions> = {}): Promise<string> {
+  const app = createApp({
+    distDir,
+    registerRoutes: (router) => {
+      router.get('/api/ping', (_req, res) => sendJson(res, 200, { pong: true }))
+      router.post('/api/echo', (_req, res) => sendJson(res, 200, { echoed: true }))
+    },
+    ...options,
+  })
+  server = createServer((req, res) => void app(req, res))
+  await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve))
+  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+}
+
+describe('createApp', () => {
+  it('answers /healthz in plain text', async () => {
+    const response = await fetch(`${await start()}/healthz`)
+
+    expect(response.status).toBe(200)
+    await expect(response.text()).resolves.toBe('ok')
+  })
+
+  it('does not treat a non-GET request as a health check', async () => {
+    const response = await fetch(`${await start()}/healthz`, { method: 'POST' })
+
+    expect(response.status).toBe(404)
+  })
+
+  it('answers /api/health in JSON', async () => {
+    const response = await fetch(`${await start()}/api/health`)
+
+    expect(response.status).toBe(200)
+    await expect(response.json()).resolves.toEqual({ status: 'ok' })
+  })
+
+  it('serves routes registered by registerRoutes', async () => {
+    const response = await fetch(`${await start()}/api/ping`)
+
+    await expect(response.json()).resolves.toEqual({ pong: true })
+  })
+
+  it('returns a JSON 404 for unknown API paths', async () => {
+    const response = await fetch(`${await start()}/api/nope`)
+
+    expect(response.status).toBe(404)
+    await expect(response.json()).resolves.toEqual({ error: 'not_found' })
+  })
+
+  it('serves static assets and falls back to index.html for SPA routes', async () => {
+    const url = await start()
+
+    const asset = await fetch(`${url}/assets/app.js`)
+    const spa = await fetch(`${url}/espace/membre`)
+
+    await expect(asset.text()).resolves.toBe('console.warn(1)')
+    expect(spa.status).toBe(200)
+    await expect(spa.text()).resolves.toBe('<html>spa</html>')
+  })
+
+  it('returns a text 404 for a missing file with an extension', async () => {
+    const response = await fetch(`${await start()}/missing.png`)
+
+    expect(response.status).toBe(404)
+    await expect(response.text()).resolves.toBe('Not found')
+  })
+
+  it('returns 429 on a refused POST but never limits a GET', async () => {
+    const url = await start({ allowMutation: () => false })
+
+    const post = await fetch(`${url}/api/echo`, { method: 'POST' })
+    const get = await fetch(`${url}/api/ping`)
+
+    expect(post.status).toBe(429)
+    await expect(post.json()).resolves.toEqual({ error: 'rate_limited' })
+    expect(get.status).toBe(200)
+  })
+
+  it('lets POST through when allowMutation allows it or is absent', async () => {
+    const allowed = await fetch(`${await start({ allowMutation: () => true })}/api/echo`, { method: 'POST' })
+    await expect(allowed.json()).resolves.toEqual({ echoed: true })
+    await new Promise<void>((resolve) => server?.close(() => resolve()))
+
+    const open = await fetch(`${await start()}/api/echo`, { method: 'POST' })
+    await expect(open.json()).resolves.toEqual({ echoed: true })
+  })
+})

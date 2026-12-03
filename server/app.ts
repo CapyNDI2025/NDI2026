@@ -1,0 +1,57 @@
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { createRouter, type Router } from './http/router.ts'
+import { sendJson, sendText } from './http/respond.ts'
+import { createStaticHandler } from './http/static.ts'
+
+export interface AppOptions {
+  readonly distDir: string
+  readonly registerRoutes: (router: Router) => void
+  /** Renvoie false pour refuser une requête de mutation (429). Optionnel. */
+  readonly allowMutation?: (req: IncomingMessage) => boolean
+}
+
+function pathOf(req: IncomingMessage): string {
+  return String(req.url).replace(/[?#].*$/, '')
+}
+
+function isApiPath(path: string): boolean {
+  return path.startsWith('/api/')
+}
+
+/** Répond aux sondes de santé ; renvoie true si la requête est traitée. */
+function handleHealth(req: IncomingMessage, res: ServerResponse, path: string): boolean {
+  if (req.method !== 'GET') return false
+  if (path === '/healthz') {
+    sendText(res, 200, 'ok')
+    return true
+  }
+  if (path === '/api/health') {
+    sendJson(res, 200, { status: 'ok' })
+    return true
+  }
+  return false
+}
+
+export function createApp(
+  options: AppOptions,
+): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
+  const router = createRouter()
+  options.registerRoutes(router)
+  const serveStatic = createStaticHandler(options.distDir)
+
+  return async (req, res) => {
+    const path = pathOf(req)
+    if (handleHealth(req, res, path)) return
+    if (req.method === 'POST' && isApiPath(path) && options.allowMutation?.(req) === false) {
+      sendJson(res, 429, { error: 'rate_limited' })
+      return
+    }
+    if (await router.handle(req, res)) return
+    if (isApiPath(path)) {
+      sendJson(res, 404, { error: 'not_found' })
+      return
+    }
+    if (await serveStatic(req, res)) return
+    sendText(res, 404, 'Not found')
+  }
+}
