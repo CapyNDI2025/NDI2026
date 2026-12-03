@@ -22,7 +22,7 @@ describe('JourneyPathView', () => {
 
     render(<JourneyPathView onNavigate={onNavigate} />)
 
-    expect(screen.getByText('DÉMARRER')).toBeInTheDocument()
+    expect(screen.getByText('Commencer')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sac 4x4 — verrouillé' })).toBeDisabled()
 
     await user.click(screen.getByRole('button', { name: 'Camp — actif' }))
@@ -60,8 +60,18 @@ describe('JourneyPathView', () => {
       window.dispatchEvent(new StorageEvent('storage', { key: PULSE_STORAGE_KEY, newValue: JSON.stringify(stress) }))
     })
     expect(screen.getByRole('alert')).toHaveTextContent('Pouls critique')
-    await user.click(screen.getByRole('button', { name: 'AGIR MAINTENANT' }))
-    expect(screen.getByRole('button', { name: /RESPIRER/i })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Calmer mon pouls' }))
+    expect(screen.getByRole('button', { name: 'Respirer calmement' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Retour au parcours' }))
+
+    const thirst = triggerBreach(createInitialPulseState('2026-12-03T12:00:00.000Z'), 'thirst', '2026-12-03T12:00:00.000Z')
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: PULSE_STORAGE_KEY, newValue: JSON.stringify(thirst) }))
+    })
+    expect(screen.getByRole('button', { name: 'Boire et manger' })).toBeInTheDocument()
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: PULSE_STORAGE_KEY, newValue: JSON.stringify(stress) }))
+    })
 
     const dead = triggerBreach(stress, 'immobility', '2026-12-03T12:00:01.000Z')
     act(() => {

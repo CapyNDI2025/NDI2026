@@ -43,17 +43,17 @@ describe('StepSheet', () => {
     expect(onTogglePack).toHaveBeenCalledWith('water')
 
     rerender(<StepSheet {...makeProps('dune-stress')} />)
-    expect(screen.getByRole('button', { name: /RESPIRER/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Respirer calmement' })).toBeInTheDocument()
 
     rerender(<StepSheet {...makeProps('thirst-hunger')} />)
-    expect(screen.getByRole('button', { name: /BOIRE 500 ML/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Boire 500 ml' })).toBeInTheDocument()
 
     rerender(<StepSheet {...makeProps('desert-nav', { state: { ...base, activeStep: 'desert-nav' } })} />)
     expect(screen.getByText('1,6 km avant la balise')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Orage|Vipère|VALIDER/ })).not.toBeInTheDocument()
 
     rerender(<StepSheet {...makeProps('helipad-finish', { onReset })} />)
-    await user.click(screen.getByRole('button', { name: 'NOUVEAU RAID' }))
+    await user.click(screen.getByRole('button', { name: 'Lancer un nouveau raid' }))
     expect(onReset).toHaveBeenCalledTimes(1)
   })
 
