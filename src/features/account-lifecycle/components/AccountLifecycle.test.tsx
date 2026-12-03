@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ADMIN, makeAccount, makeRequest, makeState, NOW } from '../../../test/lifecycle-fixtures.ts'
-import { confirmWithReason, deferred } from '../../../test/lifecycle-actions.ts'
+import { confirmWithReason, deferred, pasteInto } from '../../../test/lifecycle-actions.ts'
 import { ClientError } from '../client.ts'
 import type { LifecycleClient, LifecycleSnapshot } from '../client.ts'
 import { DAY_MS } from '../config.ts'
@@ -66,7 +66,8 @@ function setup({ load = () => Promise.resolve({ state: STATE, now: NOW }), userI
     resetDemo: vi.fn<LifecycleClient['resetDemo']>(() => Promise.resolve()),
   } satisfies LifecycleClient
   if (userId !== undefined) writeSession(sessionStorage, { userId })
-  const user = userEvent.setup()
+  // delay: null: no setTimeout between keystrokes, so a CPU-starved CI worker cannot stretch the long flows past 5 s.
+  const user = userEvent.setup({ delay: null })
   render(<AccountLifecycle client={client} storage={sessionStorage} />)
   const push = (snapshot: LifecycleSnapshot) => act(() => listeners.forEach((listener) => listener(snapshot)))
   return { client, user, push }
@@ -81,10 +82,10 @@ async function submitNewcomerRequest(user: User) {
   await user.click(screen.getByLabelText(/^Nom complet/))
   await user.keyboard(`${NEWCOMER.fullName}{Tab}${NEWCOMER.email}{Enter}`)
   await user.selectOptions(screen.getByLabelText(/^Rôle/), NEWCOMER.expeditionRole)
-  await user.type(screen.getByLabelText(/^Début de mission/), NEWCOMER.missionStart)
-  await user.type(screen.getByLabelText(/^Fin de mission/), NEWCOMER.missionEnd)
+  await pasteInto(user, screen.getByLabelText(/^Début de mission/), NEWCOMER.missionStart)
+  await pasteInto(user, screen.getByLabelText(/^Fin de mission/), NEWCOMER.missionEnd)
   await user.click(screen.getByRole('button', { name: 'Suivant' }))
-  await user.type(screen.getByLabelText(/^Motivation/), NEWCOMER.motivation)
+  await pasteInto(user, screen.getByLabelText(/^Motivation/), NEWCOMER.motivation)
   await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }))
 }
 
@@ -140,7 +141,7 @@ describe('AccountLifecycle', () => {
     expect(screen.getByRole('heading', { name: 'Bonjour Léa' })).toHaveFocus()
 
     await user.click(screen.getByRole('button', { name: 'Marquer « Compléter mon profil » comme fait' }))
-    await user.type(screen.getByLabelText('Date de fermeture'), '2026-12-20')
+    await pasteInto(user, screen.getByLabelText('Date de fermeture'), '2026-12-20')
     await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
     expect(client.completeOnboarding).toHaveBeenCalledWith(ACTIVE.id, ACTIVE.id, 'profile')
     expect(client.dispatch).toHaveBeenCalledWith(ACTIVE.id, ACTIVE.id, {
