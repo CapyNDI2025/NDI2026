@@ -118,6 +118,22 @@ describe('AccountLifecycle', () => {
     expect(client.resetClock).toHaveBeenCalledWith(ADMIN.id)
   })
 
+  it('resets the demo once confirmed, keeping the confirmation open after a refusal, then focuses the clock title', async () => {
+    const { client, user } = setup({ userId: ADMIN.id })
+    client.resetDemo.mockRejectedValueOnce(new ClientError(403, 'forbidden'))
+    await user.click(await screen.findByRole('button', { name: 'Réinitialiser la démo' }))
+    const confirm = screen.getByRole('button', { name: 'Confirmer la réinitialisation' })
+
+    await user.click(confirm)
+    expect(await screen.findByText("Vous n'avez pas le droit d'effectuer cette action.")).toBeInTheDocument()
+    expect(confirm).toHaveFocus()
+
+    await user.click(confirm)
+    expect(client.resetDemo).toHaveBeenNthCalledWith(2, ADMIN.id)
+    expect(screen.getByRole('heading', { name: 'Horloge de démonstration' })).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Confirmer la réinitialisation' })).not.toBeInTheDocument()
+  })
+
   it('lets a member complete an onboarding step and schedule the closure', async () => {
     const { client, user } = setup()
     await user.click(await screen.findByRole('button', { name: /Léa Martin/ }))
