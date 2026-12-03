@@ -38,6 +38,7 @@ function StepItem({ accountId, step, isDone, isNext, buttonRef, onComplete }: St
           type="button"
           ref={isNext ? buttonRef : undefined}
           className={`${shared.button} ${isNext ? shared.primary : ''}`}
+          aria-label={`Marquer « ${step.title} » comme fait`}
           aria-describedby={titleId}
           onClick={() => {
             onComplete(step.id)

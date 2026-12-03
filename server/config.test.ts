@@ -43,8 +43,8 @@ describe('readConfig', () => {
     })
   })
 
-  it('accepts the port bounds 1 and 65535', () => {
-    expect(readConfig({ PORT: '1' }).port).toBe(1)
+  it('accepts the port bounds 0 (ephemeral port, chosen by the system) and 65535', () => {
+    expect(readConfig({ PORT: '0' }).port).toBe(0)
     expect(readConfig({ PORT: '65535' }).port).toBe(65535)
   })
 
@@ -56,7 +56,6 @@ describe('readConfig', () => {
   })
 
   it.each([
-    ['PORT', '0'],
     ['PORT', '65536'],
     ['PORT', '-1'],
     ['PORT', '80.5'],
@@ -78,7 +77,7 @@ describe('readConfig', () => {
 
   it('reports the offending value in the error message', () => {
     expect(() => readConfig({ PORT: 'abc' })).toThrow(
-      'Invalid configuration: PORT must be an integer from 1 to 65535 (received "abc")',
+      'Invalid configuration: PORT must be an integer from 0 to 65535 (received "abc")',
     )
   })
 
