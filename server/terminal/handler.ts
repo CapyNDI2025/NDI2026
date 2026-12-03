@@ -3,10 +3,13 @@ import type { LifecycleState } from '../../src/features/account-lifecycle/types.
 import { sendText } from '../http/respond.ts'
 import type { LifecycleService } from '../lifecycle/routes.ts'
 import { paint } from './ansi.ts'
+import { accountByNumber } from './dossiers.ts'
+import { dossierScreen } from './dossier.ts'
 import { homeScreen } from './home.ts'
-import { banner, heading, indent, rule, screen } from './layout.ts'
-import { menuLines, SCREENS } from './menu.ts'
+import { banner, indent, screen } from './layout.ts'
+import { commandsFooter } from './menu.ts'
 import { siteUrl, wantsTerminal } from './negotiate.ts'
+import { teamScreen } from './team.ts'
 
 export interface TerminalDeps {
   readonly service: Pick<LifecycleService, 'snapshot'>
@@ -22,9 +25,20 @@ export interface ScreenRequest {
 /** Un écran renvoie son texte, ou `null` si le paramètre ne désigne rien. */
 export type Screen = (request: ScreenRequest) => string | null
 
-const SCREEN_ROUTES: Readonly<Record<string, Screen>> = {
-  '': ({ site, state }) => homeScreen(site, state),
+/** Une `Map` plutôt qu'un objet : `/constructor` ou `/__proto__` ne désignent aucun écran. */
+/** Écran sans paramètre : `/mission/1` ne désigne rien. */
+function withoutParam(draw: (request: ScreenRequest) => string): Screen {
+  return (request) => (request.param === undefined ? draw(request) : null)
 }
+
+const SCREEN_ROUTES: ReadonlyMap<string, Screen> = new Map(Object.entries({
+  '': withoutParam(({ site, state }) => homeScreen(site, state)),
+  equipe: withoutParam(({ site, state }) => teamScreen(site, state)),
+  dossier: ({ site, state, param }) => {
+    const account = accountByNumber(state, param)
+    return account === null ? null : dossierScreen(site, state, account)
+  },
+} satisfies Record<string, Screen>))
 
 /** `true` si la requête a reçu sa version terminal, `false` pour laisser le site répondre. */
 export type TerminalHandler = (req: IncomingMessage, res: ServerResponse) => boolean | Promise<boolean>
@@ -44,17 +58,14 @@ function notFoundScreen(site: string): string {
     banner('NAMIB FLOW', 'Écran inconnu'),
     [''],
     indent([paint('Cette fréquence ne répond pas. Essayez plutôt :', 'alert')]),
-    [''],
-    [heading('Commandes')],
-    indent(menuLines(site, SCREENS)),
-    [rule()],
+    commandsFooter(site),
   ])
 }
 
 function render(path: string, request: Omit<ScreenRequest, 'param'>): { readonly status: number; readonly body: string } {
-  const [name = '', param, ...rest] = path.slice(1).split('/')
-  const route = SCREEN_ROUTES[name]
-  const body = rest.length === 0 ? route?.({ ...request, param: param || undefined }) : undefined
+  const [name = '', param, ...rest] = path.split('/').filter((segment) => segment !== '')
+  const route = SCREEN_ROUTES.get(name)
+  const body = rest.length === 0 ? route?.({ ...request, param }) : undefined
   if (body === undefined || body === null) return { status: 404, body: notFoundScreen(request.site) }
   return { status: 200, body }
 }

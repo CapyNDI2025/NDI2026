@@ -1,8 +1,8 @@
 import { groupByStatus } from '../../src/features/account-lifecycle/queue.ts'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import { paint, type Tone } from './ansi.ts'
-import { banner, heading, indent, rule, screen } from './layout.ts'
-import { menuLines, SCREENS } from './menu.ts'
+import { banner, indent, screen } from './layout.ts'
+import { commandsFooter } from './menu.ts'
 
 const HORIZON: readonly (readonly [string, Tone])[] = [
   ['                                                     \\  |  /', 'sun'],
@@ -46,9 +46,6 @@ export function homeScreen(site: string, state: LifecycleState): string {
     indent(PURPOSE),
     [''],
     indent([liveSummary(state)]),
-    [''],
-    [heading('Commandes')],
-    indent(menuLines(site, SCREENS)),
-    [rule()],
+    commandsFooter(site),
   ])
 }

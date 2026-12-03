@@ -32,3 +32,13 @@ export function visibleWidth(text: string): number {
 export function padVisible(text: string, width: number): string {
   return text + ' '.repeat(Math.max(0, width - visibleWidth(text)))
 }
+
+function isPrintable(char: string): boolean {
+  const code = char.charCodeAt(0)
+  return code >= 0x20 && (code < 0x7f || code > 0x9f)
+}
+
+/** Retire tout caractère de contrôle d'un texte saisi : aucune séquence ne doit piloter le terminal du lecteur. */
+export function clean(text: string): string {
+  return [...text].filter(isPrintable).join('')
+}
