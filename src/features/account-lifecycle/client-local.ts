@@ -3,11 +3,13 @@
  * Les mutations passent par l'engine sur un `LifecycleStore` ; les erreurs portent les mêmes
  * statuts et codes que l'API pour que l'interface affiche les mêmes messages dans les deux modes.
  */
+import { STATUS_BY_ERROR } from './api-errors.ts'
+import type { ApiErrorCode } from './api-errors.ts'
 import { ClientError } from './client.ts'
 import type { LifecycleClient, LifecycleSnapshot } from './client.ts'
 import { DAY_MS } from './config.ts'
 import * as engine from './engine.ts'
-import type { EngineError, EngineResult, IdSource } from './engine.ts'
+import type { EngineResult, IdSource } from './engine.ts'
 import { epochToIsoDate } from './format.ts'
 import type { LifecycleState, LifecycleStore } from './types.ts'
 import { validateRequest } from './validation.ts'
@@ -19,22 +21,9 @@ export interface LocalClientOptions {
   readonly realNow: () => number
 }
 
-type LocalError = EngineError | 'invalid_request'
-
-/** Statuts de l'API (`BACKEND_BRIEF.md`, tableau des erreurs). */
-const STATUS_BY_ERROR: Readonly<Record<LocalError, number>> = {
-  unknown_user: 401,
-  forbidden: 403,
-  not_found: 404,
-  invalid_transition: 409,
-  missing_reason: 400,
-  closure_too_soon: 400,
-  invalid_request: 400,
-}
-
 const MAX_ADVANCE_MS = 30 * DAY_MS
 
-const refuse = (error: LocalError): ClientError => new ClientError(STATUS_BY_ERROR[error], error)
+const refuse = (error: ApiErrorCode): ClientError => new ClientError(STATUS_BY_ERROR[error], error)
 
 export function createLocalClient({ store, ids, realNow }: LocalClientOptions): LifecycleClient {
   const snapshotOf = (state: LifecycleState): LifecycleSnapshot => ({ state, now: engine.currentTime(state, realNow()) })
