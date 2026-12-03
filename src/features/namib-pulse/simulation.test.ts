@@ -6,7 +6,6 @@ import {
   closeJourneyStep,
   completeActiveStep,
   confirmAlive,
-  continueAfterFeedback,
   getPulseMascot,
   openJourneyStep,
   resetJourney,
@@ -64,8 +63,6 @@ describe('namib-pulse 1Hz simulation', () => {
   it('supports camp/pack checklists, step unlocking and return to S-path', () => {
     let state = openJourneyStep(createInitialPulseState(NOW), 'camp-check', NOW)
     expect(completeActiveStep(state, NOW).feedback?.tone).toBe('danger')
-    state = continueAfterFeedback(state, NOW)
-    expect(state.activeStep).toBe('camp-check')
 
     for (const task of state.campTasks) {
       state = toggleCampTask(state, task.id, NOW)
@@ -73,7 +70,7 @@ describe('namib-pulse 1Hz simulation', () => {
     state = completeActiveStep(state, NOW)
     expect(state.feedback?.tone).toBe('success')
     expect(state.unlockedIndex).toBe(1)
-    state = continueAfterFeedback(state, NOW)
+    state = closeJourneyStep(state, NOW)
     expect(state.activeStep).toBeNull()
 
     state = openJourneyStep(state, 'pack-prep', NOW)

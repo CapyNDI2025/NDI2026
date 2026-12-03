@@ -55,7 +55,7 @@ describe('Jour 1 → Dernier jour, through the /acces page', () => {
     const tab = await openTab('demandeur')
     await requestAccess(tab, user, NEWCOMER)
     await user.click(await tab.findByRole('button', { name: 'Suivre ma demande' }))
-    expect(currentStep(tab)).toHaveTextContent('Examen par le QG : en cours')
+    expect(currentStep(tab)).toHaveTextContent('Examen par le QG : en attente de prise en charge')
 
     await switchTo(tab, user, 'Camille Durand')
     await openInQueue(tab, user, 'À traiter', NEWCOMER.fullName)
@@ -69,7 +69,7 @@ describe('Jour 1 → Dernier jour, through the /acces page', () => {
 
     await switchTo(tab, user, NEWCOMER.fullName)
     expect(trackerOf(tab).getByText(`Motif : ${PAUSE_REASON}`)).toBeInTheDocument()
-    expect(currentStep(tab)).toHaveTextContent('Examen par le QG : bloqué')
+    expect(currentStep(tab)).toHaveTextContent('Examen par le QG : en pause, reprise possible')
 
     await switchTo(tab, user, 'Camille Durand')
     await openInQueue(tab, user, 'En pause', NEWCOMER.fullName)
@@ -85,7 +85,7 @@ describe('Jour 1 → Dernier jour, through the /acces page', () => {
     const inbox = memberInbox(tab)
     expect(inbox.getByRole('heading', { name: 'Boîte de réception 5' })).toBeInTheDocument()
     for (const subject of [
-      "Compte activé : récapitulatif d'activation",
+      "Récapitulatif d'activation : Zoé Lefèvre",
       'Votre demande reprend',
       'Votre demande est en pause',
       "Votre demande est en cours d'examen",
@@ -110,7 +110,7 @@ describe('Jour 1 → Dernier jour, through the /acces page', () => {
 
     await switchTo(tab, user, 'Noé Petit')
     expect(trackerOf(tab).getByText(`Motif : ${REFUSAL_REASON}`)).toBeInTheDocument()
-    expect(currentStep(tab)).toHaveTextContent('Compte validé : bloqué')
+    expect(currentStep(tab)).toHaveTextContent('Validation du compte : refusée, décision définitive')
     expect(memberInbox(tab).getByText('Votre demande est refusée')).toBeInTheDocument()
   })
 })

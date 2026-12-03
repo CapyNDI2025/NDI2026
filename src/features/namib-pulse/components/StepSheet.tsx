@@ -1,5 +1,6 @@
 import { ArrowLeft, Check } from 'lucide-react'
 import { JOURNEY_STEPS } from '../defaults.ts'
+import { describeStepGoal } from '../progress.ts'
 import type { ChecklistItem, EnvHazard, ExpeditionMode, JourneyStepId, NamibPulseState } from '../types.ts'
 import styles from '../pulse.module.css'
 import { HydrationEnergyStep, RaidVictoryStep, StressLockStep } from './BiometricSteps.tsx'
@@ -17,7 +18,6 @@ export interface StepSheetProps {
   readonly onEat: () => void
   readonly onTriggerHazard: (kind: EnvHazard) => void
   readonly onComplete: () => void
-  readonly onContinue: () => void
   readonly onReset: () => void
 }
 
@@ -117,6 +117,42 @@ function renderBody(props: StepSheetProps) {
   return <RaidVictoryStep state={state} />
 }
 
+interface StepFooterProps {
+  readonly state: NamibPulseState
+  readonly isFinish: boolean
+  readonly onComplete: () => void
+  readonly onReset: () => void
+}
+
+/** Success drawer, remaining goal of a self-validating step, or the single manual action. */
+function StepFooter({ state, isFinish, onComplete, onReset }: StepFooterProps) {
+  const { feedback } = state
+  if (feedback) {
+    const success = feedback.tone === 'success'
+    return (
+      <div className={`${styles.drawer} ${success ? styles.drawerOk : styles.drawerErr}`} role={success ? 'status' : 'alert'}>
+        <strong>{feedback.title}</strong>
+        <span>{feedback.detail}</span>
+      </div>
+    )
+  }
+  const goal = describeStepGoal(state)
+  if (goal) {
+    return (
+      <div className={styles.footer}>
+        <p className={styles.goal}>{goal}</p>
+      </div>
+    )
+  }
+  return (
+    <div className={styles.footer}>
+      <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={isFinish ? onReset : onComplete}>
+        {isFinish ? 'NOUVEAU RAID' : 'VALIDER'}
+      </button>
+    </div>
+  )
+}
+
 /** Focused Duolingo-style step sheet opened from an S-curve node. */
 export function StepSheet(props: StepSheetProps) {
   const { state, stepId } = props
@@ -136,21 +172,7 @@ export function StepSheet(props: StepSheetProps) {
         {renderBody(props)}
       </div>
 
-      {state.feedback ? (
-        <div className={`${styles.drawer} ${state.feedback.tone === 'success' ? styles.drawerOk : styles.drawerErr}`} role={state.feedback.tone === 'success' ? 'status' : 'alert'}>
-          <strong>{state.feedback.title}</strong>
-          <span>{state.feedback.detail}</span>
-          <button type="button" className={`${styles.btn} ${state.feedback.tone === 'success' ? styles.btnPrimary : styles.btnDanger}`} onClick={props.onContinue}>
-            {state.feedback.tone === 'success' ? 'CONTINUER' : 'CORRIGER'}
-          </button>
-        </div>
-      ) : (
-        <div className={styles.footer}>
-          <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={isFinish ? props.onReset : props.onComplete}>
-            {isFinish ? 'NOUVEAU RAID' : 'VALIDER'}
-          </button>
-        </div>
-      )}
+      <StepFooter state={state} isFinish={isFinish} onComplete={props.onComplete} onReset={props.onReset} />
     </section>
   )
 }

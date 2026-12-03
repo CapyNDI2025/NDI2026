@@ -105,7 +105,8 @@ function HqView({ staffMember, state, now, client, run, busy, titleRef }: ViewPr
       }}
       onResetClock={() => {
         void run(() => client.resetClock(userId))
-      }} />
+      }}
+      onResetDemo={() => run(() => client.resetDemo(userId))} />
   )
 }
 

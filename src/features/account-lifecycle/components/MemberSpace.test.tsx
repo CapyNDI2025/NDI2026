@@ -42,7 +42,7 @@ describe('MemberSpace', () => {
     setup(makeAccount())
     expect(screen.getByRole('heading', { level: 2, name: 'Bonjour Léa' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Bonjour Léa' })).toHaveTextContent('Explorateur ou exploratrice')
-    expect(screen.getByRole('region', { name: 'Bonjour Léa' })).toHaveTextContent('Demande envoyée')
+    expect(screen.getByRole('region', { name: 'Bonjour Léa' })).toHaveTextContent('En attente de prise en charge')
   })
 
   it('shows tracker and inbox but no onboarding for a submitted request', () => {

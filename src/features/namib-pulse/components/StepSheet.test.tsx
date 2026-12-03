@@ -18,7 +18,6 @@ function makeProps(stepId: JourneyStepId, overrides: Partial<StepSheetProps> = {
     onEat: vi.fn<() => void>(),
     onTriggerHazard: vi.fn<(kind: EnvHazard) => void>(),
     onComplete: vi.fn<() => void>(),
-    onContinue: vi.fn<() => void>(),
     onReset: vi.fn<() => void>(),
     ...overrides,
   }
@@ -34,11 +33,12 @@ describe('StepSheet', () => {
     const onComplete = vi.fn<() => void>()
     const onReset = vi.fn<() => void>()
 
-    const { rerender } = render(<StepSheet {...makeProps('camp-check', { onToggleCamp, onComplete })} />)
+    const base = createInitialPulseState('2026-12-03T12:00:00.000Z')
+    const { rerender } = render(<StepSheet {...makeProps('camp-check', { onToggleCamp, state: { ...base, activeStep: 'camp-check' } })} />)
     await user.click(screen.getByRole('button', { name: /Panneaux solaires/i }))
     expect(onToggleCamp).toHaveBeenCalledWith('solar')
-    await user.click(screen.getByRole('button', { name: 'VALIDER' }))
-    expect(onComplete).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('0 sur 3 vérifications faites')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'VALIDER' })).not.toBeInTheDocument()
 
     rerender(<StepSheet {...makeProps('pack-prep', { onSelectMode, onTogglePack })} />)
     await user.click(screen.getByRole('button', { name: 'Raid 4j' }))
@@ -52,7 +52,9 @@ describe('StepSheet', () => {
     rerender(<StepSheet {...makeProps('thirst-hunger')} />)
     expect(screen.getByRole('button', { name: /BOIRE 500 ML/i })).toBeInTheDocument()
 
-    rerender(<StepSheet {...makeProps('desert-nav', { onTriggerHazard })} />)
+    rerender(<StepSheet {...makeProps('desert-nav', { onTriggerHazard, onComplete })} />)
+    await user.click(screen.getByRole('button', { name: 'VALIDER' }))
+    expect(onComplete).toHaveBeenCalledTimes(1)
     await user.click(screen.getByRole('button', { name: 'Orage' }))
     await user.click(screen.getByRole('button', { name: 'Vipère' }))
     expect(onTriggerHazard).toHaveBeenCalledWith('storm')
@@ -63,19 +65,16 @@ describe('StepSheet', () => {
     expect(onReset).toHaveBeenCalledTimes(1)
   })
 
-  it('renders green and red feedback drawers', async () => {
-    const user = userEvent.setup()
-    const onContinue = vi.fn<() => void>()
+  it('shows feedback drawers without any confirmation button', () => {
     const base = createInitialPulseState('2026-12-03T12:00:00.000Z')
-    render(
-      <StepSheet
-        {...makeProps('camp-check', {
-          state: { ...base, feedback: { tone: 'success', title: 'Étape validée !', detail: 'OK' } },
-          onContinue,
-        })}
-      />,
+    const { rerender } = render(
+      <StepSheet {...makeProps('camp-check', { state: { ...base, feedback: { tone: 'success', title: 'Étape validée !', detail: 'OK' } } })} />,
     )
-    await user.click(screen.getByRole('button', { name: 'CONTINUER' }))
-    expect(onContinue).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('status')).toHaveTextContent('Étape validée !')
+    expect(screen.queryByRole('button', { name: /CONTINUER|VALIDER/ })).not.toBeInTheDocument()
+
+    rerender(<StepSheet {...makeProps('camp-check', { state: { ...base, feedback: { tone: 'danger', title: 'Action requise', detail: 'KO' } } })} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Action requise')
+    expect(screen.queryByRole('button', { name: 'CORRIGER' })).not.toBeInTheDocument()
   })
 })

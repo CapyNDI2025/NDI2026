@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { DAY_MS, HOUR_MS } from '../../src/features/account-lifecycle/config.ts'
 import { epochToIsoDate } from '../../src/features/account-lifecycle/format.ts'
+import { seedState } from '../../src/features/account-lifecycle/seed.ts'
 import type {
   Account,
   AccountStatus,
@@ -140,6 +141,7 @@ describe('Day 1 → last day, over the public HTTP API of the real server', () =
   it.each([
     ['approve their own request', () => act(accountId, { type: 'approve' })],
     ['move the demo clock', () => call('/clock', { advanceMs: DAY_MS }, accountId)],
+    ['reset the demo', () => call('/reset', {}, accountId)],
   ])('forbids the member to %s (403)', async (_action, attempt) => {
     expect(await attempt()).toEqual({ status: 403, body: { error: 'forbidden' } })
   })
@@ -189,5 +191,16 @@ describe('Day 1 → last day, over the public HTTP API of the real server', () =
     expect(closedAt).toBeGreaterThanOrEqual(closeAt)
     expect(purgeAt).toBe(Number(closedAt) + 365 * DAY_MS)
     expect(notices(closedState, 'account_closed')).toHaveLength(1)
+  })
+
+  it('lets the admin reset the demo: rehearsal accounts gone, demo back at the present, pushed live', async () => {
+    const stream = await fetch(`${server.url}${API}/stream`)
+
+    const { state } = await accepted(call('/reset', {}, ADMIN.id))
+    const pushed = await nextPushedSnapshot(stream)
+
+    expect(state.accounts.map(({ id }) => id)).toEqual(seedState(0).accounts.map(({ id }) => id))
+    expect(state.clockOffsetMs).toBe(0)
+    expect(pushed.state).toEqual(state)
   })
 })

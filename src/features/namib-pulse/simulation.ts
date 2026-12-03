@@ -278,12 +278,6 @@ export function completeActiveStep(state: NamibPulseState, nowIso: string, close
   }
 }
 
-/** Clears feedback banner and closes the step sheet when returning to the S-path. */
-export function continueAfterFeedback(state: NamibPulseState, nowIso: string): NamibPulseState {
-  const close = state.feedback?.tone === 'success'
-  return { ...state, activeStep: close ? null : state.activeStep, feedback: null, updatedAt: nowIso }
-}
-
 /** Computes QrX16 mood and concise 1-sentence guidance for the HUD. */
 export function getPulseMascot(state: NamibPulseState): { readonly mood: MascotMood; readonly message: string } {
   if (state.deadMan.active || state.activeAlert) {
