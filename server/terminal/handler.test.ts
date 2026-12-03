@@ -9,7 +9,7 @@ const CURL = { 'User-Agent': 'curl/8.5.0', Accept: '*/*' }
 
 /** Le terminal devant un faux site qui répond « site » à tout ce qu'il laisse passer. */
 async function start(service: TerminalDeps['service'] = liveService()): Promise<string> {
-  const terminal = createTerminal({ service })
+  const terminal = createTerminal({ service, frameDelayMs: 1 })
   const server = await startTestServer(async (req, res) => {
     if (!(await terminal(req, res))) sendText(res, 200, 'site')
   })
@@ -59,7 +59,18 @@ describe('createTerminal', () => {
     expect(expectTerminalText(await response.text())).toContain(title)
   })
 
-  it.each(['/dossier', '/dossier/99', '/dossier/abc', '/constructor', '/__proto__', '/equipe/1', '/mission/1'])(
+  it('animates QrX16 on GET and serves the still version to HEAD', async () => {
+    const url = await start()
+    const animated = await fetch(`${url}/qrx16`, { headers: CURL })
+    const text = await animated.text()
+
+    expect(animated.headers.get('x-accel-buffering')).toBe('no')
+    expect(text.split('\u001b[20A')).toHaveLength(30)
+    expect(expectTerminalText(text)).toContain('Je suis QrX16')
+    expect((await fetch(`${url}/qrx16`, { method: 'HEAD', headers: CURL })).status).toBe(200)
+  })
+
+  it.each(['/qrx16/1', '/dossier', '/dossier/99', '/dossier/abc', '/constructor', '/__proto__', '/equipe/1', '/mission/1'])(
     'answers %s with the terminal 404',
     async (path) => {
       const response = await fetch(`${await start()}${path}`, { headers: CURL })
