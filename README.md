@@ -20,6 +20,14 @@ gh auth login           # 1 fois par machine : débloque PR + merge auto via ./s
 
 Vite est alors accessible sur `http://localhost:5173`. Pour livrer une branche courte en mode autonome complet : `./scripts/tps-ship.sh "<type>(<scope>): <titre>"`.
 
+## Backend en développement
+
+```bash
+docker compose up -d --build   # démarre `api` (Node, port 8080 interne) puis `web` (Vite)
+```
+
+L'application est servie sur `http://localhost:5173` ; Vite relaie `/api` (flux SSE compris) vers le service `api`. Les données SQLite vivent dans `./data/ndi2026.sqlite` (ignoré par git) ; supprimer `./data` remet la démo à zéro.
+
 ## Commandes principales (via Docker)
 
 ```bash

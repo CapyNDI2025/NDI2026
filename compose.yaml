@@ -1,8 +1,22 @@
 services:
+  api:
+    build: .
+    command: npm run dev:api
+    environment:
+      - PORT=8080
+      - DATABASE_PATH=/app/data/ndi2026.sqlite
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - ./data:/app/data
   web:
     build: .
     ports:
       - "5173:5173"
+    environment:
+      - API_PROXY_TARGET=http://api:8080
+    depends_on:
+      - api
     volumes:
       - .:/app
       - /app/node_modules
