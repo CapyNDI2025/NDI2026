@@ -29,46 +29,75 @@ export interface LifecycleRepository {
 
 const CLOCK_KEY = 'clock_offset_ms'
 
-/** Colonnes `data` d'une table, dans l'ordre d'écriture (puis d'un tri SQL éventuel). */
-function readData(db: DatabaseSync, sql: string): unknown[] {
-  return db.prepare(sql).all().map((row) => JSON.parse(String(row.data)) as unknown)
+type Column = string | number
+
+/** Une table de données : requêtes écrites en entier (aucune concaténation) et sérialisation d'une ligne. */
+interface TableSpec<T> {
+  readonly clear: string
+  readonly insert: string
+  readonly select: string
+  readonly columns: (item: T) => readonly Column[]
 }
 
-function readClockOffset(db: DatabaseSync): number | null {
-  const row = db.prepare('SELECT value FROM lifecycle_meta WHERE key = ?').get(CLOCK_KEY)
-  return row === undefined ? null : Number(row.value)
+const staffTable: TableSpec<LifecycleState['staff'][number]> = {
+  clear: 'DELETE FROM lifecycle_staff',
+  insert: 'INSERT INTO lifecycle_staff (id, data) VALUES (?, ?)',
+  select: 'SELECT data FROM lifecycle_staff ORDER BY rowid',
+  columns: (member) => [member.id],
+}
+
+const accountTable: TableSpec<LifecycleState['accounts'][number]> = {
+  clear: 'DELETE FROM lifecycle_accounts',
+  insert: 'INSERT INTO lifecycle_accounts (id, status, updated_at, data) VALUES (?, ?, ?, ?)',
+  select: 'SELECT data FROM lifecycle_accounts ORDER BY rowid',
+  columns: (account) => [account.id, account.status, account.updatedAt],
+}
+
+const notificationTable: TableSpec<LifecycleState['notifications'][number]> = {
+  clear: 'DELETE FROM lifecycle_notifications',
+  insert: 'INSERT INTO lifecycle_notifications (id, account_id, at, data) VALUES (?, ?, ?, ?)',
+  select: 'SELECT data FROM lifecycle_notifications ORDER BY at, rowid',
+  columns: (note) => [note.id, note.accountId, note.at],
+}
+
+/** `undefined` si le JSON est corrompu : `parseState` rejette alors l'ensemble. */
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
+function readRows<T>(db: DatabaseSync, table: TableSpec<T>): unknown[] {
+  return db
+    .prepare(table.select)
+    .all()
+    .map((row) => parseJson(String(row.data)))
+}
+
+function writeRows<T>(db: DatabaseSync, table: TableSpec<T>, items: readonly T[]): void {
+  db.prepare(table.clear).run()
+  const insert = db.prepare(table.insert)
+  for (const item of items) insert.run(...table.columns(item), JSON.stringify(item))
 }
 
 function loadState(db: DatabaseSync): LifecycleState | null {
-  const clockOffsetMs = readClockOffset(db)
-  if (clockOffsetMs === null) return null
+  const row = db.prepare('SELECT value FROM lifecycle_meta WHERE key = ?').get(CLOCK_KEY)
+  if (row === undefined) return null
   return parseState({
     version: 1,
-    staff: readData(db, 'SELECT data FROM lifecycle_staff ORDER BY rowid'),
-    accounts: readData(db, 'SELECT data FROM lifecycle_accounts ORDER BY rowid'),
-    notifications: readData(db, 'SELECT data FROM lifecycle_notifications ORDER BY at, rowid'),
-    clockOffsetMs,
+    staff: readRows(db, staffTable),
+    accounts: readRows(db, accountTable),
+    notifications: readRows(db, notificationTable),
+    clockOffsetMs: Number(row.value),
   })
 }
 
-function writeState(db: DatabaseSync, state: LifecycleState): void {
-  db.prepare('DELETE FROM lifecycle_staff').run()
-  db.prepare('DELETE FROM lifecycle_accounts').run()
-  db.prepare('DELETE FROM lifecycle_notifications').run()
-  const insertStaff = db.prepare('INSERT INTO lifecycle_staff (id, data) VALUES (?, ?)')
-  for (const member of state.staff) insertStaff.run(member.id, JSON.stringify(member))
-  const insertAccount = db.prepare(
-    'INSERT INTO lifecycle_accounts (id, status, updated_at, data) VALUES (?, ?, ?, ?)',
-  )
-  for (const account of state.accounts) {
-    insertAccount.run(account.id, account.status, account.updatedAt, JSON.stringify(account))
-  }
-  const insertNotification = db.prepare(
-    'INSERT INTO lifecycle_notifications (id, account_id, at, data) VALUES (?, ?, ?, ?)',
-  )
-  for (const note of state.notifications) {
-    insertNotification.run(note.id, note.accountId, note.at, JSON.stringify(note))
-  }
+function saveState(db: DatabaseSync, state: LifecycleState): void {
+  writeRows(db, staffTable, state.staff)
+  writeRows(db, accountTable, state.accounts)
+  writeRows(db, notificationTable, state.notifications)
   db.prepare(
     'INSERT INTO lifecycle_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
   ).run(CLOCK_KEY, String(state.clockOffsetMs))
@@ -77,14 +106,7 @@ function writeState(db: DatabaseSync, state: LifecycleState): void {
 export function createLifecycleRepository(db: DatabaseSync): LifecycleRepository {
   migrate(db, LIFECYCLE_MIGRATIONS)
   return {
-    load: () => {
-      try {
-        return loadState(db)
-      } catch (error) {
-        if (error instanceof SyntaxError) return null
-        throw error
-      }
-    },
-    save: (state) => transaction(db, () => writeState(db, state)),
+    load: () => loadState(db),
+    save: (state) => transaction(db, () => saveState(db, state)),
   }
 }

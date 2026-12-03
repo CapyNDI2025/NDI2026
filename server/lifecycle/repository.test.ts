@@ -67,27 +67,17 @@ describe('createLifecycleRepository', () => {
     expect(repo.load()?.clockOffsetMs).toBe(0)
   })
 
-  it('renvoie null sans exception sur une ligne JSON corrompue', () => {
+  it.each([
+    ['JSON corrompu (compte)', 'lifecycle_accounts', 'data', '{pas du json'],
+    ['JSON corrompu (personnel)', 'lifecycle_staff', 'data', 'nul'],
+    ['forme invalide (personnel)', 'lifecycle_staff', 'data', '{"id":1}'],
+    ['JSON corrompu (notification)', 'lifecycle_notifications', 'data', '['],
+    ['décalage d’horloge illisible', 'lifecycle_meta', 'value', 'abc'],
+  ])('renvoie null sans exception : %s', (_label, table, column, value) => {
     const db = memoryDb()
     const repo = createLifecycleRepository(db)
-    repo.save(makeState())
-    db.prepare('UPDATE lifecycle_accounts SET data = ?').run('{pas du json')
-    expect(repo.load()).toBeNull()
-  })
-
-  it('renvoie null sur un JSON valide mais de forme invalide', () => {
-    const db = memoryDb()
-    const repo = createLifecycleRepository(db)
-    repo.save(makeState())
-    db.prepare('UPDATE lifecycle_staff SET data = ?').run('{"id":1}')
-    expect(repo.load()).toBeNull()
-  })
-
-  it('renvoie null si le décalage d’horloge est illisible', () => {
-    const db = memoryDb()
-    const repo = createLifecycleRepository(db)
-    repo.save(makeState())
-    db.prepare('UPDATE lifecycle_meta SET value = ?').run('abc')
+    repo.save(makeState({ notifications: [note('n1', NOW)] }))
+    db.prepare(`UPDATE ${table} SET ${column} = ?`).run(value)
     expect(repo.load()).toBeNull()
   })
 
