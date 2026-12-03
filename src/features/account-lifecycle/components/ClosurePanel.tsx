@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type RefObject, type SyntheticEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { RETENTION_DAYS } from '../config.ts'
 import { formatDate, isoDateToEpoch } from '../format.ts'
 import { EVENT_LABELS, RETENTION_LABELS } from '../labels.ts'
@@ -135,6 +136,7 @@ interface ScheduleFormProps {
 }
 
 interface ScheduleFormState {
+  readonly dateRef: RefObject<HTMLInputElement | null>
   readonly date: string
   readonly retention: RetentionPolicy
   readonly error: string | null
@@ -150,6 +152,7 @@ function useScheduleForm(
   const [date, setDate] = useState('')
   const [retention, setRetention] = useState<RetentionPolicy>('standard')
   const [error, setError] = useState<string | null>(null)
+  const dateRef = useRef<HTMLInputElement>(null)
 
   function handleDateChange(event: ChangeEvent<HTMLInputElement>) {
     setDate(event.target.value)
@@ -160,29 +163,32 @@ function useScheduleForm(
     event.preventDefault()
     const result = validateDate(date, earliestDate)
     if ('error' in result) {
-      setError(result.error)
+      // Le champ porte l'erreur (aria-invalid, aria-describedby) avant de recevoir le focus.
+      flushSync(() => setError(result.error))
+      dateRef.current?.focus()
       return
     }
     setError(null)
     onSchedule(result.closeAt, retention)
   }
 
-  return { date, retention, error, setRetention, handleDateChange, handleSubmit }
+  return { dateRef, date, retention, error, setRetention, handleDateChange, handleSubmit }
 }
 
 function ScheduleForm({ headingRef, earliestDate, busy, onSchedule }: ScheduleFormProps) {
   const baseId = useId()
-  const { date, retention, error, setRetention, handleDateChange, handleSubmit } = useScheduleForm(
+  const { dateRef, date, retention, error, setRetention, handleDateChange, handleSubmit } = useScheduleForm(
     earliestDate,
     onSchedule,
   )
 
   return (
-    <form className={shared.panel} onSubmit={handleSubmit} noValidate>
-      <h2 className={shared.title} ref={headingRef} tabIndex={-1}>
+    <form className={shared.panel} onSubmit={handleSubmit} noValidate aria-labelledby={`${baseId}-title`}>
+      <h2 className={shared.title} id={`${baseId}-title`} ref={headingRef} tabIndex={-1}>
         Départ maîtrisé
       </h2>
       <DateField
+        inputRef={dateRef}
         baseId={baseId}
         min={earliestDate}
         value={date}
@@ -200,6 +206,7 @@ function ScheduleForm({ headingRef, earliestDate, busy, onSchedule }: ScheduleFo
 }
 
 interface DateFieldProps {
+  readonly inputRef: RefObject<HTMLInputElement | null>
   readonly baseId: string
   readonly min: string
   readonly value: string
@@ -207,7 +214,7 @@ interface DateFieldProps {
   readonly onChange: (event: ChangeEvent<HTMLInputElement>) => void
 }
 
-function DateField({ baseId, min, value, error, onChange }: DateFieldProps) {
+function DateField({ inputRef, baseId, min, value, error, onChange }: DateFieldProps) {
   const errorId = `${baseId}-error`
   return (
     <div className={shared.field}>
@@ -215,6 +222,7 @@ function DateField({ baseId, min, value, error, onChange }: DateFieldProps) {
         Date de fermeture
       </label>
       <input
+        ref={inputRef}
         id={`${baseId}-date`}
         className={shared.input}
         type="date"
@@ -240,8 +248,9 @@ interface RetentionFieldsetProps {
 }
 
 function RetentionFieldset({ name, value, onChange }: RetentionFieldsetProps) {
+  const helpId = `${name}-help`
   return (
-    <fieldset className={styles.retentionGroup}>
+    <fieldset className={styles.retentionGroup} aria-describedby={helpId}>
       <legend className={styles.legend}>Conservation des données</legend>
       {RETENTION_POLICIES.map((policy) => (
         <label key={policy} className={styles.radio}>
@@ -255,7 +264,7 @@ function RetentionFieldset({ name, value, onChange }: RetentionFieldsetProps) {
           {RETENTION_LABELS[policy]}
         </label>
       ))}
-      <p className={shared.muted}>
+      <p className={shared.muted} id={helpId}>
         Vos données seront supprimées définitivement {RETENTION_DAYS[value]} jours après la fermeture du compte.
       </p>
     </fieldset>

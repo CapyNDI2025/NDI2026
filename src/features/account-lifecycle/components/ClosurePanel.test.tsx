@@ -72,14 +72,16 @@ describe('ClosurePanel', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('shows the form with min date and standard retention by default', () => {
+  it('shows the form, named by its heading, with min date and standard retention by default', () => {
     renderPanel(active)
+    expect(screen.getByRole('form', { name: 'Départ maîtrisé' })).toBeInTheDocument()
     const input = screen.getByLabelText('Date de fermeture')
     expect(input).toHaveAttribute('type', 'date')
     expect(input).toHaveAttribute('min', EARLIEST)
-    expect(screen.getByRole('group', { name: 'Conservation des données' })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Standard : 30 jours' })).toBeChecked()
-    expect(screen.getByText(/supprimées définitivement 30 jours après la fermeture/)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Conservation des données' })).toHaveAccessibleDescription(
+      /supprimées définitivement 30 jours après la fermeture/,
+    )
   })
 
   it('schedules the closure with the chosen date and retention', async () => {
@@ -87,7 +89,9 @@ describe('ClosurePanel', () => {
     const { onSchedule } = renderPanel(active)
     fireEvent.change(screen.getByLabelText('Date de fermeture'), { target: { value: '2026-12-20' } })
     await user.click(screen.getByRole('radio', { name: 'Longue : 1 an' }))
-    expect(screen.getByText(/supprimées définitivement 365 jours après la fermeture/)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Conservation des données' })).toHaveAccessibleDescription(
+      /supprimées définitivement 365 jours après la fermeture/,
+    )
     await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
     expect(onSchedule).toHaveBeenCalledExactlyOnceWith(Date.UTC(2026, 11, 20), 'extended')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -119,6 +123,27 @@ describe('ClosurePanel', () => {
     await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
     expect(onSchedule).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toHaveTextContent(`au plus tôt le ${formatDate(Date.UTC(2026, 11, 7))}`)
+  })
+
+  it.each([
+    ['an empty date', ''],
+    ['a date before the earliest date', '2026-12-06'],
+  ])('moves focus to the date field after refusing %s, at every attempt', async (_, value) => {
+    const user = userEvent.setup()
+    renderPanel(active)
+    const input = screen.getByLabelText('Date de fermeture')
+    const submit = screen.getByRole('button', { name: 'Programmer la fermeture' })
+    const describedAtFocus: Array<string | null> = []
+    input.addEventListener('focus', () => describedAtFocus.push(input.getAttribute('aria-describedby')))
+    fireEvent.change(input, { target: { value } })
+
+    await user.click(submit)
+    expect(input).toHaveFocus()
+
+    await user.click(submit)
+    expect(input).toHaveFocus()
+    const errorId = screen.getByRole('alert').id
+    expect(describedAtFocus).toEqual([errorId, errorId])
   })
 
   it('clears the error once the date changes', async () => {

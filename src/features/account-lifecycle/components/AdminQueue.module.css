@@ -12,3 +12,10 @@
 .name {
   font-weight: 600;
 }
+
+.handle {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}

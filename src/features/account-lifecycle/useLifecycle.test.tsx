@@ -52,16 +52,21 @@ describe('useLifecycle', () => {
     expect(result.current.error).toBeNull()
   })
 
-  it('keeps a recent action error when a snapshot arrives', async () => {
+  it.each([
+    ['clears', 'a network failure', new ClientError(0, 'network_error'), null],
+    ['keeps', 'a business refusal', new ClientError(409, 'invalid_transition'), "Cette action n'est pas possible dans l'état actuel du dossier."],
+    ['keeps', 'an unexpected failure', new Error('boom'), 'Une erreur inattendue est survenue. Réessayez dans un instant.'],
+  ])('%s an action error caused by %s once a snapshot arrives', async (_verb, _cause, failure, expected) => {
     const { client, emit } = fakeClient(() => Promise.resolve(snapshot()))
     const { result } = renderHook(() => useLifecycle(client))
     await act(async () => {
-      await result.current.perform(() => Promise.reject(new ClientError(409, 'invalid_transition')))
+      await result.current.perform(() => Promise.reject(failure))
     })
+    expect(result.current.error).toBe(errorMessage(failure))
 
     act(() => emit(snapshot(NOW + 1000)))
     expect(result.current.snapshot?.now).toBe(NOW + 1000)
-    expect(result.current.error).toBe("Cette action n'est pas possible dans l'état actuel du dossier.")
+    expect(result.current.error).toBe(expected)
   })
 
   it('unsubscribes on unmount and ignores late responses', async () => {
