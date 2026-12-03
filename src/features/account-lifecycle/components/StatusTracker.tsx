@@ -9,6 +9,7 @@ import styles from './StatusTracker.module.css'
 interface StatusTrackerProps {
   readonly view: TrackerView
   readonly history: readonly HistoryEntry[]
+  readonly label?: string
 }
 
 interface StateDisplay {
@@ -39,10 +40,10 @@ function HistoryItem({ entry }: { readonly entry: HistoryEntry }) {
   )
 }
 
-export function StatusTracker({ view, history }: StatusTrackerProps) {
+export function StatusTracker({ view, history, label = 'Suivi de ma demande' }: StatusTrackerProps) {
   const chronological = history.toSorted((a, b) => a.at - b.at)
   return (
-    <section className={shared.panel} aria-label="Suivi de ma demande">
+    <section className={shared.panel} aria-label={label}>
       <div aria-live="polite" className={shared.stack}>
         <p className={shared.title}>{view.statusLabel}</p>
         {view.reason === null ? null : <p className={shared.muted}>Motif : {view.reason}</p>}
@@ -53,7 +54,7 @@ export function StatusTracker({ view, history }: StatusTrackerProps) {
           return (
             <li
               key={step.id}
-              className={`${styles.step} ${styles[step.state] ?? ''}`}
+              className={`${styles.step} ${styles[step.state]}`}
               aria-current={isCurrentStep(step.state) ? 'step' : undefined}
             >
               <span key={step.state} className={styles.marker}>
