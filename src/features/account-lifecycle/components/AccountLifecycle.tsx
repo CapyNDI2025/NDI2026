@@ -156,7 +156,7 @@ export function AccountLifecycle({ client, storage }: AccountLifecycleProps) {
     }
   }
   return (
-    <div aria-busy={busy}>
+    <div aria-busy={busy || snapshot === null}>
       <p role="alert" className={`${shared.error} ${styles.alert}`}>
         {error}
       </p>

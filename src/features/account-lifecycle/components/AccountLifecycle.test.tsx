@@ -206,6 +206,15 @@ describe('AccountLifecycle', () => {
     expect(button).toBeEnabled()
   })
 
+  it('marks the page busy until the first snapshot arrives', async () => {
+    setup()
+    const root = screen.getByRole('alert').parentElement
+    expect(root).toHaveAttribute('aria-busy', 'true')
+
+    await screen.findByRole('heading', { name: 'Connexion' })
+    expect(root).toHaveAttribute('aria-busy', 'false')
+  })
+
   it('keeps the loading message and explains why the state could not be loaded', async () => {
     setup({ load: () => Promise.reject(new ClientError(0, 'network_error')) })
     expect(await screen.findByText(/Connexion au serveur impossible/)).toHaveAttribute('role', 'alert')
