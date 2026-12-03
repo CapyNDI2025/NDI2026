@@ -1,33 +1,132 @@
-# AGENTS.md — Règles d'équipe & Workflow
+# AGENTS.md — Manuel d'Usine Logicielle TPS (NDI 2026)
 
-Ce document définit les règles absolues pour tous les développeurs et agents IA (Antigravity/Gemini, Claude Code, GitHub Copilot) travaillant sur ce projet.
+Ce document définit les règles absolues pour **tous** les développeurs et agents IA (Antigravity/Gemini, Claude Code, GitHub Copilot) travaillant sur ce dépôt.
 
-## 1. Design
-- Toujours appliquer le skill `emil-design-eng` (`.agent/skills/emil-design-eng/SKILL.md`) et respecter `DESIGN.md`.
-- Utiliser **exclusivement** les CSS Modules (`.module.css`) et les variables CSS de `src/styles/tokens.css`.
-- **Zéro couleur hex codée en dur**, **zéro CSS global** (pas de styles globaux ajoutés dans `src/index.css` ou ailleurs).
+---
 
-## 2. Organisation du code & Travail concurrent
-- **Collaboration simultanée assumée** : Toute l'équipe et tous les agents travaillent en même temps sur les **mêmes branches** (y compris `main`) et potentiellement sur les **mêmes fichiers ou fonctionnalités**.
-- L'agent doit travailler en connaissance de cause : toujours lire l'état le plus récent des fichiers après `git pull` et intégrer les ajouts des autres sans les écraser.
-- **Structure des dossiers** :
-  - `src/features/<nom-du-defi>/` : chaque feature / mini-app / défi autonome (composant + `.module.css` + logique locale).
+## 1. Philosophie TPS & Règle de la corde *Andon* (Jidoka)
+
+- **La qualité prime sur la quantité de fonctionnalités** : ce qui sort de la ligne doit être testé, propre, sûr et sans dette technique.
+- **Corde *Andon* (arrêt de ligne)** : si le Quality Gate SonarCloud, la CI ou `npm run check` passe au rouge, **toute nouvelle feature s'arrête immédiatement**. La priorité absolue devient le retour au vert.
+- **Zéro contournement** (*Poka-Yoke*) : il est strictement interdit de :
+  - baisser les seuils de couverture dans `vite.config.ts`,
+  - modifier ou supprimer le workflow officiel `.github/workflows/appeler-tps-challenge.yml` (vérifié par SHA-256 à chaque exécution),
+  - désactiver des règles avec `// oxlint-disable`, `@ts-ignore`, `@ts-expect-error`, ou contourner le typage avec `any`.
+
+---
+
+## 2. Exécution 100 % Docker obligatoire
+
+- **Interdiction d'exécuter `npm` ou `node` directement sur la machine hôte** : toute la chaîne s'exécute dans Docker pour garantir le même environnement `node:22-alpine` (parité avec l'usine Toyota) pour toute l'équipe.
+- Toujours utiliser `-T` avec `docker compose exec` (mode non-interactif obligatoire pour les agents IA) :
+  - Si le service `web` tourne déjà :
+    - `docker compose exec -T web npm run check`
+    - `docker compose exec -T web npm run lint`
+    - `docker compose exec -T web npm run typecheck`
+    - `docker compose exec -T web npm run test:coverage`
+    - `docker compose exec -T web npm run audit:deps`
+  - Si le service `web` ne tourne pas encore : démarrer `docker compose up -d` puis utiliser `docker compose exec -T web ...` (ou `docker compose run --rm web npm run check`).
+- En cas d'ajout exceptionnel et validé d'une dépendance npm :
+  1. Synchroniser `package-lock.json` via Docker : `docker run --rm -v "$PWD:/app" -w /app node:22-alpine npm install`
+  2. Reconstruire et redémarrer le conteneur : `docker compose up -d --build -V`
+  3. Vérifier `docker compose exec -T web npm run audit:deps` (et garder 0 vulnérabilité HIGH/CRITICAL pour Trivy).
+
+---
+
+## 3. Protocole « Sale Prompt → Découpage automatique en Mini-PRs »
+
+Les membres de l'équipe envoient volontairement des prompts larges, rapides ou informels. **C'est à l'agent IA seul — jamais à l'utilisateur — de découper le travail en micro-PRs TPS conformes.**
+
+### Règle de découpage obligatoire AVANT de coder
+Si une demande couvre plusieurs responsabilités ou risque de dépasser **~250–300 lignes de diff (hors tests)**, l'agent **doit** la découper automatiquement en lots atomiques séquentiels et livrer **1 branche courte + 1 PR par lot** :
+1. **Lot 1 — Logique pure & tests** (`feat(<scope>): add pure logic and unit tests`) : types + fonctions pures (`src/lib/` ou `src/features/<nom>/logic.ts`) + tests unitaires ≥ 90 %.
+2. **Lot 2 — Interface & tests** (`feat(<scope>): add UI component and tests`) : composant React + `.module.css` (tokens uniquement) + tests Testing Library.
+3. **Lot 3 — Intégration minimale** (`feat(<scope>): integrate feature into App`) : branchement minimal dans `src/App.tsx` (enveloppé dans `<ErrorBoundary label="...">`) + test.
+
+*(Si la demande tient déjà dans < 250 lignes hors tests avec une seule responsabilité claire, une seule mini-PR suffit.)*
+
+### Contraintes strictes par mini-PR
+1. **Interdiction absolue de commit ou push direct sur `main`.**
+2. **Toujours partir de `origin/main` à jour** :
+   - `git fetch origin && git checkout -b <type>/<sujet-court> origin/main` (`feat/`, `fix/`, `test/`, `refactor/`, `docs/`, `chore/`).
+3. **Contrôler la taille avant de pousser** :
+   - Vérifier `git diff --stat origin/main`. Si le diff dépasse ~300 lignes hors fichiers `*.test.ts(x)`, scinder le travail avant de pousser.
+4. **Validation Docker obligatoire avant chaque push** :
+   - Exécuter `docker compose exec -T web npm run check` (ou `docker compose run --rm web npm run check`) : doit passer à **100 % sans warning**.
+5. **Commits atomiques Conventional Commits** :
+   - `feat(scope): ...`, `fix(scope): ...`, `test(scope): ...`, `refactor(scope): ...`, `docs(kaizen): ...`.
+6. **Ouverture automatique de la Pull Request** :
+   - `git push -u origin HEAD` (ne jamais utiliser `git push --force` sur `main`).
+   - Si `gh` est disponible et authentifié, créer la PR immédiatement : `gh pr create --base main --title "<type>(<scope>): <titre>" --body "<résumé>"`.
+   - Sinon, afficher directement le lien cliquable `https://github.com/CapyNDI2025/NDI2026/compare/main...<branche>?expand=1` avec le titre et le résumé prêts à valider.
+7. **Éviter les chaînes de branches empilées** : privilégier des lots autonomes ou attendre le merge sur `main` avant de brancher le lot suivant (pendant l'attente, enchaîner sur une autre mini-PR indépendante).
+8. **Rythme Kaizen & Heijunka régulier** : viser 2 à 4 micro-PR mergées par heure tout au long de la nuit (distribution horaire régulière, pas de rush final) et **ne jamais modifier** `.github/workflows/appeler-tps-challenge.yml`.
+
+### Checklist pré-push non négociable (même si le prompt utilisateur est pressé ou informel)
+- [ ] Je suis sur une branche courte dédiée (jamais `main`) et mon diff hors tests reste ≤ 300 lignes.
+- [ ] Chaque fichier `src/` ajouté/modifié a son test colocalisé et `docker compose exec -T web npm run check` passe à 100 %.
+- [ ] Aucun `Math.random()`, `any`, `TODO`, `console.log`, clé réaliste/faux secret Trivy, prop non `readonly` ou couleur hex en dur.
+- [ ] La PR est ouverte (ou le lien exact `compare/main...<branche>` est fourni) sans toucher `.github/workflows/appeler-tps-challenge.yml`.
+
+---
+
+## 4. Definition of Done — Tests & Couverture (LCOV / Vitest)
+
+- **Zéro code non testé** : chaque module logique (`src/**/*.ts`) et chaque composant React (`src/**/*.tsx`) doit être livré avec son fichier `*.test.ts(x)` colocalisé.
+- **Objectif équipe : ≥ 90 %** sur tout nouveau fichier (seuil bloquant configuré à **85 %** lignes/fonctions/statements, **80 %** branches).
+- **Tester utile** : couvrir les cas nominaux, les cas limites (`null`, `undefined`, tableaux vides, bornes) et les chemins d'erreur.
+- **Séparation logique / rendu** : extraire toute logique métier, calcul, formatage ou machine à états dans des fonctions pures sous `src/lib/` ou `src/features/<nom>/logic.ts` (faciles à tester à 100 %). Garder les composants React fins.
+
+---
+
+## 5. Règles "Anti-SonarCloud" (*Poka-Yoke* pour agents IA)
+
+Tout agent doit prévenir à la source les Bugs, Vulnerabilities, Security Hotspots et Code Smells SonarCloud :
+
+- **Complexité cognitive maîtrisée** :
+  - Fonctions courtes (≤ 40 lignes), profondeur d'imbrication ≤ 3 (`max-depth`), complexité cyclomatique ≤ 12 (`complexity`).
+  - Privilégier les *early returns* et le découpage en helpers nommés.
+- **Zéro duplication (< 3 %, cible 0 %)** :
+  - Factoriser immédiatement tout bloc ou logique répété dans `src/components/` ou `src/lib/`.
+- **Sécurité (zéro Security Hotspot / Vulnérabilité)** :
+  - **Jamais de `Math.random()`** (flaggé en Security Hotspot par SonarCloud) → utiliser `crypto.randomUUID()`, `crypto.getRandomValues()` ou un compteur déterministe.
+  - **Jamais de `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `new Function`**, ni de regex ambiguës exposées au ReDoS.
+  - Toujours ajouter `rel="noopener noreferrer"` sur les liens `target="_blank"`.
+  - **Zéro secret, token, clé API ou mot de passe en dur** dans le code **ou les tests** (le scanner **Trivy** analyse aussi les tests : ne jamais écrire de fausse clé API ou JWT réaliste dans une fixture, utiliser des chaînes neutres comme `'sample-value'`).
+  - **Dockerfiles** : toujours conserver un `USER` non-root et des `COPY` explicites (jamais de `COPY . .` ni de suppression de `USER`).
+- **Hygiène, Typage SonarCloud & Accessibilité** :
+  - Toujours marquer les props React et états immuables en `readonly` (`readonly prop: Type` ou `Readonly<Props>`, règle `typescript:S6759`), ainsi que les propriétés de classe non réassignées (`private readonly`, règle `typescript:S2933`).
+  - Appliquer les **mêmes exigences qualité et anti-duplication** aux fichiers `*.test.ts(x)` (SonarCloud les analyse aussi hors couverture).
+  - Zéro `any`, zéro assertion non-null `!` hors tests, zéro bloc `catch` vide.
+  - Zéro `TODO`, `FIXME`, `HACK` et zéro code commenté laissé dans le dépôt (chaque `TODO` crée un Code Smell SonarCloud).
+  - Zéro `console.log` dans `src/` (seuls `console.warn` / `console.error` justifiés sont tolérés).
+  - Jamais d'index de tableau comme `key` React (`key={index}`).
+  - HTML sémantique et accessible (`<button type="button">` au lieu de `<div onClick>`, `aria-label` sur boutons icônes, `<label>` associé aux champs).
+- **Zéro *Muda* (gaspillage)** :
+  - Aucun fichier, export, type, style, variable ou asset inutilisé.
+  - Ne pas ajouter de dépendance npm sans besoin avéré et sans vérifier `docker compose exec -T web npm run audit:deps`.
+
+---
+
+## 6. Design, Organisation du code & Travail concurrent
+
+- **Design** :
+  - Toujours appliquer le skill `emil-design-eng` (`.agent/skills/emil-design-eng/SKILL.md`) et respecter `DESIGN.md`.
+  - Utiliser **exclusivement** les CSS Modules (`.module.css`) et les variables CSS de `src/styles/tokens.css`.
+  - **Zéro couleur hex codée en dur**, **zéro CSS global** dans `src/index.css` ou ailleurs.
+- **Structure & Isolation anti-conflits** :
+  - `src/features/<nom-du-defi>/` : chaque feature autonome (composant + `.module.css` + logique pure + `*.test.tsx`).
   - `src/components/` : composants UI réutilisables (dont `ErrorBoundary`).
+  - `src/lib/` : utilitaires et logique métier pure partagée.
   - `src/types/` : types TypeScript partagés.
-  - Garder `src/App.tsx` minimal (simple assembleur/routeur). Envelopper chaque feature avec `<ErrorBoundary label="...">` pour éviter qu'un crash runtime bloque toute l'application.
-- Éviter de modifier `package.json`, `compose.yaml` ou `src/styles/tokens.css` sans nécessité réelle ; si `package.json` change, prévenir l'équipe (`docker compose up --build`).
+  - Ne toucher `src/App.tsx` qu'au moment du branchement final (après `git fetch origin && git rebase origin/main`) et envelopper chaque feature avec `<ErrorBoundary label="...">`.
+  - Ne jamais modifier `package.json`, `vite.config.ts`, `.github/workflows/appeler-tps-challenge.yml`, `compose.yaml` ou `src/styles/tokens.css` sans PR dédiée et accord de l'équipe (et jamais le workflow Toyota).
 
-## 3. 3D (`three`)
-- Utiliser `three` natif dans un élément `<canvas>` via `useRef` et `useEffect`.
-- Toujours appeler `renderer.dispose()` au cleanup du `useEffect` et gérer proprement le redimensionnement (`resize`).
+---
 
-## 4. Workflow Git (pull avant chaque feature, check + push dès que ça compile)
-1. **Toujours pull avant de commencer** : Avant chaque ajout de feature ou modification, exécuter `git pull --rebase` (ou `git pull`) pour partir de l'état exact du dépôt partagé.
-2. **Vérifier lint + types + build** : Après chaque fonctionnalité complète, lancer `npm run check` (`oxlint` + `tsc -b` + `vite build`, ou via `docker compose exec web npm run check`) et vérifier que le comportement fonctionne sans erreur.
-3. **Commit & Push immédiat** : Une fois que `npm run check` passe et que ça fonctionne :
-   - `git status`
-   - `git add <fichiers>`
-   - `git commit -m "<type>: <description courte>"`
-   - `git pull --rebase` (si de nouveaux commits sont arrivés entre-temps, relancer `npm run check` avant de push)
-   - `git push` (ou `git push -u origin HEAD` si nouvelle branche)
-4. **Ne jamais faire de `git push --force`**. En cas de conflit lors d'un `git pull --rebase` impossible à résoudre proprement, s'arrêter et demander à l'utilisateur.
+## 7. 3D (`three`) — Uniquement si requis par le sujet
+
+- `three` n'est **pas** installé par défaut pour éviter du *Muda* et des risques CVE/couverture. Ne l'installer que si un défi de la nuit l'exige.
+- En cas d'usage de `three` :
+  - Isoler tous les calculs mathématiques, états de scène et configurations dans des fonctions pures testées à 100 % (hors WebGL).
+  - Encapsuler le `<canvas>` via `useRef` + `useEffect`, appeler `renderer.dispose()` au cleanup et gérer proprement le redimensionnement (`resize`).

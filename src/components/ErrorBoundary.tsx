@@ -3,12 +3,12 @@ import { AlertTriangle } from 'lucide-react'
 import styles from './ErrorBoundary.module.css'
 
 interface ErrorBoundaryProps {
-  children: ReactNode
-  label?: string
+  readonly children: ReactNode
+  readonly label?: string
 }
 
 interface ErrorBoundaryState {
-  error: Error | null
+  readonly error: Error | null
 }
 
 /**
@@ -26,7 +26,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     console.error(`[ErrorBoundary${this.props.label ? `: ${this.props.label}` : ''}]`, error, info)
   }
 
-  private handleReset = (): void => {
+  private readonly handleReset = (): void => {
     this.setState({ error: null })
   }
 

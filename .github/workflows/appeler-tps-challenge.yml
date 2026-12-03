@@ -1,0 +1,17 @@
+name: "TPS Challenge — Appel de l'usine qualité"
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: read
+jobs:
+  tps-challenge:
+    uses: Haingue/nuitdelinfo2026/.github/workflows/quality.yml@v1
+    with:
+      team-name: "Capybariste X Carre VIP"
+      identity-hash: "c479a3a8a9397a9acf4ed403b6aa0674ad07b24c9875e3ea794cd6a4e54cf3f7"
+      sonar-org: "capyndi2025"
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

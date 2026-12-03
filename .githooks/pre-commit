@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+branch="$(git rev-parse --abbrev-ref HEAD)"
+if [ "$branch" = "main" ] && [ "${ALLOW_MAIN_COMMIT:-0}" != "1" ]; then
+  echo "❌ [TPS Poka-Yoke] Commit direct interdit sur 'main'." >&2
+  echo "   Crée une branche courte : git fetch origin && git checkout -b feat/ma-feature origin/main" >&2
+  echo "   (Bootstrap initial uniquement : ALLOW_MAIN_COMMIT=1 git commit ...)" >&2
+  exit 1
+fi
+
+if command -v docker >/dev/null 2>&1 && docker compose ps --status running --services 2>/dev/null | grep -qx web; then
+  echo "🔍 [TPS Jidoka] Vérification lint + types via Docker..."
+  docker compose exec -T web npm run lint
+  docker compose exec -T web npm run typecheck
+elif command -v npm >/dev/null 2>&1 && [ -d node_modules ]; then
+  echo "🔍 [TPS Jidoka] Vérification lint + types en local..."
+  npm run lint
+  npm run typecheck
+else
+  echo "ℹ️  [TPS] Conteneur Docker 'web' arrêté : pense à lancer 'docker compose up -d && docker compose exec -T web npm run check' avant de push."
+fi

@@ -1,32 +1,54 @@
-# React + TypeScript + Vite
+# NDI 2026 — Usine Logicielle TPS (Toyota Production System)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Socle React + TypeScript + Vite conçu selon les principes du **Toyota Production System (TPS)** : **Sécurité, Qualité intégrée (*Jidoka*), zéro gaspillage (*Muda*) et amélioration continue (*Kaizen*)**.
 
-Currently, two official plugins are available:
+## Stack & Chaîne Qualité
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Environnement unifié** : Docker (`node:22-alpine` en dev pour la parité exacte avec la Quality Factory Toyota, `nginxinc/nginx-unprivileged:alpine` en prod).
+- **Frontend** : React 19, TypeScript (`strict` + `noUncheckedIndexedAccess`), Vite 8, CSS Modules + design tokens (`src/styles/tokens.css`).
+- **Lint & Poka-Yoke** : Oxlint strict (`--deny-warnings`, plugins `react`, `typescript`, `oxc`, `jsx-a11y`, `unicorn`).
+- **Tests & Couverture** : Vitest + Testing Library + `@vitest/coverage-v8` avec génération LCOV (`coverage/lcov.info`) et seuils bloquants (85 % lignes/fonctions/statements, 80 % branches).
+- **Sécurité & Déploiement** : audit `npm audit` + scan Trivy (`vuln` + `secret` HIGH/CRITICAL), Dependabot, Nginx non-root avec en-têtes CSP/sécurité et endpoint `/healthz`.
+- **Quality Gate & Heijunka** : Analyse SonarCloud sur PR et sur `main` (via `.github/workflows/appeler-tps-challenge.yml`), avec un rythme de commits régulier toute la nuit.
 
-## React Compiler
+## Démarrage rapide (équipe & agents IA — 100 % Docker)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+git config core.hooksPath .githooks     # Active le hook anti-commit sur main
+docker compose up -d --build            # Démarre Vite sur http://localhost:5173
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Commandes principales (via Docker)
+
+```bash
+docker compose exec -T web npm run lint          # Lint strict Oxlint (--deny-warnings)
+docker compose exec -T web npm run typecheck     # Vérification TypeScript stricte (tsc -b)
+docker compose exec -T web npm test              # Exécute Vitest une fois
+docker compose exec -T web npm run test:coverage # Vitest + génère coverage/lcov.info
+docker compose exec -T web npm run audit:deps    # Audit sécurité des dépendances (high+)
+docker compose exec -T web npm run check         # Chaîne complète : lint + typecheck + test:coverage + build
+```
+
+*(Si le conteneur n'est pas démarré : `docker compose run --rm web npm run check`.)*
+
+## Structure du projet
+
+```text
+src/
+  components/   # Composants UI réutilisables (dont ErrorBoundary) + tests
+  features/     # Features autonomes (composant + .module.css + logique + tests)
+  lib/          # Logique métier pure et helpers testés unitairement
+  styles/       # Design tokens CSS (src/styles/tokens.css)
+  test/         # Configuration globale Vitest (setup.ts)
+  types/        # Types TypeScript partagés
+```
+
+## Workflow de contribution (TPS)
+
+1. Créer une branche courte depuis `origin/main` (`feat/...`, `fix/...`, `test/...`, `refactor/...`).
+2. Découper toute tâche large en mini-PRs autonomes (< 300 lignes hors tests).
+3. Implémenter la fonctionnalité et ses tests unitaires colocalisés (`*.test.ts(x)`).
+4. Vérifier via Docker avec `docker compose exec -T web npm run check`.
+5. Pousser la branche et ouvrir une Pull Request vers `main` (merger uniquement quand CI + Quality Gate SonarCloud sont verts).
+
+Voir [AGENTS.md](AGENTS.md) pour le manuel complet, [DESIGN.md](DESIGN.md) pour la charte visuelle, [KAIZEN.md](KAIZEN.md) pour le journal d'amélioration continue et [DEPLOY.md](DEPLOY.md) pour la mise en production.
