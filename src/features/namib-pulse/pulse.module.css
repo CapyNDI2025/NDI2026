@@ -12,7 +12,7 @@
 .unitTitle { font-family: var(--font-display); font-size: 19px; font-weight: 700; margin: 0; }
 .unitSub { font-size: 13px; opacity: 0.92; margin: 2px 0 0; }
 
-.pathStage { position: relative; padding: 18px 16px 32px; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.pathStage { padding: 30px 16px 32px; display: flex; flex-direction: column; align-items: center; gap: 36px; }
 .nodeRow { width: 100%; display: flex; justify-content: center; align-items: center; position: relative; }
 .offsetLeft { transform: translateX(-54px); }
 .offsetRight { transform: translateX(54px); }
@@ -26,8 +26,8 @@
 .nodeLocked { background-color: var(--namib-locked); border-color: var(--namib-locked-dark); box-shadow: 0 7px 0 var(--namib-locked-dark); cursor: not-allowed; }
 .nodeActive { outline: 6px solid var(--namib-green-bg); }
 .nodeLabel { font-family: var(--font-display); font-size: 13px; font-weight: 700; color: var(--namib-ink); }
-.mascotAnchor { position: absolute; right: 16px; top: 132px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: 145px; pointer-events: none; }
-.mascotBubble { background-color: var(--namib-bg); border: 2px solid var(--namib-border); border-radius: var(--radius-md); padding: 8px 10px; font-size: 12px; font-weight: 700; text-align: center; box-shadow: var(--namib-shadow-card); }
+.coach { margin: 10px 14px 0; display: flex; align-items: center; gap: 10px; }
+.mascotBubble { flex: 1; background-color: var(--namib-bg); border: 2px solid var(--namib-border); border-radius: var(--radius-md); padding: 8px 12px; font-size: 14px; font-weight: 700; box-shadow: var(--namib-shadow-card); }
 
 .sheet { flex: 1; display: flex; flex-direction: column; justify-content: space-between; background-color: var(--namib-bg); }
 .sheetBody { padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }

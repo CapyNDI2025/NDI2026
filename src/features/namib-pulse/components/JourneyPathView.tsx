@@ -7,6 +7,7 @@ import styles from '../pulse.module.css'
 import { MetricIcon, QrX16Avatar, StepIllustration } from './IllustratedIcons.tsx'
 import { LifeAlerts } from './LifeAlerts.tsx'
 import { StepSheet } from './StepSheet.tsx'
+import { revealElement } from '../reveal.ts'
 import { WatchHudBar } from './WatchHudBar.tsx'
 
 interface JourneyPathViewProps {
@@ -71,11 +72,12 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
             </div>
           )}
 
+          <aside className={styles.coach} aria-label="Compagnon QrX16">
+            <QrX16Avatar mood={mascot.mood} />
+            <span className={styles.mascotBubble}>{mascot.message}</span>
+          </aside>
+
           <section className={styles.pathStage} aria-label="Arbre du voyage">
-            <aside className={styles.mascotAnchor} aria-label="Compagnon QrX16">
-              <QrX16Avatar mood={mascot.mood} />
-              <span className={styles.mascotBubble}>{mascot.message}</span>
-            </aside>
 
             {JOURNEY_STEPS.map((step, index) => {
               const isDone = index < state.unlockedIndex
@@ -84,11 +86,12 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
               const nodeClass = isDone ? styles.nodeDone : isLocked ? styles.nodeLocked : styles.nodeActive
 
               return (
-                <div key={step.id} className={`${styles.nodeRow} ${OFFSET_CLASS[step.offset]}`}>
-                  <div className={styles.nodeWrap}>
+                <div key={step.id} className={styles.nodeRow}>
+                  <div className={`${styles.nodeWrap} ${OFFSET_CLASS[step.offset]}`}>
                     {isActive && <span className={styles.startTag}>DÉMARRER</span>}
                     <button
                       type="button"
+                      ref={isActive ? revealElement : undefined}
                       disabled={isLocked}
                       aria-label={`${step.title} — ${isDone ? 'validé' : isActive ? 'actif' : 'verrouillé'}`}
                       className={`${styles.nodeBtn} ${nodeClass}`}

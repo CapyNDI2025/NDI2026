@@ -38,6 +38,15 @@ describe('JourneyPathView', () => {
     expect(onNavigate).toHaveBeenCalledWith('/montre')
   })
 
+  it('scrolls the active node into view when the path is shown', () => {
+    const scroll = vi.fn<(options?: ScrollIntoViewOptions) => void>()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scroll })
+    render(<JourneyPathView onNavigate={vi.fn<(path: string) => void>()} />)
+    expect(scroll).toHaveBeenCalledTimes(1)
+    expect(scroll.mock.contexts[0]).toBe(screen.getByRole('button', { name: 'Camp — actif' }))
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+  })
+
   it('reacts to remote threshold breaches and dead man switch slide confirmation', async () => {
     const user = userEvent.setup()
     render(<JourneyPathView onNavigate={vi.fn<(path: string) => void>()} />)
