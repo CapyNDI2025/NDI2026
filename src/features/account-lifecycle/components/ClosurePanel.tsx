@@ -183,8 +183,8 @@ function ScheduleForm({ headingRef, earliestDate, busy, onSchedule }: ScheduleFo
   )
 
   return (
-    <form className={shared.panel} onSubmit={handleSubmit} noValidate>
-      <h2 className={shared.title} ref={headingRef} tabIndex={-1}>
+    <form className={shared.panel} onSubmit={handleSubmit} noValidate aria-labelledby={`${baseId}-title`}>
+      <h2 className={shared.title} id={`${baseId}-title`} ref={headingRef} tabIndex={-1}>
         Départ maîtrisé
       </h2>
       <DateField

@@ -72,8 +72,9 @@ describe('ClosurePanel', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('shows the form with min date and standard retention by default', () => {
+  it('shows the form, named by its heading, with min date and standard retention by default', () => {
     renderPanel(active)
+    expect(screen.getByRole('form', { name: 'Départ maîtrisé' })).toBeInTheDocument()
     const input = screen.getByLabelText('Date de fermeture')
     expect(input).toHaveAttribute('type', 'date')
     expect(input).toHaveAttribute('min', EARLIEST)
