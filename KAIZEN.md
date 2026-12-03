@@ -32,6 +32,18 @@ Ce journal trace les itérations d'amélioration continue (*Kaizen*) menées par
   - Revue croisée systématique avant merge (2 relecteurs indépendants) : 1 bug de date dans le suivi, 3 pertes de focus clavier et 1 état de formulaire conservé entre deux comptes corrigés **avant** d'atteindre `main`.
 - **Impact mesuré** : 0 contournement de hook (`--no-verify` refusé et jamais utilisé), 0 run rouge sur `main`, 25 PR fusionnées en `--merge`, couverture `main` 100 % lignes / 97 % branches sur 371 tests.
 
+## Itération #3 — 3 déc. — Jidoka : zéro duplication et cadence de merge
+- **Constat (SonarCloud / CI / Vélocité)** : SonarCloud mesurait 14,2 % de duplication sur une PR (la persistance SQLite), avec 93,9 % de couverture. Plusieurs PR étaient fusionnées sous 100 % de branches (97,4 % sur `main`). Il restait 4 petits clones dans les tests (démarrage de serveur HTTP recopié, séquence « motif + Confirmer »). 17 PR ont été fusionnées en rafale en 9 minutes (21 h 10 à 21 h 19), ce qui a fait annuler des analyses CI.
+- **Cause racine** : aucune mesure de duplication ni de couverture **par fichier** avant la PR ; vérifications locales tuées par manque de mémoire (Docker 5,8 Go, 20 agents en parallèle) ; pas de cadence de merge.
+- **Action Kaizen** :
+  - Règle « 100 % sur les 4 métriques par fichier touché + 0 clone » ; contrôle jscpd (50 tokens) sur chaque branche avant la PR.
+  - Contrôle SonarCloud par PR (`new_coverage`, `new_duplicated_lines_density`, Quality Gate) avant merge.
+  - Vérification locale ciblée sur un seul worker, la suite complète étant faite par la CI.
+  - Helpers de test partagés (`server/testing/http-server.ts`, `src/test/lifecycle-actions.ts`).
+  - Expression régulière super-linéaire (Sonar S8786) remplacée par un helper linéaire partagé `pathOf`.
+  - Merges cadencés à 3 par heure maximum (skill `tps-pr-ship`).
+- **Impact mesuré** : duplication de la PR 14,2 % → 0 % ; clones jscpd sur le dépôt 4 → 0 ; couverture des PR suivantes 100 % ; `main` : Quality Gate OK, 0 issue, 0 % de duplication.
+
 ---
 
 ## Modèle pour les checkpoints de la nuit
