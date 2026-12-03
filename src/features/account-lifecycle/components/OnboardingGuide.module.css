@@ -1,0 +1,36 @@
+.track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--surface-hover);
+}
+
+.fill {
+  height: 100%;
+  background-color: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(var(--progress));
+  transition: transform 250ms var(--ease-out);
+}
+
+.step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.next {
+  border-color: var(--accent);
+  background-color: var(--surface-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+}

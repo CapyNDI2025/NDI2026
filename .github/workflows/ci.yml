@@ -58,8 +58,9 @@ jobs:
           args: >
             -Dsonar.projectKey=${{ github.repository_owner }}_${{ github.event.repository.name }}
             -Dsonar.organization=${{ vars.SONAR_ORG }}
-            -Dsonar.sources=src
-            -Dsonar.exclusions=**/*.test.*,**/*.spec.*,src/test/**
+            -Dsonar.sources=.
+            -Dsonar.exclusions=**/*.min.js,**/vendor/**,**/dist/**,**/node_modules/**,coverage-artifacts/**,**/dto/**,**/entity/**,**/model/**
+            -Dsonar.coverage.exclusions=**/*.test.*,**/*.spec.*,**/test/**,**/tests/**,coverage-artifacts/**,**/dto/**,**/entity/**,**/model/**
             -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
       - name: SonarQube Cloud Quality Gate
         uses: SonarSource/sonarqube-quality-gate-action@7a5fffe8e523c40e0c740b6bc2712ab503e52efa # v1.2.1

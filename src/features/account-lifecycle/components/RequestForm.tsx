@@ -1,0 +1,78 @@
+import { useEffect, useId, useState } from 'react'
+import type { FormEvent } from 'react'
+import type { AccessRequest, EquipmentId } from '../types.ts'
+import { EMPTY_DRAFT, FIRST_FIELD, PREVIOUS_STEP, STEP_INDEXES, STEPS, resolveStep } from '../validation.ts'
+import type { FieldName, RequestDraft, RequestErrors, StepIndex } from '../validation.ts'
+import shared from '../shared.module.css'
+import styles from './RequestForm.module.css'
+import { EquipmentStep, IdentityStep, MissionStep } from './RequestSteps.tsx'
+
+interface RequestFormProps {
+  readonly today: string
+  readonly onSubmit: (request: AccessRequest) => void
+  readonly onCancel: () => void
+}
+
+const STEP_COMPONENTS = { 0: IdentityStep, 1: MissionStep, 2: EquipmentStep }
+
+export function RequestForm({ today, onSubmit, onCancel }: RequestFormProps) {
+  const uid = useId()
+  const [draft, setDraft] = useState<RequestDraft>(EMPTY_DRAFT)
+  const [errors, setErrors] = useState<RequestErrors>({})
+  const [step, setStep] = useState<StepIndex>(0)
+  const [focusRequest, setFocusRequest] = useState<{ readonly field: FieldName } | null>(null)
+
+  // Après chaque changement d'étape ou validation échouée, le focus suit : jamais perdu sur le body.
+  useEffect(() => {
+    if (focusRequest !== null) document.getElementById(`${uid}-${focusRequest.field}`)?.focus()
+  }, [focusRequest, uid])
+
+  const goTo = (next: StepIndex, nextErrors: RequestErrors, field: FieldName) => {
+    setErrors(nextErrors)
+    setStep(next)
+    setFocusRequest({ field })
+  }
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault()
+    const result = resolveStep(draft, today, step)
+    if (step === 2 && result.request !== null) onSubmit(result.request)
+    else goTo(result.step, result.errors, result.focus)
+  }
+  const toggleEquipment = (id: EquipmentId) =>
+    setDraft((previous) => ({
+      ...previous,
+      equipment: previous.equipment.includes(id)
+        ? previous.equipment.filter((item) => item !== id)
+        : [...previous.equipment, id],
+    }))
+  const Step = STEP_COMPONENTS[step]
+
+  return (
+    <form className={shared.panel} onSubmit={handleSubmit} noValidate aria-labelledby={`${uid}-title`}>
+      <h2 id={`${uid}-title`} className={shared.title}>Demande d’accès à l’expédition</h2>
+      <ol className={styles.steps}>
+        {STEP_INDEXES.map((index) => (
+          <li key={index} aria-current={index === step ? 'step' : undefined}>{STEPS[index].title}</li>
+        ))}
+      </ol>
+      <p className={shared.muted} aria-live="polite">
+        Étape {step + 1} sur {STEP_INDEXES.length} : {STEPS[step].title}
+      </p>
+      <div className={shared.stack}>
+        <Step uid={uid} draft={draft} errors={errors} today={today}
+          onChange={(field, value) => setDraft((previous) => ({ ...previous, [field]: value }))}
+          onToggleEquipment={toggleEquipment} />
+      </div>
+      <div className={shared.row}>
+        <button type="button" className={shared.button} onClick={onCancel}>Annuler</button>
+        {step > 0 && (
+          <button type="button" className={shared.button}
+            onClick={() => goTo(PREVIOUS_STEP[step], {}, FIRST_FIELD[PREVIOUS_STEP[step]])}>Précédent</button>
+        )}
+        <button type="submit" className={`${shared.button} ${shared.primary}`}>
+          {step === 2 ? 'Envoyer la demande' : 'Suivant'}
+        </button>
+      </div>
+    </form>
+  )
+}
