@@ -26,7 +26,8 @@ Ce projet concourt au défi **Toyota Motor Manufacturing France — « Développ
 - **Corde *Andon* (arrêt de ligne)** : si le Quality Gate SonarCloud, la CI ou `npm run check` passe au rouge, **toute nouvelle feature s'arrête immédiatement**. La priorité absolue devient le retour au vert.
 - **Zéro contournement** (*Poka-Yoke*) : il est strictement interdit de :
   - baisser les seuils de couverture dans `vite.config.ts`,
-  - modifier ou supprimer le workflow officiel `.github/workflows/appeler-tps-challenge.yml` (vérifié par SHA-256 à chaque exécution),
+  - modifier ou supprimer le workflow officiel `.github/workflows/appeler-tps-challenge.yml` (vérifié par SHA-256 à chaque exécution), **y compris pour « corriger » l'alerte SonarCloud `githubactions:S7637` qu'il déclenche** : cette alerte est volontairement marquée « Accepted » avec l'accord de l'organisateur (voir l'encadré « NE PAS TOUCHER » du README), et elle ne doit être ni rouverte ni corrigée,
+  - passer une autre alerte SonarCloud en « Accepted » ou « False positive », ou ajouter une exclusion SonarCloud : toute alerte se corrige dans le code (l'organisateur vérifie les alertes acceptées),
   - désactiver des règles avec `// oxlint-disable`, `@ts-ignore`, `@ts-expect-error`, ou contourner le typage avec `any`.
 
 ---

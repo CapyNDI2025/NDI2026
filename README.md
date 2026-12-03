@@ -2,6 +2,14 @@
 
 Socle React + TypeScript + Vite conçu selon les principes du **Toyota Production System (TPS)** : **Sécurité, Qualité intégrée (*Jidoka*), zéro gaspillage (*Muda*) et amélioration continue (*Kaizen*)**.
 
+> [!CAUTION]
+> **NE PAS TOUCHER : alerte SonarCloud acceptée sur le fichier d'appel Toyota.**
+>
+> - **`.github/workflows/appeler-tps-challenge.yml` ne se modifie JAMAIS**, même d'un caractère. Le défi Toyota le vérifie par empreinte SHA-256 à chaque run : toute modification **disqualifie l'équipe**.
+> - SonarCloud y signale la vulnérabilité **`githubactions:S7637`** (« Use full commit SHA hash for this dependency », ligne 11, `quality.yml@v1`). Elle est **marquée « Accepted » volontairement**. L'organisateur du défi (Fabien Haingue, TMMF) l'a validé : le tag `v1` est imposé pour qu'il puisse mettre à jour ses scripts. Voir [Haingue/nuitdelinfo2026#96](https://github.com/Haingue/nuitdelinfo2026/issues/96).
+> - **Interdit** : épingler `quality.yml@v1` par SHA, rouvrir ou modifier cette alerte dans SonarCloud, ou ajouter une exclusion SonarCloud. Les exclusions sont interdites par le règlement.
+> - **Toute autre alerte se corrige dans le code.** Ne jamais en passer une en « Accepted » sans l'accord de l'organisateur : il a prévenu que les alertes acceptées **seront vérifiées**.
+
 ## Le produit : NamibPulse, l'assistant d'un explorateur seul dans le Namib
 
 Sujet national traité : **« L'assistance numérique d'un explorateur en conditions extrêmes »** (sujet 2018).
