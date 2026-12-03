@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
-/** En-têtes de sécurité appliqués à toutes les réponses (alignés sur `nginx.conf`). */
+/** En-têtes de sécurité (CSP, anti-framing, nosniff, referrer, permissions) appliqués à toutes les réponses. */
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',

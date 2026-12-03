@@ -4,11 +4,11 @@ Socle React + TypeScript + Vite conçu selon les principes du **Toyota Productio
 
 ## Stack & Chaîne Qualité
 
-- **Environnement unifié** : Docker (`node:22-alpine` en dev pour la parité exacte avec la Quality Factory Toyota, `nginxinc/nginx-unprivileged:alpine` en prod).
+- **Environnement unifié** : Docker (`node:22-alpine` en dev pour la parité exacte avec la Quality Factory Toyota, image Node non-root en prod).
 - **Frontend** : React 19, TypeScript (`strict` + `noUncheckedIndexedAccess`), Vite 8, CSS Modules + design tokens (`src/styles/tokens.css`).
 - **Lint & Poka-Yoke** : Oxlint strict (`--deny-warnings`, plugins `react`, `typescript`, `oxc`, `jsx-a11y`, `unicorn`).
 - **Tests & Couverture** : Vitest + Testing Library + `@vitest/coverage-v8` avec génération LCOV (`coverage/lcov.info`) et seuils bloquants (85 % lignes/fonctions/statements, 80 % branches).
-- **Sécurité & Déploiement** : audit `npm audit` + scan Trivy (`vuln` + `secret` HIGH/CRITICAL), Dependabot, Nginx non-root avec en-têtes CSP/sécurité et endpoint `/healthz`.
+- **Sécurité & Déploiement** : audit `npm audit` + scan Trivy (`vuln` + `secret` HIGH/CRITICAL), Dependabot, conteneur Node non-root (front, API et temps réel) avec en-têtes CSP/sécurité, endpoint `/healthz` et données dans un volume.
 - **Quality Gate & Heijunka** : Analyse SonarCloud sur PR et sur `main` (via `.github/workflows/appeler-tps-challenge.yml`), avec un rythme de commits régulier toute la nuit.
 
 ## Démarrage rapide (équipe & agents IA — 100 % Docker)
