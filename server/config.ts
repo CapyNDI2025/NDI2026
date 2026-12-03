@@ -1,0 +1,61 @@
+/** Configuration du serveur, validée à partir de l'environnement fourni. */
+export interface ServerConfig {
+  readonly port: number
+  readonly host: string
+  readonly databasePath: string
+  readonly distDir: string
+  readonly tickIntervalMs: number
+}
+
+/** Valeurs brutes des variables d'environnement (`undefined` si absente). */
+export type EnvironmentVariables = Readonly<Record<string, string | undefined>>
+
+interface IntegerRule {
+  readonly min: number
+  readonly max: number
+}
+
+/** Plus grand délai acceptable par `setTimeout` / `setInterval` (au-delà, il se déclenche immédiatement). */
+const MAX_TIMER_MS = 2_147_483_647
+
+function invalid(name: string, raw: string, expected: string): Error {
+  return new Error(`Invalid configuration: ${name} must be ${expected} (received "${raw}")`)
+}
+
+function readInteger(
+  env: EnvironmentVariables,
+  name: string,
+  fallback: number,
+  rule: IntegerRule,
+): number {
+  const raw = env[name]
+  if (raw === undefined) return fallback
+  const value = /^[0-9]+$/.test(raw) ? Number(raw) : Number.NaN
+  if (!(value >= rule.min && value <= rule.max)) {
+    throw invalid(name, raw, `an integer from ${rule.min} to ${rule.max}`)
+  }
+  return value
+}
+
+function readText(env: EnvironmentVariables, name: string, fallback: string): string {
+  const raw = env[name]
+  if (raw === undefined) return fallback
+  const value = raw.trim()
+  if (value === '') throw invalid(name, raw, 'a non-empty value')
+  return value
+}
+
+/**
+ * Lit la configuration à partir d'un environnement passé en paramètre (fonction pure :
+ * `process.env` n'est jamais lu ici). Une valeur absente prend la valeur par défaut ;
+ * une valeur invalide lève une erreur qui cite la variable fautive.
+ */
+export function readConfig(env: EnvironmentVariables): ServerConfig {
+  return {
+    port: readInteger(env, 'PORT', 8080, { min: 1, max: 65535 }),
+    host: readText(env, 'HOST', '0.0.0.0'),
+    databasePath: readText(env, 'DATABASE_PATH', 'data/ndi2026.sqlite'),
+    distDir: readText(env, 'DIST_DIR', 'dist'),
+    tickIntervalMs: readInteger(env, 'TICK_INTERVAL_MS', 15000, { min: 1000, max: MAX_TIMER_MS }),
+  }
+}
