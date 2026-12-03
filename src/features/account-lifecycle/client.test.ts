@@ -1,0 +1,205 @@
+import { describe, expect, it, vi } from 'vitest'
+import { makeRequest, makeState } from '../../test/lifecycle-fixtures.ts'
+import { ClientError, createHttpClient, parseSnapshot } from './client.ts'
+import type { EventSourceLike, LifecycleSnapshot } from './client.ts'
+
+const SNAPSHOT: LifecycleSnapshot = { state: makeState(), now: 1_000 }
+const BASE = 'http://api.test'
+
+type SnapshotListener = (event: MessageEvent<string>) => void
+
+class FakeSource implements EventSourceLike {
+  closed = false
+  private listener: SnapshotListener | null = null
+  addEventListener(_type: 'snapshot', listener: SnapshotListener): void {
+    this.listener = listener
+  }
+  close(): void {
+    this.closed = true
+  }
+  emit(data: string): void {
+    this.listener?.(new MessageEvent('snapshot', { data }))
+  }
+}
+
+function reply(status: number, body: unknown): Response {
+  return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status })
+}
+
+function setup(response: Response = reply(200, SNAPSHOT)) {
+  const fetchFn = vi.fn<typeof fetch>(() => Promise.resolve(response.clone()))
+  const sources: FakeSource[] = []
+  const openEventSource = vi.fn<(url: string) => EventSourceLike>(() => {
+    const source = new FakeSource()
+    sources.push(source)
+    return source
+  })
+  return { client: createHttpClient({ baseUrl: BASE, fetchFn, openEventSource }), fetchFn, openEventSource, sources }
+}
+
+function lastCall(fetchFn: ReturnType<typeof setup>['fetchFn']): { url: string; init: RequestInit } {
+  const [url, init] = fetchFn.mock.calls.at(-1) ?? []
+  return { url: String(url), init: init ?? {} }
+}
+
+describe('parseSnapshot', () => {
+  it('accepts a valid snapshot', () => {
+    expect(parseSnapshot(JSON.parse(JSON.stringify(SNAPSHOT)))).toEqual(SNAPSHOT)
+  })
+
+  it.each([
+    ['null', null],
+    ['a string', 'x'],
+    ['a missing clock', { state: SNAPSHOT.state }],
+    ['a non-numeric clock', { state: SNAPSHOT.state, now: '1' }],
+    ['an invalid state', { state: { version: 2 }, now: 1 }],
+  ])('rejects %s', (_label, raw) => {
+    expect(parseSnapshot(raw)).toBeNull()
+  })
+})
+
+describe('load', () => {
+  it('GETs the state and returns the snapshot', async () => {
+    const { client, fetchFn } = setup()
+    await expect(client.load()).resolves.toEqual(SNAPSHOT)
+    expect(lastCall(fetchFn)).toEqual({ url: `${BASE}/api/lifecycle/state`, init: { method: 'GET' } })
+  })
+
+  it('rejects an invalid snapshot with 502', async () => {
+    const { client } = setup(reply(200, { state: null, now: 1 }))
+    await expect(client.load()).rejects.toMatchObject({ status: 502, code: 'invalid_response' })
+  })
+
+  it('rejects an unreadable success body with 502', async () => {
+    const { client } = setup(reply(200, 'not json'))
+    await expect(client.load()).rejects.toMatchObject({ status: 502, code: 'invalid_response' })
+  })
+
+  it('maps an error body to a ClientError', async () => {
+    const { client } = setup(reply(409, { error: 'invalid_transition' }))
+    const failure = await client.load().catch((error: unknown) => error)
+    expect(failure).toBeInstanceOf(ClientError)
+    expect(failure).toMatchObject({ status: 409, code: 'invalid_transition', name: 'ClientError' })
+  })
+
+  it.each([
+    ['an unreadable body', 'oops'],
+    ['a body without error', { message: 'x' }],
+    ['a non-string error', { error: 12 }],
+  ])('falls back to http_error on %s', async (_label, body) => {
+    const { client } = setup(reply(500, body))
+    await expect(client.load()).rejects.toMatchObject({ status: 500, code: 'http_error' })
+  })
+})
+
+describe('mutations', () => {
+  it('submits a request and returns the account id', async () => {
+    const request = makeRequest()
+    const { client, fetchFn } = setup(reply(201, { ...SNAPSHOT, accountId: 'acc-1' }))
+    await expect(client.submitRequest(request)).resolves.toBe('acc-1')
+    const { url, init } = lastCall(fetchFn)
+    expect(url).toBe(`${BASE}/api/lifecycle/requests`)
+    expect(init.method).toBe('POST')
+    expect(init.headers).toEqual({ 'Content-Type': 'application/json' })
+    expect(JSON.parse(String(init.body))).toEqual({ request })
+  })
+
+  it('rejects a submission without account id', async () => {
+    const { client } = setup(reply(201, SNAPSHOT))
+    await expect(client.submitRequest(makeRequest())).rejects.toMatchObject({ status: 502 })
+  })
+
+  it('dispatches an event with the demo user and an encoded account id', async () => {
+    const { client, fetchFn } = setup()
+    await expect(client.dispatch('staff-lead', 'a/b c', { type: 'pause', reason: 'x' })).resolves.toBeUndefined()
+    const { url, init } = lastCall(fetchFn)
+    expect(url).toBe(`${BASE}/api/lifecycle/accounts/a%2Fb%20c/events`)
+    expect(init.headers).toEqual({ 'Content-Type': 'application/json', 'X-Demo-User': 'staff-lead' })
+    expect(JSON.parse(String(init.body))).toEqual({ event: { type: 'pause', reason: 'x' } })
+  })
+
+  it('completes an onboarding step', async () => {
+    const { client, fetchFn } = setup()
+    await client.completeOnboarding('acc-1', 'acc-1', 'profile')
+    const { url, init } = lastCall(fetchFn)
+    expect(url).toBe(`${BASE}/api/lifecycle/accounts/acc-1/onboarding`)
+    expect(JSON.parse(String(init.body))).toEqual({ stepId: 'profile' })
+  })
+
+  it('advances and resets the clock', async () => {
+    const { client, fetchFn } = setup()
+    await client.advanceClock('staff-admin', 5_000)
+    expect(JSON.parse(String(lastCall(fetchFn).init.body))).toEqual({ advanceMs: 5_000 })
+    await client.resetClock('staff-admin')
+    const { url, init } = lastCall(fetchFn)
+    expect(url).toBe(`${BASE}/api/lifecycle/clock`)
+    expect(JSON.parse(String(init.body))).toEqual({ reset: true })
+  })
+
+  it('propagates server errors', async () => {
+    const { client } = setup(reply(403, { error: 'forbidden' }))
+    await expect(client.advanceClock('u', 1)).rejects.toMatchObject({ status: 403, code: 'forbidden' })
+  })
+})
+
+describe('subscribe', () => {
+  it('opens one shared source and notifies every listener', () => {
+    const { client, openEventSource, sources } = setup()
+    const first = vi.fn<(snapshot: LifecycleSnapshot) => void>()
+    const second = vi.fn<(snapshot: LifecycleSnapshot) => void>()
+    client.subscribe(first)
+    client.subscribe(second)
+    expect(openEventSource).toHaveBeenCalledTimes(1)
+    expect(openEventSource).toHaveBeenCalledWith(`${BASE}/api/lifecycle/stream`)
+    sources[0]?.emit(JSON.stringify(SNAPSHOT))
+    expect(first).toHaveBeenCalledWith(SNAPSHOT)
+    expect(second).toHaveBeenCalledWith(SNAPSHOT)
+  })
+
+  it('ignores invalid and malformed messages', () => {
+    const { client, sources } = setup()
+    const listener = vi.fn<(snapshot: LifecycleSnapshot) => void>()
+    client.subscribe(listener)
+    sources[0]?.emit('{broken')
+    sources[0]?.emit(JSON.stringify({ state: null, now: 1 }))
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  it('closes the source only when the last listener leaves', () => {
+    const { client, sources } = setup()
+    const off1 = client.subscribe(vi.fn<(snapshot: LifecycleSnapshot) => void>())
+    const off2 = client.subscribe(vi.fn<(snapshot: LifecycleSnapshot) => void>())
+    off1()
+    expect(sources[0]?.closed).toBe(false)
+    off2()
+    expect(sources[0]?.closed).toBe(true)
+    off2()
+  })
+
+  it('stops notifying a listener once unsubscribed', () => {
+    const { client, sources } = setup()
+    const gone = vi.fn<(snapshot: LifecycleSnapshot) => void>()
+    const off = client.subscribe(gone)
+    client.subscribe(vi.fn<(snapshot: LifecycleSnapshot) => void>())
+    off()
+    sources[0]?.emit(JSON.stringify(SNAPSHOT))
+    expect(gone).not.toHaveBeenCalled()
+  })
+
+  it('reopens a fresh source after everyone left', () => {
+    const { client, openEventSource } = setup()
+    client.subscribe(vi.fn<(snapshot: LifecycleSnapshot) => void>())()
+    client.subscribe(vi.fn<(snapshot: LifecycleSnapshot) => void>())
+    expect(openEventSource).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps a listener subscribed twice independent', () => {
+    const { client, sources } = setup()
+    const listener = vi.fn<(snapshot: LifecycleSnapshot) => void>()
+    const off = client.subscribe(listener)
+    client.subscribe(listener)
+    off()
+    sources[0]?.emit(JSON.stringify(SNAPSHOT))
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+})
