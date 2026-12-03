@@ -2,6 +2,7 @@ import { readFile, stat } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
 import { applySecurityHeaders } from './respond.ts'
+import { pathOf } from './path.ts'
 
 const CONTENT_TYPES: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
@@ -20,7 +21,7 @@ const IMMUTABLE = 'public, max-age=31536000, immutable'
 
 /** Décode le chemin de la requête ; null si mal encodé ou contenant un octet nul. */
 function decodePathname(url: string): string | null {
-  const raw = url.replace(/[?#].*$/s, '')
+  const raw = pathOf(url)
   try {
     const decoded = decodeURIComponent(raw)
     return decoded.includes('\0') ? null : decoded
