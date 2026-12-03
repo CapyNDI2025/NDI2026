@@ -65,7 +65,8 @@ function setup({ load = () => Promise.resolve({ state: STATE, now: NOW }), userI
     resetClock: vi.fn<LifecycleClient['resetClock']>(() => Promise.resolve()),
   } satisfies LifecycleClient
   if (userId !== undefined) writeSession(sessionStorage, { userId })
-  const user = userEvent.setup()
+  // delay: null: no setTimeout between keystrokes, so a CPU-starved CI worker cannot stretch the long flows past 5 s.
+  const user = userEvent.setup({ delay: null })
   render(<AccountLifecycle client={client} storage={sessionStorage} />)
   const push = (snapshot: LifecycleSnapshot) => act(() => listeners.forEach((listener) => listener(snapshot)))
   return { client, user, push }
@@ -76,14 +77,20 @@ function pushNewcomer(push: ReturnType<typeof setup>['push']) {
   push({ state: { ...STATE, accounts: [...STATE.accounts, makeAccount({ id: 'account-new', request: NEWCOMER })] }, now: NOW })
 }
 
+// Typing character by character is not what is tested here: paste one value per field (one event, not N renders).
+async function fill(user: User, label: RegExp | string, value: string) {
+  await user.click(screen.getByLabelText(label))
+  await user.paste(value)
+}
+
 async function submitNewcomerRequest(user: User) {
   await user.click(screen.getByLabelText(/^Nom complet/))
   await user.keyboard(`${NEWCOMER.fullName}{Tab}${NEWCOMER.email}{Enter}`)
   await user.selectOptions(screen.getByLabelText(/^Rôle/), NEWCOMER.expeditionRole)
-  await user.type(screen.getByLabelText(/^Début de mission/), NEWCOMER.missionStart)
-  await user.type(screen.getByLabelText(/^Fin de mission/), NEWCOMER.missionEnd)
+  await fill(user, /^Début de mission/, NEWCOMER.missionStart)
+  await fill(user, /^Fin de mission/, NEWCOMER.missionEnd)
   await user.click(screen.getByRole('button', { name: 'Suivant' }))
-  await user.type(screen.getByLabelText(/^Motivation/), NEWCOMER.motivation)
+  await fill(user, /^Motivation/, NEWCOMER.motivation)
   await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }))
 }
 
@@ -123,7 +130,7 @@ describe('AccountLifecycle', () => {
     expect(screen.getByRole('heading', { name: 'Bonjour Léa' })).toHaveFocus()
 
     await user.click(screen.getByRole('button', { name: 'Marquer « Compléter mon profil » comme fait' }))
-    await user.type(screen.getByLabelText('Date de fermeture'), '2026-12-20')
+    await fill(user, 'Date de fermeture', '2026-12-20')
     await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
     expect(client.completeOnboarding).toHaveBeenCalledWith(ACTIVE.id, ACTIVE.id, 'profile')
     expect(client.dispatch).toHaveBeenCalledWith(ACTIVE.id, ACTIVE.id, {
