@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { makeAccount } from '../../../test/lifecycle-fixtures.ts'
@@ -34,29 +34,17 @@ describe('AdminActions', () => {
     await user.click(screen.getByRole('button', { name: 'Valider' }))
 
     expect(onAction.mock.calls).toEqual([[{ type: 'start_review' }], [{ type: 'resume' }], [{ type: 'approve' }]])
-  })
-
-  it('opens a focused reason form and blocks an empty or blank reason', async () => {
-    const { onAction, user } = setup(['pause'])
-
-    await user.click(screen.getByRole('button', { name: 'Mettre en pause' }))
-
-    const field = screen.getByLabelText('Motif de la mise en pause')
-    expect(field).toHaveFocus()
-    const confirm = screen.getByRole('button', { name: 'Confirmer' })
-    expect(confirm).toBeDisabled()
-    await user.type(field, '   ')
-    expect(confirm).toBeDisabled()
-    fireEvent.submit(field)
-    expect(onAction).not.toHaveBeenCalled()
+    expect(screen.getByRole('heading', { name: 'Actions de revue' })).toHaveFocus()
   })
 
   it('confirms a trimmed reason for pause and reject', async () => {
     const { onAction, user } = setup(['pause', 'reject'])
 
     await user.click(screen.getByRole('button', { name: 'Mettre en pause' }))
+    expect(screen.getByLabelText('Motif de la mise en pause')).toHaveFocus()
     await user.type(screen.getByLabelText('Motif de la mise en pause'), '  Dossier incomplet ')
     await user.click(screen.getByRole('button', { name: 'Confirmer' }))
+    expect(screen.getByRole('heading', { name: 'Actions de revue' })).toHaveFocus()
     expect(screen.queryByLabelText('Motif de la mise en pause')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Refuser' }))

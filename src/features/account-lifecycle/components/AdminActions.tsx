@@ -31,6 +31,7 @@ function isReasonEvent(type: ReviewEventType): type is ReasonEventType {
 
 export function AdminActions({ account, available, onAction }: AdminActionsProps) {
   const [pending, setPending] = useState<PendingReason | null>(null)
+  const zone = useRef<HTMLHeadingElement>(null)
   const triggers = useRef<Partial<Record<ReviewEventType, HTMLButtonElement | null>>>({})
   const openType = pending?.accountId === account.id ? pending.type : null
   const visible = REVIEW_EVENTS.filter((type) => available.includes(type))
@@ -41,6 +42,7 @@ export function AdminActions({ account, available, onAction }: AdminActionsProps
       return
     }
     onAction({ type })
+    zone.current?.focus()
   }
 
   function cancel(type: ReasonEventType) {
@@ -51,10 +53,14 @@ export function AdminActions({ account, available, onAction }: AdminActionsProps
   function confirm(type: ReasonEventType, reason: string) {
     setPending(null)
     onAction({ type, reason })
+    zone.current?.focus()
   }
 
   return (
     <div className={shared.stack}>
+      <h3 ref={zone} className={shared.srOnly} tabIndex={-1}>
+        Actions de revue
+      </h3>
       <div className={shared.row}>
         {visible.map((type) => (
           <button
