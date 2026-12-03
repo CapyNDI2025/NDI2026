@@ -88,4 +88,17 @@ describe('trackerView', () => {
     const history = [SUBMITTED, entry('e2', NOW + 1, 'in_review', 'paused', 'Pièce manquante'), entry('e3', NOW + 2, 'paused', 'in_review')]
     expect(trackerView(makeAccount({ status: 'in_review', history })).reason).toBeNull()
   })
+
+  it('keeps the first validation date after a closure is scheduled, cancelled and rescheduled', () => {
+    const history = [
+      SUBMITTED,
+      REVIEW,
+      ACTIVE,
+      entry('e4', NOW + 3000, 'active', 'closure_scheduled'),
+      entry('e5', NOW + 4000, 'closure_scheduled', 'active'),
+      entry('e6', NOW + 5000, 'active', 'closure_scheduled'),
+    ]
+    const view = trackerView(makeAccount({ status: 'closure_scheduled', history }))
+    expect(view.steps[2]?.at).toBe(NOW + 2000)
+  })
 })

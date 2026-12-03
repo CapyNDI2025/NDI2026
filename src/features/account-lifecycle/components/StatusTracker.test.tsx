@@ -22,9 +22,9 @@ describe('StatusTracker', () => {
     renderTracker('in_review')
     const steps = within(screen.getByRole('list', { name: 'Étapes de la demande' })).getAllByRole('listitem')
     expect(steps).toHaveLength(4)
-    expect(within(steps[0] as HTMLElement).getByText(/terminé/)).toBeInTheDocument()
-    expect(within(steps[1] as HTMLElement).getByText(/en cours/)).toBeInTheDocument()
-    expect(within(steps[2] as HTMLElement).getByText(/à venir/)).toBeInTheDocument()
+    expect(steps[0]).toHaveTextContent(/terminé/)
+    expect(steps[1]).toHaveTextContent(/en cours/)
+    expect(steps[2]).toHaveTextContent(/à venir/)
   })
 
   it('flags the current step with aria-current', () => {
@@ -56,9 +56,9 @@ describe('StatusTracker', () => {
 
   it('lists the history chronologically in a collapsible section', () => {
     renderTracker('paused')
-    const details = screen.getByText('Historique de ma demande').closest('details')
+    const details = screen.getByRole('group')
     expect(details).not.toHaveAttribute('open')
-    const items = within(details as HTMLElement).getAllByRole('listitem', { hidden: true })
+    const items = within(details).getAllByRole('listitem', { hidden: true })
     expect(items.map((item) => item.textContent)).toEqual([
       `${formatDateTime(NOW)}Demande envoyée`,
       `${formatDateTime(NOW + 1000)}En cours d'examen`,

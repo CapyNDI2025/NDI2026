@@ -53,7 +53,7 @@ export function StatusTracker({ view, history }: StatusTrackerProps) {
           return (
             <li
               key={step.id}
-              className={`${styles.step} ${styles[step.state]}`}
+              className={`${styles.step} ${styles[step.state] ?? ''}`}
               aria-current={isCurrentStep(step.state) ? 'step' : undefined}
             >
               <span key={step.state} className={styles.marker}>

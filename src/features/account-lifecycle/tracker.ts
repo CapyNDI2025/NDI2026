@@ -19,20 +19,28 @@ const STEP_LABELS: Readonly<Record<TrackerStepId, string>> = {
 
 const STEP_ORDER: readonly TrackerStepId[] = ['sent', 'review', 'validated', 'onboarding']
 
-type StepStates = readonly [TrackerStepState, TrackerStepState, TrackerStepState, TrackerStepState]
+type StepStates = Readonly<Record<TrackerStepId, TrackerStepState>>
 
-const WAITING_FOR_REVIEW: StepStates = ['done', 'current', 'upcoming', 'upcoming']
-const ACCEPTED: StepStates = ['done', 'done', 'done', 'current']
-const ALL_DONE: StepStates = ['done', 'done', 'done', 'done']
+function steps(
+  sent: TrackerStepState,
+  review: TrackerStepState,
+  validated: TrackerStepState,
+  onboarding: TrackerStepState,
+): StepStates {
+  return { sent, review, validated, onboarding }
+}
+
+const WAITING_FOR_REVIEW = steps('done', 'current', 'upcoming', 'upcoming')
+const ACCEPTED = steps('done', 'done', 'done', 'current')
 
 const STATES_BY_STATUS: Readonly<Record<AccountStatus, StepStates>> = {
   submitted: WAITING_FOR_REVIEW,
   in_review: WAITING_FOR_REVIEW,
-  paused: ['done', 'blocked', 'upcoming', 'upcoming'],
-  rejected: ['done', 'done', 'blocked', 'upcoming'],
+  paused: steps('done', 'blocked', 'upcoming', 'upcoming'),
+  rejected: steps('done', 'done', 'blocked', 'upcoming'),
   active: ACCEPTED,
   closure_scheduled: ACCEPTED,
-  closed: ALL_DONE,
+  closed: steps('done', 'done', 'done', 'done'),
 }
 
 function lastEntryTo(history: readonly HistoryEntry[], status: AccountStatus): HistoryEntry | undefined {
@@ -46,7 +54,7 @@ function stepTimestamp(stepId: TrackerStepId, history: readonly HistoryEntry[]):
     case 'review':
       return lastEntryTo(history, 'in_review')?.at ?? null
     case 'validated':
-      return (lastEntryTo(history, 'active') ?? lastEntryTo(history, 'rejected'))?.at ?? null
+      return (history.find((entry) => entry.to === 'active') ?? lastEntryTo(history, 'rejected'))?.at ?? null
     case 'onboarding':
       return null
   }
@@ -65,16 +73,16 @@ function isOnboardingComplete(account: Account): boolean {
 
 /** Vue de suivi côté demandeur : où en est ma demande, et pourquoi. */
 export function trackerView(account: Account): TrackerView {
-  const states = [...STATES_BY_STATUS[account.status]]
+  const states = { ...STATES_BY_STATUS[account.status] }
   const accepted = account.status === 'active' || account.status === 'closure_scheduled'
   if (accepted && isOnboardingComplete(account)) {
-    states[3] = 'done'
+    states.onboarding = 'done'
   }
-  const steps: readonly TrackerStep[] = STEP_ORDER.map((id, index) => ({
+  const view: readonly TrackerStep[] = STEP_ORDER.map((id) => ({
     id,
     label: STEP_LABELS[id],
-    state: states[index] ?? 'upcoming',
+    state: states[id],
     at: stepTimestamp(id, account.history),
   }))
-  return { steps, statusLabel: STATUS_LABELS[account.status], reason: reasonFor(account) }
+  return { steps: view, statusLabel: STATUS_LABELS[account.status], reason: reasonFor(account) }
 }
