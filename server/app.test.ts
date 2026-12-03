@@ -1,14 +1,12 @@
 // @vitest-environment node
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { createServer, type Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createApp, type AppOptions } from './app.ts'
 import { sendJson } from './http/respond.ts'
+import { startTestServer } from './testing/http-server.ts'
 
-let server: Server | null = null
 let distDir = ''
 
 beforeEach(() => {
@@ -18,9 +16,7 @@ beforeEach(() => {
   writeFileSync(join(distDir, 'assets', 'app.js'), 'console.warn(1)')
 })
 
-afterEach(async () => {
-  await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()))
-  server = null
+afterEach(() => {
   rmSync(distDir, { recursive: true, force: true })
 })
 
@@ -33,9 +29,7 @@ async function start(options: Partial<AppOptions> = {}): Promise<string> {
     },
     ...options,
   })
-  server = createServer((req, res) => void app(req, res))
-  await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve))
-  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  return (await startTestServer((req, res) => void app(req, res))).url
 }
 
 describe('createApp', () => {
@@ -104,7 +98,6 @@ describe('createApp', () => {
   it('lets POST through when allowMutation allows it or is absent', async () => {
     const allowed = await fetch(`${await start({ allowMutation: () => true })}/api/echo`, { method: 'POST' })
     await expect(allowed.json()).resolves.toEqual({ echoed: true })
-    await new Promise<void>((resolve) => server?.close(() => resolve()))
 
     const open = await fetch(`${await start()}/api/echo`, { method: 'POST' })
     await expect(open.json()).resolves.toEqual({ echoed: true })

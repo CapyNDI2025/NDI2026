@@ -1,4 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { STATUS_BY_ERROR } from '../../src/features/account-lifecycle/api-errors.ts'
+import type { ApiErrorCode } from '../../src/features/account-lifecycle/api-errors.ts'
 import { DAY_MS, ONBOARDING_STEP_IDS } from '../../src/features/account-lifecycle/config.ts'
 import { epochToIsoDate } from '../../src/features/account-lifecycle/format.ts'
 import { isAccessRequest, isLifecycleEvent } from '../../src/features/account-lifecycle/state-schema.ts'
@@ -13,13 +15,7 @@ import { HttpError, readJsonBody, sendJson } from '../http/respond.ts'
 import type { RouteHandler, RouteParams, Router } from '../http/router.ts'
 import type { EventHub } from '../http/sse.ts'
 
-export type ServiceError =
-  | 'unknown_user'
-  | 'forbidden'
-  | 'not_found'
-  | 'invalid_transition'
-  | 'missing_reason'
-  | 'closure_too_soon'
+export type ServiceError = Exclude<ApiErrorCode, 'invalid_request'>
 export type ServiceResult = { readonly ok: true } | { readonly ok: false; readonly error: ServiceError }
 
 export interface LifecycleService {
@@ -33,15 +29,6 @@ export interface LifecycleService {
 
 const BASE = '/api/lifecycle'
 const MAX_ADVANCE_MS = 30 * DAY_MS
-
-const STATUS_BY_ERROR: Readonly<Record<ServiceError, number>> = {
-  unknown_user: 401,
-  forbidden: 403,
-  not_found: 404,
-  invalid_transition: 409,
-  missing_reason: 400,
-  closure_too_soon: 400,
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
