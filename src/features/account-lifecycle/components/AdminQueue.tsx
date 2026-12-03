@@ -49,6 +49,7 @@ export function AdminQueue({ accounts, selectedId, onSelect }: AdminQueueProps) 
                       onClick={() => onSelect(account.id)}
                     >
                       <span className={styles.name}>{account.request.fullName}</span>
+                      <span className={styles.handle}>{account.login ?? account.request.email}</span>
                       <span className={shared.muted}>
                         {EXPEDITION_ROLE_LABELS[account.request.expeditionRole]}
                       </span>
