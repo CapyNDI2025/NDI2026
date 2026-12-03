@@ -19,14 +19,16 @@ function Harness({ initial }: { readonly initial: readonly OnboardingStepId[] })
   )
 }
 
+const MARK_DONE = /^Marquer « .+ » comme fait$/
+
 describe('OnboardingGuide', () => {
   it('moves focus to the next step button after a validation', async () => {
     const user = userEvent.setup()
     render(<Harness initial={[]} />)
 
-    await user.click(screen.getAllByRole('button', { name: 'Marquer comme fait' })[0] as HTMLElement)
+    await user.click(screen.getAllByRole('button', { name: MARK_DONE })[0] as HTMLElement)
 
-    expect(screen.getAllByRole('button', { name: 'Marquer comme fait' })[0]).toHaveFocus()
+    expect(screen.getAllByRole('button', { name: MARK_DONE })[0]).toHaveFocus()
     expect(screen.getAllByRole('listitem')[1]).toHaveAttribute('aria-current', 'step')
   })
 
@@ -35,7 +37,7 @@ describe('OnboardingGuide', () => {
     render(<Harness initial={['profile', 'equipment-check', 'emergency-contact']} />)
 
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
-    await user.click(screen.getByRole('button', { name: 'Marquer comme fait' }))
+    await user.click(screen.getByRole('button', { name: MARK_DONE }))
 
     expect(screen.getByRole('status')).toHaveFocus()
     expect(screen.getByRole('status')).toHaveTextContent(/terminée/)
@@ -60,7 +62,7 @@ describe('OnboardingGuide', () => {
     expect(within(items[0] as HTMLElement).queryByRole('button')).not.toBeInTheDocument()
     expect(items[1]).toHaveAttribute('aria-current', 'step')
     expect(items[2]).not.toHaveAttribute('aria-current')
-    expect(screen.getAllByRole('button', { name: 'Marquer comme fait' })).toHaveLength(3)
+    expect(screen.getAllByRole('button', { name: MARK_DONE })).toHaveLength(3)
   })
 
   it('calls onComplete with the step id on click and from the keyboard', async () => {
@@ -68,7 +70,7 @@ describe('OnboardingGuide', () => {
     const onComplete = vi.fn<(id: string) => void>()
     render(<OnboardingGuide account={makeAccount()} onComplete={onComplete} />)
 
-    await user.click(screen.getAllByRole('button', { name: 'Marquer comme fait' })[0] as HTMLElement)
+    await user.click(screen.getAllByRole('button', { name: MARK_DONE })[0] as HTMLElement)
     await user.tab()
     await user.keyboard('{Enter}')
 
