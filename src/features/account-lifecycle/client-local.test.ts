@@ -4,6 +4,7 @@ import { ClientError } from './client.ts'
 import type { LifecycleClient, LifecycleSnapshot } from './client.ts'
 import { createLocalClient } from './client-local.ts'
 import { DAY_MS } from './config.ts'
+import { resetDemo } from './engine.ts'
 import type { IdSource } from './engine.ts'
 import { createMemoryStore } from './store.ts'
 import type { AccessRequest, LifecycleEvent, LifecycleState } from './types.ts'
@@ -68,6 +69,16 @@ describe('createLocalClient : parcours complet', () => {
     unsubscribe()
     await client.resetClock(ADMIN.id)
     expect(seen).toHaveLength(8)
+  })
+
+  it('remet la démo à neuf à l’heure réelle : comptes de répétition effacés, horloge au présent, abonnés prévenus', async () => {
+    const { store, client } = setup(makeState({ accounts: [makeAccount()], clockOffsetMs: DAY_MS }))
+    const listener = vi.fn<(snapshot: LifecycleSnapshot) => void>()
+    client.subscribe(listener)
+    await client.resetDemo(ADMIN.id)
+    const fresh = resetDemo(counter(), NOW)
+    expect(store.getState()).toEqual(fresh)
+    expect(listener).toHaveBeenCalledExactlyOnceWith({ state: fresh, now: NOW })
   })
 
   it('diffuse à chaque abonné un instantané daté de l’horloge décalée', async () => {
@@ -143,6 +154,8 @@ describe('createLocalClient : erreurs identiques à l’API', () => {
     ['horloge : durée excessive', (c) => c.advanceClock(ADMIN.id, 31 * DAY_MS), 400, 'invalid_request'],
     ['remise à zéro : utilisateur inconnu', (c) => c.resetClock('nobody'), 401, 'unknown_user'],
     ['remise à zéro : réservée à l’admin', (c) => c.resetClock(ACTIVE), 403, 'forbidden'],
+    ['démo : utilisateur inconnu', (c) => c.resetDemo('nobody'), 401, 'unknown_user'],
+    ['démo : réservée à l’admin', (c) => c.resetDemo(LEAD.id), 403, 'forbidden'],
   ]
 
   it.each(cases)('%s', async (_label, action, status, code) => {

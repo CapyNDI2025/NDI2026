@@ -22,6 +22,7 @@ const handlers = {
   onAction: vi.fn<(accountId: string, event: LifecycleEvent) => Promise<boolean>>(() => Promise.resolve(true)),
   onAdvanceClock: vi.fn<(ms: number) => void>(),
   onResetClock: vi.fn<() => void>(),
+  onResetDemo: vi.fn<() => Promise<boolean>>(() => Promise.resolve(true)),
 }
 
 function space(staffMember: StaffMember, list: readonly Account[]) {
@@ -82,13 +83,16 @@ describe('HqSpace', () => {
 
   it('shows the demo clock to admins and wires it', async () => {
     const user = userEvent.setup()
-    const { onAdvanceClock, onResetClock } = setup(ADMIN)
+    const { onAdvanceClock, onResetClock, onResetDemo } = setup(ADMIN)
 
     await user.click(screen.getByRole('button', { name: '+1 jour' }))
     await user.click(screen.getByRole('button', { name: 'Revenir au présent' }))
+    await user.click(screen.getByRole('button', { name: 'Réinitialiser la démo' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmer la réinitialisation' }))
 
     expect(onAdvanceClock).toHaveBeenCalledExactlyOnceWith(24 * 60 * 60 * 1000)
     expect(onResetClock).toHaveBeenCalledOnce()
+    expect(onResetDemo).toHaveBeenCalledOnce()
   })
 
   it('hides the demo clock from mission leads', () => {

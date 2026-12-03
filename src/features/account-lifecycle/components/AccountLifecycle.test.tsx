@@ -63,6 +63,7 @@ function setup({ load = () => Promise.resolve({ state: STATE, now: NOW }), userI
     completeOnboarding: vi.fn<LifecycleClient['completeOnboarding']>(() => Promise.resolve()),
     advanceClock: vi.fn<LifecycleClient['advanceClock']>(() => Promise.resolve()),
     resetClock: vi.fn<LifecycleClient['resetClock']>(() => Promise.resolve()),
+    resetDemo: vi.fn<LifecycleClient['resetDemo']>(() => Promise.resolve()),
   } satisfies LifecycleClient
   if (userId !== undefined) writeSession(sessionStorage, { userId })
   const user = userEvent.setup()
@@ -115,6 +116,22 @@ describe('AccountLifecycle', () => {
     expect(client.dispatch).toHaveBeenCalledWith(ADMIN.id, PENDING.id, { type: 'start_review' })
     expect(client.advanceClock).toHaveBeenCalledWith(ADMIN.id, DAY_MS)
     expect(client.resetClock).toHaveBeenCalledWith(ADMIN.id)
+  })
+
+  it('resets the demo once confirmed, keeping the confirmation open after a refusal, then focuses the clock title', async () => {
+    const { client, user } = setup({ userId: ADMIN.id })
+    client.resetDemo.mockRejectedValueOnce(new ClientError(403, 'forbidden'))
+    await user.click(await screen.findByRole('button', { name: 'Réinitialiser la démo' }))
+    const confirm = screen.getByRole('button', { name: 'Confirmer la réinitialisation' })
+
+    await user.click(confirm)
+    expect(await screen.findByText("Vous n'avez pas le droit d'effectuer cette action.")).toBeInTheDocument()
+    expect(confirm).toHaveFocus()
+
+    await user.click(confirm)
+    expect(client.resetDemo).toHaveBeenNthCalledWith(2, ADMIN.id)
+    expect(screen.getByRole('heading', { name: 'Horloge de démonstration' })).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Confirmer la réinitialisation' })).not.toBeInTheDocument()
   })
 
   it('lets a member complete an onboarding step and schedule the closure', async () => {

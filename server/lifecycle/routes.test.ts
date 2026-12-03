@@ -48,6 +48,10 @@ function createFake(): FakeService {
       calls.push(['resetClock', ...args])
       return fake.result
     },
+    resetDemo: (...args) => {
+      calls.push(['resetDemo', ...args])
+      return fake.result
+    },
   }
   return fake
 }
@@ -308,6 +312,32 @@ describe('POST /api/lifecycle/clock', () => {
     expect(response.status).toBe(400)
     expect(await response.json()).toEqual({ error: 'invalid_request' })
     expect(service.calls).toEqual([])
+  })
+})
+
+const reset = (url: string, user?: string | null): Promise<Response> => post(`${url}/api/lifecycle/reset`, {}, user)
+
+describe('POST /api/lifecycle/reset', () => {
+  it('resets the demo for the admin and returns the fresh snapshot', async () => {
+    const url = await start()
+
+    const response = await reset(url)
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ state: STATE, now: NOW })
+    expect(service.calls).toEqual([['resetDemo', 'admin-1']])
+  })
+
+  it('answers 403 forbidden to a member, and 401 without calling the service when the header is missing', async () => {
+    const url = await start()
+    service.result = { ok: false, error: 'forbidden' }
+
+    const refused = await reset(url, 'account-1')
+
+    expect(refused.status).toBe(403)
+    expect(await refused.json()).toEqual({ error: 'forbidden' })
+    expect((await reset(url, null)).status).toBe(401)
+    expect(service.calls).toEqual([['resetDemo', 'account-1']])
   })
 })
 
