@@ -123,9 +123,9 @@ describe('Day 1 → last day, over the public HTTP API of the real server', () =
   })
 
   it.each([
-    ['missing', { type: 'pause' }, 'invalid_request'],
-    ['blank', { type: 'pause', reason: '   ' }, 'missing_reason'],
-  ])('refuses a pause whose reason is %s (400 %s)', async (_case, event, error) => {
+    ['missing', 'invalid_request', { type: 'pause' }],
+    ['blank', 'missing_reason', { type: 'pause', reason: '   ' }],
+  ])('refuses a pause whose reason is %s (400 %s)', async (_case, error, event) => {
     expect(await act(ADMIN.id, event)).toEqual({ status: 400, body: { error } })
   })
 
