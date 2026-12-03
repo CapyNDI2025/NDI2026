@@ -1,27 +1,3 @@
-/*
- * Portée du thème Namib Flow (clair, très contrasté, lisible en plein soleil) : les jetons génériques
- * consommés par le parcours sont redéfinis à partir des --namib-*. Couleur de texte et fond posés ici,
- * car la couleur héritée de la coque sombre est déjà calculée.
- */
-.namibTheme {
-  --bg: var(--namib-bg);
-  --surface: var(--namib-bg);
-  --surface-hover: var(--namib-surface-strong);
-  --text: var(--namib-ink);
-  --text-muted: var(--namib-ink-muted);
-  --accent: var(--namib-green-ink);
-  --danger: var(--namib-red-dark);
-  --border: var(--namib-border-strong);
-  --border-strong: var(--namib-ink-muted);
-  --shadow-card: var(--namib-shadow-card);
-
-  color-scheme: light;
-  padding: 16px;
-  border-radius: var(--radius-md);
-  background-color: var(--namib-surface);
-  color: var(--text);
-}
-
 /* Région d'alerte toujours présente, pour une annonce fiable : elle ne prend de place qu'avec un message. */
 .alert:not(:empty) {
   margin-bottom: 16px;

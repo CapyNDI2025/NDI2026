@@ -8,7 +8,6 @@ import { DAY_MS } from '../config.ts'
 import { formatDateTime, isoDateToEpoch } from '../format.ts'
 import { readSession, writeSession } from '../session.ts'
 import { AccountLifecycle } from './AccountLifecycle.tsx'
-import styles from './AccountLifecycle.module.css'
 
 const PENDING = makeAccount({ id: 'account-pending', request: makeRequest({ fullName: 'Noé Petit' }) })
 const ACTIVE = makeAccount({ id: 'account-active', status: 'active', login: 'lea.martin' })
@@ -77,15 +76,6 @@ describe('AccountLifecycle', () => {
     expect(screen.getByText('Chargement de l’expédition…')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
     expect(screen.getByRole('alert')).toBeEmptyDOMElement()
-  })
-
-  it('scopes the Namib Flow light theme on its root', async () => {
-    setup()
-    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
-    const root = screen.getByRole('alert').parentElement
-    expect(styles.namibTheme).toBeTruthy()
-    expect(root).toHaveClass(String(styles.namibTheme))
-    expect(root).toHaveAttribute('data-theme', 'namib')
   })
 
   it('opens the HQ space for a staff member, follows the demo clock and sends their actions', async () => {
