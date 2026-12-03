@@ -145,11 +145,11 @@ Ordre des contrôles : acteur non autorisé → `forbidden` ; statut source inva
 **Files :** create `tracker.ts`, `tracker.test.ts`, `components/StatusTracker.tsx`, `.module.css`, `.test.tsx`
 
 **Interfaces :**
-- Produces : `trackerView(account: Account): TrackerView`. Étapes `sent` « Demande envoyée », `review` « Examen par le QG », `validated` « Compte validé », `onboarding` « Prise en main ». Par statut :
-  - submitted : sent done, review current, autres upcoming ;
-  - in_review : idem (review current) ;
-  - paused : review blocked, `reason` = note de la dernière entrée `→ paused` ;
-  - rejected : review done, validated blocked, `reason` = note du refus ;
+- Produces : `trackerView(account: Account): TrackerView`. Étapes `sent` « Demande envoyée », `review` « Examen par le QG », `validated` « Validation du compte », `onboarding` « Prise en main ». Par statut :
+  - submitted : sent done, review waiting, autres upcoming ;
+  - in_review : idem, mais review current ;
+  - paused : review paused, `reason` = note de la dernière entrée `→ paused` ;
+  - rejected : review done, validated rejected, `reason` = note du refus ;
   - active ou closure_scheduled : sent, review, validated done ; onboarding current tant que toutes les étapes de `ONBOARDING_STEP_IDS` ne sont pas dans `onboardingDone`, sinon done ;
   - closed : tout done.
   - `at` = horodatage de l'entrée d'historique correspondante, sinon `null`.
