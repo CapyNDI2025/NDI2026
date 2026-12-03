@@ -13,9 +13,10 @@ Ce projet concourt au défi **Toyota Motor Manufacturing France — « Développ
 - **Bonus / Malus** : `+5` si aucun run rouge sur `main` (`0` régression), `+3` si correction immédiate, `-5` régression finale, `-10` Quality Gate rouge à la livraison, `-50` hors sujet.
 
 ### Mode autonome systématique obligatoire
-1. **Bootstrap** : si `core.hooksPath` ≠ `.githooks` ou si Docker `web` est arrêté, exécuter d'abord `./scripts/tps-init.sh`.
-2. **Excellence systématique** : code modulaire, logique pure séparée de l'UI, typage strict (`readonly`, zéro `any`), accessibilité, design tokenisé, zéro duplication et tests colocalisés ≥ 90 %.
-3. **Livraison 1-commande** : pour **chaque** lot (< 300 lignes hors tests), committer en Conventional Commits puis exécuter **`./scripts/tps-ship.sh "<type>(<scope>): <titre>" "<résumé>"`** (Poka-Yoke + Docker `check` + `audit:deps` + push + PR + `gh pr checks --watch` + `gh pr merge --merge --delete-branch` + resync `main`). Le développeur ne doit jamais gérer Git, les PR ni les merges à la main.
+1. **Skill PR & Merge** : appliquer systématiquement `.agent/skills/tps-pr-ship/SKILL.md` (partagé avec Gemini/Antigravity, Claude Code et Copilot) pour toute création, vérification, correction *Andon* et fusion de PR.
+2. **Bootstrap** : si `core.hooksPath` ≠ `.githooks` ou si Docker `web` est arrêté, exécuter d'abord `./scripts/tps-init.sh`.
+3. **Excellence systématique** : code modulaire, logique pure séparée de l'UI, typage strict (`readonly`, zéro `any`), accessibilité, design tokenisé, zéro duplication et tests colocalisés ≥ 90 %.
+4. **Livraison 1-commande** : pour **chaque** lot (< 300 lignes hors tests), committer en Conventional Commits puis exécuter **`./scripts/tps-ship.sh "<type>(<scope>): <titre>" "<résumé>"`** (Poka-Yoke + Docker `check` + `audit:deps` + push + PR + `gh pr checks --watch` + `gh pr merge --merge --delete-branch` + resync `main`). Le développeur ne doit jamais gérer Git, les PR ni les merges à la main.
 
 ---
 
