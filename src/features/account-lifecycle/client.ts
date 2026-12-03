@@ -42,7 +42,7 @@ export interface HttpClientOptions {
   readonly baseUrl: string
   readonly fetchFn: typeof fetch
   readonly openEventSource: (url: string) => EventSourceLike
-  /** Délai avant de rouvrir le flux après une erreur (2000 ms par défaut). */
+  /** Premier délai avant de rouvrir le flux après une erreur (2000 ms par défaut), puis doublé, 30 s au plus. */
   readonly reconnectDelayMs?: number
 }
 
@@ -50,6 +50,7 @@ type UnknownRecord = Readonly<Record<string, unknown>>
 
 const API = '/api/lifecycle'
 const DEFAULT_RECONNECT_DELAY_MS = 2_000
+const MAX_RECONNECT_DELAY_MS = 30_000
 const DEMO_USER_HEADER = 'X-Demo-User'
 
 const isRecord = (value: unknown): value is UnknownRecord => typeof value === 'object' && value !== null
@@ -82,19 +83,34 @@ function snapshotOrThrow(body: unknown): LifecycleSnapshot {
 
 type Listener = (snapshot: LifecycleSnapshot) => void
 
+/** `now` (heure réelle + décalage de démo) recule au reset de l'horloge : on ordonne sur l'heure réelle. */
+const serverTime = ({ now, state }: LifecycleSnapshot): number => now - state.clockOffsetMs
+
+/** Délai de la reconnexion qui suit `failures` échecs consécutifs : base, double, quadruple… plafonné. */
+const retryDelay = (baseMs: number, failures: number): number =>
+  Math.min(baseMs * 2 ** failures, MAX_RECONNECT_DELAY_MS)
+
 /**
- * Flux partagé : ouvert au premier abonné, fermé au départ du dernier, rouvert sur `error`.
+ * Flux partagé : ouvert au premier abonné, fermé au départ du dernier, rouvert sur `error` après un délai
+ * croissant, remis à la base dès qu'un rechargement réussit ou qu'un snapshot valide arrive par le flux.
  * Le dernier snapshot connu est rejoué à chaque nouvel abonné (le serveur ne diffuse qu'au changement).
  */
-function createSharedStream(open: () => EventSourceLike, reload: () => Promise<LifecycleSnapshot>, delayMs: number) {
+function createSharedStream(open: () => EventSourceLike, reload: () => Promise<unknown>, baseDelayMs: number) {
   const listeners = new Set<Listener>()
   let source: EventSourceLike | null = null
   let retry: ReturnType<typeof setTimeout> | undefined
   let latest: LifecycleSnapshot | null = null
+  let failures = 0
 
-  const publish = (snapshot: LifecycleSnapshot): void => {
+  /** Diffuse un snapshot, sauf s'il est plus ancien que le dernier connu ; renvoie le plus récent des deux. */
+  const publish = (snapshot: LifecycleSnapshot): LifecycleSnapshot => {
+    if (latest && serverTime(snapshot) < serverTime(latest)) return latest
     latest = snapshot
     listeners.forEach((listener) => listener(snapshot))
+    return snapshot
+  }
+  const recovered = (): void => {
+    failures = 0
   }
 
   const connect = (): void => {
@@ -102,19 +118,24 @@ function createSharedStream(open: () => EventSourceLike, reload: () => Promise<L
     source = next
     next.addEventListener('snapshot', (event) => {
       const snapshot = parseMessage(event.data)
-      if (snapshot) publish(snapshot)
+      if (!snapshot) return
+      recovered()
+      publish(snapshot)
     })
     next.addEventListener('error', () => {
       next.close()
       source = null
-      retry = setTimeout(reconnect, delayMs)
+      retry = setTimeout(reconnect, retryDelay(baseDelayMs, failures))
+      failures += 1
     })
   }
 
   function reconnect(): void {
     retry = undefined
     connect()
-    reload().then(publish, () => undefined)
+    reload().then(recovered, (error: unknown) => {
+      console.warn('[lifecycle] rechargement après reconnexion impossible', error)
+    })
   }
 
   return {
@@ -134,9 +155,6 @@ function createSharedStream(open: () => EventSourceLike, reload: () => Promise<L
       }
     },
     publish,
-    remember: (snapshot: LifecycleSnapshot): void => {
-      latest = snapshot
-    },
   }
 }
 
@@ -185,11 +203,8 @@ export function createHttpClient(options: HttpClientOptions): LifecycleClient {
     await post(path, body, userId)
   }
 
-  const load = async (): Promise<LifecycleSnapshot> => {
-    const snapshot = snapshotOrThrow(await call('/state', { method: 'GET' }))
-    stream.remember(snapshot)
-    return snapshot
-  }
+  const load = async (): Promise<LifecycleSnapshot> =>
+    stream.publish(snapshotOrThrow(await call('/state', { method: 'GET' })))
   const stream = createSharedStream(() => openEventSource(`${baseUrl}${API}/stream`), load, reconnectDelayMs)
 
   return {
