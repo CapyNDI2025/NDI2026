@@ -7,18 +7,18 @@ import styles from '../pulse.module.css'
 import { MetricIcon, QrX16Avatar, StepIllustration } from './IllustratedIcons.tsx'
 import { LifeAlerts } from './LifeAlerts.tsx'
 import { StepSheet } from './StepSheet.tsx'
+import { TrailSegment } from './TrailSegment.tsx'
+import { OFFSET_PX } from '../trail.ts'
 import { revealElement } from '../reveal.ts'
 import { WatchHudBar } from './WatchHudBar.tsx'
+
+/** Offset of the node above each node, `null` for the first one (no trail leads to it). */
+const PREVIOUS_OFFSET: ReadonlyArray<PathOffset | null> = [null, ...JOURNEY_STEPS.slice(0, -1).map((step) => step.offset)]
 
 interface JourneyPathViewProps {
   readonly onNavigate: (path: string) => void
 }
 
-const OFFSET_CLASS: Readonly<Record<PathOffset, string>> = {
-  center: `${styles.offsetCenter}`,
-  left: `${styles.offsetLeft}`,
-  right: `${styles.offsetRight}`,
-}
 
 /** Main S-curve Duolingo journey screen (/) driven in real time by NamibPulse X1. */
 export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
@@ -80,6 +80,7 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
           <section className={styles.pathStage} aria-label="Arbre du voyage">
 
             {JOURNEY_STEPS.map((step, index) => {
+              const from = PREVIOUS_OFFSET[index]
               const isDone = index < state.unlockedIndex
               const isActive = index === state.unlockedIndex
               const isLocked = index > state.unlockedIndex
@@ -87,7 +88,8 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
 
               return (
                 <div key={step.id} className={styles.nodeRow}>
-                  <div className={`${styles.nodeWrap} ${OFFSET_CLASS[step.offset]}`}>
+                  {from && <TrailSegment from={from} to={step.offset} reached={index <= state.unlockedIndex} />}
+                  <div className={styles.nodeWrap} style={{ transform: `translateX(${OFFSET_PX[step.offset]}px)` }}>
                     {isActive && <span className={styles.startTag}>DÉMARRER</span>}
                     <button
                       type="button"
