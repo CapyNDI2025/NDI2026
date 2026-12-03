@@ -157,6 +157,21 @@ describe('createBrowserStore', () => {
     expect(channel.postMessage).toHaveBeenCalledExactlyOnceWith({ type: 'state-changed' })
   })
 
+  it('keeps the new state and warns when the broadcast fails', () => {
+    const { channel } = createFakeChannel()
+    const failure = new DOMException('closed', 'InvalidStateError')
+    channel.postMessage.mockImplementation(() => {
+      throw failure
+    })
+    const store = openStore(channel)
+
+    expect(() => store.setState(NEXT)).not.toThrow()
+
+    expect(store.getState()).toBe(NEXT)
+    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? 'null')).toEqual(NEXT)
+    expect(warn).toHaveBeenCalledExactlyOnceWith('[lifecycle] diffusion aux autres onglets impossible', failure)
+  })
+
   it('works without a channel', () => {
     const store = openStore()
 

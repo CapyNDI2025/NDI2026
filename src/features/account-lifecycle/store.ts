@@ -99,7 +99,12 @@ export function createBrowserStore({ storage, channel, fallback }: BrowserStoreO
     setState: (next) => {
       storage.setItem(STORAGE_KEY, JSON.stringify(next))
       memory.setState(next)
-      broadcast({ type: STATE_CHANGED })
+      // L'état est déjà écrit : un canal fermé ne doit pas faire croire à l'échec de l'action.
+      try {
+        broadcast({ type: STATE_CHANGED })
+      } catch (error) {
+        console.warn('[lifecycle] diffusion aux autres onglets impossible', error)
+      }
     },
   }
 }
