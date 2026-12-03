@@ -1,12 +1,13 @@
 import { Check, Lock } from 'lucide-react'
-import { SlideToConfirm } from '../../namib-flow/components/SlideToConfirm.tsx'
 import { JOURNEY_STEPS } from '../defaults.ts'
 import { getPulseMascot } from '../simulation.ts'
 import type { PathOffset } from '../types.ts'
 import { useNamibPulse } from '../useNamibPulse.ts'
 import styles from '../pulse.module.css'
 import { MetricIcon, QrX16Avatar, StepIllustration } from './IllustratedIcons.tsx'
+import { LifeAlerts } from './LifeAlerts.tsx'
 import { StepSheet } from './StepSheet.tsx'
+import { revealElement } from '../reveal.ts'
 import { WatchHudBar } from './WatchHudBar.tsx'
 
 interface JourneyPathViewProps {
@@ -71,11 +72,12 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
             </div>
           )}
 
+          <aside className={styles.coach} aria-label="Compagnon QrX16">
+            <QrX16Avatar mood={mascot.mood} />
+            <span className={styles.mascotBubble}>{mascot.message}</span>
+          </aside>
+
           <section className={styles.pathStage} aria-label="Arbre du voyage">
-            <aside className={styles.mascotAnchor} aria-label="Compagnon QrX16">
-              <QrX16Avatar mood={mascot.mood} />
-              <span className={styles.mascotBubble}>{mascot.message}</span>
-            </aside>
 
             {JOURNEY_STEPS.map((step, index) => {
               const isDone = index < state.unlockedIndex
@@ -84,11 +86,12 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
               const nodeClass = isDone ? styles.nodeDone : isLocked ? styles.nodeLocked : styles.nodeActive
 
               return (
-                <div key={step.id} className={`${styles.nodeRow} ${OFFSET_CLASS[step.offset]}`}>
-                  <div className={styles.nodeWrap}>
+                <div key={step.id} className={styles.nodeRow}>
+                  <div className={`${styles.nodeWrap} ${OFFSET_CLASS[step.offset]}`}>
                     {isActive && <span className={styles.startTag}>DÉMARRER</span>}
                     <button
                       type="button"
+                      ref={isActive ? revealElement : undefined}
                       disabled={isLocked}
                       aria-label={`${step.title} — ${isDone ? 'validé' : isActive ? 'actif' : 'verrouillé'}`}
                       className={`${styles.nodeBtn} ${nodeClass}`}
@@ -105,29 +108,7 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
         </>
       )}
 
-      {state.deadMan.active && (
-        <div className={styles.overlay} role="alertdialog" aria-modal="true" aria-label="Télé-assistance vie">
-          <div className={styles.card}>
-            <h2 className={styles.title}>Tout va bien ?</h2>
-            <p className={styles.muted}>Immobilité détectée par NamibPulse X1</p>
-            <strong className={styles.bigBpm}>{state.deadMan.secondsRemaining} s</strong>
-            {state.deadMan.sosDispatched && <span className={`${styles.hudPill} ${styles.hudDanger}`}>SOS transmis au QG ({state.gpsCoords})</span>}
-          </div>
-          <SlideToConfirm label="Tout va bien ? Glissez pour confirmer" confirmedLabel="Confirmé" tone="danger" onConfirm={actions.confirmAlive} />
-        </div>
-      )}
-
-      {state.envHazard && state.activeAlert && (
-        <div className={styles.overlay} role="alertdialog" aria-modal="true" aria-label={state.activeAlert.title}>
-          <div className={`${styles.card} ${styles.tileAlert}`}>
-            <h2 className={styles.title}>{state.activeAlert.title}</h2>
-            <p>{state.activeAlert.instruction}</p>
-          </div>
-          <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={actions.ackHazard}>
-            CONFIRMER MISE EN SÉCURITÉ
-          </button>
-        </div>
-      )}
+      <LifeAlerts state={state} onConfirmAlive={actions.confirmAlive} onAckHazard={actions.ackHazard} />
     </main>
   )
 }

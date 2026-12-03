@@ -13,9 +13,16 @@ describe('BiometricSteps', () => {
     expect(screen.getByText('142 BPM')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /RESPIRER/i }))
     expect(onToggle).toHaveBeenCalledWith(true)
+    expect(screen.getByText('Descendez sous 100 BPM pour déverrouiller la suite.')).toBeInTheDocument()
+
+    rerender(<StressLockStep bpm={128} breathing onToggleBreathing={onToggle} />)
+    expect(screen.getByText('Inspirez')).toBeInTheDocument()
+    expect(screen.getByText('Expirez')).toBeInTheDocument()
+    expect(screen.getByText('Inspirez quand l’anneau grandit, expirez quand il se resserre.')).toBeInTheDocument()
 
     rerender(<StressLockStep bpm={92} breathing onToggleBreathing={onToggle} />)
     expect(screen.getByText('CALME OK')).toBeInTheDocument()
+    expect(screen.getByText('Rythme cardiaque stabilisé !')).toBeInTheDocument()
   })
 
   it('triggers drinking and eating recovery on HydrationEnergyStep', async () => {

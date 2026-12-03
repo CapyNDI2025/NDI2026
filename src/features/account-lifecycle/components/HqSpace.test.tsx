@@ -47,7 +47,7 @@ describe('HqSpace', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Espace QG' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Léa Martin' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Léa Martin/ })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('lea.martin@expedition.example')).toBeInTheDocument()
+    expect(screen.getByText('lea.martin@expedition.example', { selector: 'dd' })).toBeInTheDocument()
     expect(screen.getByText('Explorateur ou exploratrice', { selector: 'dd' })).toBeInTheDocument()
     expect(screen.getByText(/du 10 décembre 2026 au 10 avril 2027/)).toBeInTheDocument()
     expect(screen.getByText('Téléphone satellite, Balise GPS de détresse')).toBeInTheDocument()
@@ -61,7 +61,7 @@ describe('HqSpace', () => {
     await user.click(screen.getByRole('button', { name: /Noé Petit/ }))
 
     expect(screen.getByRole('heading', { level: 2, name: 'Noé Petit' })).toBeInTheDocument()
-    expect(screen.getByText('noe.petit@expedition.example')).toBeInTheDocument()
+    expect(screen.getByText('noe.petit@expedition.example', { selector: 'dd' })).toBeInTheDocument()
     expect(screen.getByText('Aucun')).toBeInTheDocument()
   })
 

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
+import { formatPercent } from '../format.ts'
 import type { BreachScenario } from '../types.ts'
 import { useNamibPulse } from '../useNamibPulse.ts'
 import styles from '../pulse.module.css'
 import { EcgWaveform } from './EcgWaveform.tsx'
 import { MetricIcon } from './IllustratedIcons.tsx'
+import { LifeAlerts } from './LifeAlerts.tsx'
 
 interface WatchTwinViewProps {
   readonly onNavigate: (path: string) => void
@@ -50,9 +52,9 @@ export function WatchTwinView({ onNavigate }: WatchTwinViewProps) {
             </div>
             <EcgWaveform bpm={watch.bpm} />
             <div className={styles.gridTwo}>
-              <span>Eau : {watch.hydrationPct} %</span>
-              <span>Énergie : {watch.energyPct} %</span>
-              <span>Vigilance : {watch.vigilancePct} %</span>
+              <span>Eau : {formatPercent(watch.hydrationPct)}</span>
+              <span>Énergie : {formatPercent(watch.energyPct)}</span>
+              <span>Vigilance : {formatPercent(watch.vigilancePct)}</span>
               <span>Cap : {state.headingLabel}</span>
             </div>
           </div>
@@ -84,6 +86,7 @@ export function WatchTwinView({ onNavigate }: WatchTwinViewProps) {
           ))}
         </section>
       </div>
+      <LifeAlerts state={state} onConfirmAlive={actions.confirmAlive} onAckHazard={actions.ackHazard} />
     </main>
   )
 }

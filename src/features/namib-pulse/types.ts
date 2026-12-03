@@ -68,6 +68,8 @@ export interface StepFeedback {
   readonly tone: 'success' | 'danger'
   readonly title: string
   readonly detail: string
+  /** Tick at which an automatic success closes the step sheet on its own. */
+  readonly closeAtTick?: number
 }
 
 export interface PulseEvent {

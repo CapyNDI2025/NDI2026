@@ -28,7 +28,7 @@ describe('JourneyPathView', () => {
     await user.click(screen.getByRole('button', { name: /Panneaux solaires/i }))
     await user.click(screen.getByRole('button', { name: /Éolienne/i }))
     await user.click(screen.getByRole('button', { name: /Périmètre CH2019/i }))
-    await user.click(screen.getByRole('button', { name: 'VALIDER' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Étape validée !')
     await user.click(screen.getByRole('button', { name: 'CONTINUER' }))
 
     expect(screen.getByRole('button', { name: 'Camp — validé' })).toBeInTheDocument()
@@ -36,6 +36,15 @@ describe('JourneyPathView', () => {
 
     await user.click(screen.getByRole('button', { name: 'Ouvrir la montre NamibPulse X1' }))
     expect(onNavigate).toHaveBeenCalledWith('/montre')
+  })
+
+  it('scrolls the active node into view when the path is shown', () => {
+    const scroll = vi.fn<(options?: ScrollIntoViewOptions) => void>()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scroll })
+    render(<JourneyPathView onNavigate={vi.fn<(path: string) => void>()} />)
+    expect(scroll).toHaveBeenCalledTimes(1)
+    expect(scroll.mock.contexts[0]).toBe(screen.getByRole('button', { name: 'Camp — actif' }))
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
   })
 
   it('reacts to remote threshold breaches and dead man switch slide confirmation', async () => {

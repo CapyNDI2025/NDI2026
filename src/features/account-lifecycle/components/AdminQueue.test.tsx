@@ -34,6 +34,14 @@ describe('AdminQueue', () => {
     expect(buttons[1]).toHaveTextContent('Léa Martin')
   })
 
+  it('tells namesakes apart by login, or by request e-mail before activation', () => {
+    const namesakes = [makeAccount({ id: 'lea-1', status: 'active', login: 'lea.martin2' }), makeAccount({ id: 'lea-2' })]
+    render(<AdminQueue accounts={namesakes} selectedId={null} onSelect={() => undefined} />)
+
+    expect(screen.getByRole('button', { name: /Léa Martin.*lea\.martin2/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Léa Martin.*lea\.martin@expedition\.example/ })).toBeInTheDocument()
+  })
+
   it('marks the selected account with aria-pressed', () => {
     render(<AdminQueue accounts={accounts} selectedId="a3" onSelect={() => undefined} />)
 

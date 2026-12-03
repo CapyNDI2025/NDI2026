@@ -260,8 +260,8 @@ export function canCompleteStep(state: NamibPulseState): { readonly ok: boolean;
   return { ok: true, blocker: null }
 }
 
-/** Completes the open journey step or displays a blocking error drawer. */
-export function completeActiveStep(state: NamibPulseState, nowIso: string): NamibPulseState {
+/** Completes the open journey step or displays a blocking error drawer; `closeAtTick` schedules the automatic return to the path. */
+export function completeActiveStep(state: NamibPulseState, nowIso: string, closeAtTick?: number): NamibPulseState {
   const check = canCompleteStep(state)
   if (!check.ok) {
     return { ...state, feedback: { tone: 'danger', title: 'Action requise', detail: check.blocker ?? 'Étape incomplète.' }, updatedAt: nowIso }
@@ -272,7 +272,7 @@ export function completeActiveStep(state: NamibPulseState, nowIso: string): Nami
     ...state,
     unlockedIndex: nextUnlocked,
     stats: { ...state.stats, distanceKm },
-    feedback: { tone: 'success', title: 'Étape validée !', detail: 'Progression enregistrée sur NamibPulse X1.' },
+    feedback: { tone: 'success', title: 'Étape validée !', detail: 'Progression enregistrée sur NamibPulse X1.', closeAtTick },
     events: addEvent(state.events, 'success', `Étape validée : ${state.activeStep}.`, nowIso),
     updatedAt: nowIso,
   }

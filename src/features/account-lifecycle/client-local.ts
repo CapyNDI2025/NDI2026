@@ -47,7 +47,13 @@ export function createLocalClient({ store, ids, realNow }: LocalClientOptions): 
   }
 
   return {
-    load: () => Promise.resolve(snapshotOf(store.getState())),
+    /** Comme le tick périodique du serveur : une échéance passée (page rouverte plus tard) est traitée au chargement. */
+    load: () => {
+      const state = store.getState()
+      const due = engine.tick(state, ids, snapshotOf(state).now)
+      if (due !== state) store.setState(due)
+      return Promise.resolve(snapshotOf(due))
+    },
     subscribe: (listener) => store.subscribe((state) => listener(snapshotOf(state))),
     submitRequest: async (request) => {
       const state = store.getState()
