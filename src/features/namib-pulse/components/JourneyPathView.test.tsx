@@ -15,8 +15,9 @@ describe('JourneyPathView', () => {
     window.localStorage.clear()
   })
 
-  it('renders S-curve nodes, opens active step, unlocks next step and navigates to /montre', async () => {
-    const user = userEvent.setup()
+  it('renders S-curve nodes, validates a step without any confirmation and navigates to /montre', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const onNavigate = vi.fn<(path: string) => void>()
 
     render(<JourneyPathView onNavigate={onNavigate} />)
@@ -29,13 +30,16 @@ describe('JourneyPathView', () => {
     await user.click(screen.getByRole('button', { name: /Éolienne/i }))
     await user.click(screen.getByRole('button', { name: /Périmètre CH2019/i }))
     expect(screen.getByRole('status')).toHaveTextContent('Étape validée !')
-    await user.click(screen.getByRole('button', { name: 'CONTINUER' }))
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
 
     expect(screen.getByRole('button', { name: 'Camp — validé' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sac 4x4 — actif' })).toBeEnabled()
 
     await user.click(screen.getByRole('button', { name: 'Ouvrir la montre NamibPulse X1' }))
     expect(onNavigate).toHaveBeenCalledWith('/montre')
+    vi.useRealTimers()
   })
 
   it('scrolls the active node into view when the path is shown', () => {

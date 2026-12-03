@@ -42,7 +42,6 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
           onEat={actions.eat}
           onTriggerHazard={actions.hazard}
           onComplete={actions.completeStep}
-          onContinue={actions.continueStep}
           onReset={actions.reset}
         />
       ) : (
