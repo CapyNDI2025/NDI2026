@@ -248,8 +248,9 @@ interface RetentionFieldsetProps {
 }
 
 function RetentionFieldset({ name, value, onChange }: RetentionFieldsetProps) {
+  const helpId = `${name}-help`
   return (
-    <fieldset className={styles.retentionGroup}>
+    <fieldset className={styles.retentionGroup} aria-describedby={helpId}>
       <legend className={styles.legend}>Conservation des données</legend>
       {RETENTION_POLICIES.map((policy) => (
         <label key={policy} className={styles.radio}>
@@ -263,7 +264,7 @@ function RetentionFieldset({ name, value, onChange }: RetentionFieldsetProps) {
           {RETENTION_LABELS[policy]}
         </label>
       ))}
-      <p className={shared.muted}>
+      <p className={shared.muted} id={helpId}>
         Vos données seront supprimées définitivement {RETENTION_DAYS[value]} jours après la fermeture du compte.
       </p>
     </fieldset>

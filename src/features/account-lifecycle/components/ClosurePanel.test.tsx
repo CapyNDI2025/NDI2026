@@ -78,9 +78,10 @@ describe('ClosurePanel', () => {
     const input = screen.getByLabelText('Date de fermeture')
     expect(input).toHaveAttribute('type', 'date')
     expect(input).toHaveAttribute('min', EARLIEST)
-    expect(screen.getByRole('group', { name: 'Conservation des données' })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Standard : 30 jours' })).toBeChecked()
-    expect(screen.getByText(/supprimées définitivement 30 jours après la fermeture/)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Conservation des données' })).toHaveAccessibleDescription(
+      /supprimées définitivement 30 jours après la fermeture/,
+    )
   })
 
   it('schedules the closure with the chosen date and retention', async () => {
@@ -88,7 +89,9 @@ describe('ClosurePanel', () => {
     const { onSchedule } = renderPanel(active)
     fireEvent.change(screen.getByLabelText('Date de fermeture'), { target: { value: '2026-12-20' } })
     await user.click(screen.getByRole('radio', { name: 'Longue : 1 an' }))
-    expect(screen.getByText(/supprimées définitivement 365 jours après la fermeture/)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Conservation des données' })).toHaveAccessibleDescription(
+      /supprimées définitivement 365 jours après la fermeture/,
+    )
     await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
     expect(onSchedule).toHaveBeenCalledExactlyOnceWith(Date.UTC(2026, 11, 20), 'extended')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
