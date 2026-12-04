@@ -4,11 +4,8 @@ import { ComfortScope } from '../../comfort/ComfortScope.tsx'
 import { ComfortToggle } from '../../comfort/ComfortToggle.tsx'
 import { useComfortMode } from '../../comfort/useComfortMode.ts'
 import type { LifecycleClient } from '../client.ts'
-import { SoundToggle } from '../feedback/SoundToggle.tsx'
 import { CurrentIdentity } from '../identity/IdentityBadge.tsx'
 import { useFeedbackCues } from '../feedback/useFeedbackCues.ts'
-import { ShortcutsButton, ShortcutsDialog } from '../keyboard/ShortcutsDialog.tsx'
-import { useShortcuts } from '../keyboard/useShortcuts.ts'
 import { useConnection } from '../useConnection.ts'
 import type { Connection } from '../useConnection.ts'
 import shared from '../shared.module.css'
@@ -34,21 +31,14 @@ function Journey({ connection }: { readonly connection: Connection }) {
  */
 export function AccessPage({ connect }: { readonly connect: () => Promise<LifecycleClient> }) {
   const comfort = useComfortMode()
-  const shortcuts = useShortcuts()
   const connection = useConnection(connect)
-  const sound = useFeedbackCues({ client: typeof connection === 'string' ? null : connection, storage: tabStorage })
+  useFeedbackCues({ client: typeof connection === 'string' ? null : connection, storage: tabStorage })
   return (
     <div className={styles.namibTheme} data-theme="namib">
       <AppShell
         current="acces"
         identity={<CurrentIdentity connection={connection} storage={tabStorage} />}
-        headerActions={
-          <>
-            <ShortcutsButton onOpen={shortcuts.openHelp} />
-            <SoundToggle enabled={sound.enabled} onToggle={sound.toggle} />
-            <ComfortToggle enabled={comfort.enabled} onToggle={comfort.toggle} />
-          </>
-        }
+        headerActions={<ComfortToggle enabled={comfort.enabled} onToggle={comfort.toggle} />}
       >
         <ComfortScope enabled={comfort.enabled}>
           <div className={styles.page}>
@@ -64,7 +54,6 @@ export function AccessPage({ connect }: { readonly connect: () => Promise<Lifecy
           </div>
         </ComfortScope>
       </AppShell>
-      <ShortcutsDialog open={shortcuts.helpOpen} onClose={shortcuts.closeHelp} />
     </div>
   )
 }

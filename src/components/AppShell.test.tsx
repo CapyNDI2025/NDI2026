@@ -46,10 +46,12 @@ describe('AppShell', () => {
     expect(screen.getByRole('main')).toHaveClass(className)
   })
 
-  it('omits the actions area when none is given', () => {
-    render(<AppShell>Contenu</AppShell>)
+  it('always offers the shared shortcuts and sound actions, after the page ones', () => {
+    render(<AppShell headerActions={<button type="button">Action</button>}>Contenu</AppShell>)
 
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    const names = screen.getAllByRole('button').map((button) => button.getAttribute('title') ?? button.textContent)
+    expect(names).toEqual(['Action', 'Raccourcis clavier (?)', 'Sons'])
+    expect(screen.getByRole('button', { name: 'Sons' })).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('renders the main navigation with the current page when given', () => {
