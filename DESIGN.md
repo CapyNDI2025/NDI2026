@@ -31,3 +31,9 @@ Ce document définit l'identité visuelle du projet. Toutes les valeurs sont cen
 - `--radius-md`: `12px`
 - `--shadow-card`: `0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.06)`
 - `--ease-out`: `cubic-bezier(0.22, 1, 0.36, 1)`
+
+### Palette Cockpit (sujet 2018 modernisé)
+Les écrans du cockpit reprennent le PDF du sujet : bandeau `--cockpit-night`, blocs titres `--cockpit-teal` (texte `--cockpit-night` dessus), dunes `--cockpit-dunes` / `--cockpit-dune`, encart `--cockpit-cream`, typo `--cockpit-font` (pile arrondie système, aucune police téléchargée).
+- Texte sur clair : `--cockpit-ink`, `--cockpit-ink-soft` ou `--cockpit-teal-ink` (≥ 4.5 sur blanc, crème et sable).
+- Texte sur nuit : `--cockpit-on-dark`, `--cockpit-sand`, `--cockpit-moon` ou `--cockpit-teal` (≥ 6).
+- `--cockpit-teal` et `--cockpit-dune` ne portent jamais de texte sur fond clair.

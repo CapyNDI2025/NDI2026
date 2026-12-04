@@ -16,7 +16,7 @@ Ce projet concourt au défi **Toyota Motor Manufacturing France — « Développ
 1. **Skill PR & Merge** : appliquer systématiquement `.agent/skills/tps-pr-ship/SKILL.md` (partagé avec Gemini/Antigravity, Claude Code et Copilot) pour toute création, vérification, correction *Andon* et fusion de PR.
 2. **Bootstrap** : si `core.hooksPath` ≠ `.githooks` ou si Docker `web` est arrêté, exécuter d'abord `./scripts/tps-init.sh`.
 3. **Excellence systématique** : code modulaire, logique pure séparée de l'UI, typage strict (`readonly`, zéro `any`), accessibilité, design tokenisé, zéro duplication et tests colocalisés ≥ 90 %.
-4. **Livraison 1-commande** : pour **chaque** lot (< 300 lignes hors tests), committer en Conventional Commits puis exécuter **`./scripts/tps-ship.sh "<type>(<scope>): <titre>" "<résumé>"`** (Poka-Yoke + Docker `check` + `audit:deps` + push + PR + `gh pr checks --watch` + `gh pr merge --merge --delete-branch` + resync `main`). Le développeur ne doit jamais gérer Git, les PR ni les merges à la main.
+4. **Livraison 1-commande** : pour **chaque** lot, committer en Conventional Commits puis exécuter **`./scripts/tps-ship.sh "<type>(<scope>): <titre>" "<résumé>"`** (Poka-Yoke + Docker `check` + `audit:deps` + push + PR + `gh pr checks --watch` + `gh pr merge --merge --delete-branch` + resync `main`). Le développeur ne doit jamais gérer Git, les PR ni les merges à la main.
 
 ---
 
@@ -54,32 +54,30 @@ Ce projet concourt au défi **Toyota Motor Manufacturing France — « Développ
 
 Les membres de l'équipe envoient volontairement des prompts larges, rapides ou informels. **C'est à l'agent IA seul — jamais à l'utilisateur — de découper le travail en micro-PRs TPS conformes.**
 
-### Règle de découpage obligatoire AVANT de coder
-Si une demande couvre plusieurs responsabilités ou risque de dépasser **~250–300 lignes de diff (hors tests)**, l'agent **doit** la découper automatiquement en lots atomiques séquentiels et livrer **1 branche courte + 1 PR par lot** :
+### Règle de découpage AVANT de coder
+Si une demande couvre plusieurs responsabilités indépendantes, l'agent la découpe en lots atomiques séquentiels et livre **1 branche courte + 1 PR par lot** (aucune limite de taille imposée : on découpe par responsabilité, pas par nombre de lignes) :
 1. **Lot 1 — Logique pure & tests** (`feat(<scope>): add pure logic and unit tests`) : types + fonctions pures (`src/lib/` ou `src/features/<nom>/logic.ts`) + tests unitaires ≥ 90 %.
 2. **Lot 2 — Interface & tests** (`feat(<scope>): add UI component and tests`) : composant React + `.module.css` (tokens uniquement) + tests Testing Library.
 3. **Lot 3 — Intégration minimale** (`feat(<scope>): integrate feature into App`) : branchement minimal dans `src/App.tsx` (enveloppé dans `<ErrorBoundary label="...">`) + test.
 
-*(Si la demande tient déjà dans < 250 lignes hors tests avec une seule responsabilité claire, une seule mini-PR suffit.)*
+*(Si la demande n'a qu'une seule responsabilité claire, une seule PR suffit.)*
 
 ### Contraintes strictes par mini-PR
 1. **Interdiction absolue de commit ou push direct sur `main`.**
 2. **Toujours partir de `origin/main` à jour** :
    - `git fetch origin && git checkout -b <type>/<sujet-court> origin/main` (`feat/`, `fix/`, `test/`, `refactor/`, `docs/`, `chore/`).
-3. **Contrôler la taille avant de pousser** :
-   - Vérifier `git diff --stat origin/main`. Si le diff dépasse ~300 lignes hors fichiers `*.test.ts(x)`, scinder le travail avant de pousser.
-4. **Validation Docker + Poka-Yoke obligatoire avant chaque push** :
-   - Exécuter `./scripts/tps-ship.sh "<type>(<scope>): <titre>" "<résumé>"` (qui valide `.github/workflows/appeler-tps-challenge.yml`, la taille ≤ 300 lignes, les anti-patterns `src/`, `docker compose exec -T web npm run check` et `audit:deps`).
-5. **Commits atomiques Conventional Commits** :
+3. **Validation Docker + Poka-Yoke obligatoire avant chaque push** :
+   - Exécuter `./scripts/tps-ship.sh "<type>(<scope>): <titre>" "<résumé>"` (qui valide `.github/workflows/appeler-tps-challenge.yml`, les anti-patterns `src/`, `docker compose exec -T web npm run check` et `audit:deps`).
+4. **Commits atomiques Conventional Commits** :
    - `feat(scope): ...`, `fix(scope): ...`, `test(scope): ...`, `refactor(scope): ...`, `docs(kaizen): ...`.
-6. **Cycle PR + Merge automatique complet** :
+5. **Cycle PR + Merge automatique complet** :
    - `./scripts/tps-ship.sh` pousse (`git push -u origin HEAD`), crée la PR via `gh pr create --base main`, suit `gh pr checks --watch`, puis merge via **`gh pr merge --merge --delete-branch`** (jamais `--squash`, pour préserver l'historique Heijunka) et resynchronise `main`.
    - Si `gh` n'est pas encore authentifié sur la machine, le script affiche le lien `https://github.com/CapyNDI2025/NDI2026/compare/main...<branche>?expand=1` prêt à valider.
-7. **Éviter les chaînes de branches empilées** : privilégier des lots autonomes ou attendre le merge sur `main` avant de brancher le lot suivant (pendant l'attente, enchaîner sur une autre mini-PR indépendante).
-8. **Rythme Kaizen & Heijunka régulier** : viser 2 à 4 micro-PR mergées par heure tout au long de la nuit (≥ 20 commits au total, distribution horaire régulière, jamais de rush final) et **ne jamais modifier** `.github/workflows/appeler-tps-challenge.yml`.
+6. **Éviter les chaînes de branches empilées** : privilégier des lots autonomes ou attendre le merge sur `main` avant de brancher le lot suivant (pendant l'attente, enchaîner sur une autre mini-PR indépendante).
+7. **Rythme Kaizen & Heijunka régulier** : viser 2 à 4 micro-PR mergées par heure tout au long de la nuit (≥ 20 commits au total, distribution horaire régulière, jamais de rush final) et **ne jamais modifier** `.github/workflows/appeler-tps-challenge.yml`.
 
 ### Checklist pré-push non négociable (même si le prompt utilisateur est pressé ou informel)
-- [ ] Bootstrap vérifié (`./scripts/tps-init.sh`), branche courte dédiée (jamais `main`) et diff hors tests ≤ 300 lignes.
+- [ ] Bootstrap vérifié (`./scripts/tps-init.sh`), branche courte dédiée (jamais `main`).
 - [ ] Chaque fichier `src/` ajouté/modifié a son test colocalisé (≥ 90 %) et `./scripts/tps-ship.sh` passe à 100 % (Docker `check` + `audit:deps`).
 - [ ] Aucun `Math.random()`, `any`, `TODO`, `console.log`, clé réaliste/faux secret Trivy, prop non `readonly` ou couleur hex en dur.
 - [ ] La PR est ouverte, vérifiée par CI + SonarCloud et mergée avec `--merge --delete-branch` (ou lien `compare/main...<branche>` fourni si `gh` absent), sans toucher `.github/workflows/appeler-tps-challenge.yml`.

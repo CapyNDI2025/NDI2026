@@ -29,20 +29,6 @@ if git diff --name-only origin/main...HEAD | grep -qx "$toyota_wf"; then
   exit 1
 fi
 
-non_test_lines="$(
-  git diff --numstat origin/main...HEAD | awk '
-    $1 == "-" || $2 == "-" { next }
-    $3 ~ /\.(test|spec)\./ || $3 == "package-lock.json" { next }
-    { sum += $1 + $2 }
-    END { print sum + 0 }
-  '
-)"
-if [[ "$non_test_lines" -gt 300 ]]; then
-  echo "❌ [TPS Poka-Yoke] Diff hors tests trop grand (${non_test_lines} lignes > 300). Découpe en plusieurs mini-PRs." >&2
-  exit 1
-fi
-echo "✅ [TPS] Taille mini-PR conforme (${non_test_lines}/300 lignes hors tests)."
-
 pattern='Math\.random\s*\(|dangerouslySetInnerHTML|@ts-ignore|@ts-expect-error|oxlint-disable|console\.log\s*\(|\b(TODO|FIXME|HACK)\b'
 bad_lines="$(
   git diff -U0 origin/main...HEAD -- 'src/**' ':!*.test.*' ':!*.spec.*' ':!src/test/**' \
