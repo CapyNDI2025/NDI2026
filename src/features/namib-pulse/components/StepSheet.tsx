@@ -1,5 +1,5 @@
 import { ArrowLeft, Check } from 'lucide-react'
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useId, type ReactNode } from 'react'
 import { CROSSING_TICKS, JOURNEY_STEPS } from '../defaults.ts'
 import { PACK_LIMIT_KG, formatKg, isPackReady, packWeightKg } from '../pack.ts'
 import { describeStepGoal } from '../progress.ts'
@@ -24,13 +24,22 @@ export interface StepSheetProps {
   readonly onReset: () => void
 }
 
-/** Weight gauge of the pack, red once the load is over the limit. */
+/** Labelled weight gauge of the pack: a native `<meter>` for assistive tech, the drawn bar for the eye, red once over the limit. */
 function PackWeight({ items }: { readonly items: readonly PackItem[] }) {
+  const meterId = useId()
   const kg = packWeightKg(items)
   const over = kg > PACK_LIMIT_KG
+  const reading = `${formatKg(kg)} sur ${formatKg(PACK_LIMIT_KG)}`
   return (
-    <div className={styles.gaugeTrack} aria-hidden="true">
-      <div className={`${styles.gaugeFill} ${over ? styles.fillRed : styles.fillGreen}`} style={{ transform: `scaleX(${Math.min(1, kg / PACK_LIMIT_KG)})` }} />
+    <div className={styles.gaugeBlock}>
+      <div className={styles.gaugeHead}>
+        <label htmlFor={meterId}>Poids du sac</label>
+        <span aria-hidden="true">{reading}</span>
+      </div>
+      <meter id={meterId} className={styles.srOnly} min={0} max={PACK_LIMIT_KG} value={kg} aria-valuetext={reading} />
+      <div className={styles.gaugeTrack} aria-hidden="true">
+        <div className={`${styles.gaugeFill} ${over ? styles.fillRed : styles.fillGreen}`} style={{ transform: `scaleX(${Math.min(1, kg / PACK_LIMIT_KG)})` }} />
+      </div>
     </div>
   )
 }

@@ -37,6 +37,7 @@ describe('StepSheet', () => {
     expect(screen.queryByRole('button', { name: 'VALIDER' })).not.toBeInTheDocument()
 
     rerender(<StepSheet {...makeProps('pack-prep', { onSelectMode, onTogglePack })} />)
+    expect(screen.getByRole('meter', { name: 'Poids du sac' })).toHaveAttribute('aria-valuetext', '0 kg sur 10 kg')
     await user.click(screen.getByRole('button', { name: 'Raid 4j' }))
     await user.click(screen.getByRole('button', { name: /Gourdes/i }))
     expect(onSelectMode).toHaveBeenCalledWith('raid-4d')

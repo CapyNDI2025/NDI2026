@@ -49,36 +49,38 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
           />
         ) : (
           <>
-            <section className={styles.unitBanner} aria-label="Unité en cours">
-              <div>
-                <p className={styles.kicker}>Check-list, planification, suivi</p>
-                <h1 className={styles.unitTitle}>Jour {state.dayNumber} · Namib</h1>
-                <p className={styles.unitSub}>
-                  {state.unlockedIndex} sur {JOURNEY_STEPS.length} étapes validées, du camp à l'hélisurface. La montre NamibPulse X1 de Léa suit son pouls, son eau et son cap en direct.
-                </p>
-              </div>
-            </section>
+            <div className={styles.journeyLead}>
+              <section className={styles.unitBanner} aria-label="Unité en cours">
+                <div>
+                  <p className={styles.kicker}>Check-list, planification, suivi</p>
+                  <h1 className={styles.unitTitle}>Jour {state.dayNumber} · Namib</h1>
+                  <p className={styles.unitSub}>
+                    {state.unlockedIndex} sur {JOURNEY_STEPS.length} étapes validées, du camp à l'hélisurface. La montre NamibPulse X1 de Léa suit son pouls, son eau et son cap en direct.
+                  </p>
+                </div>
+              </section>
 
-            <CampEnvironmentPanel state={state} onSnakeDetected={() => actions.hazard('snake')} />
+              <CampEnvironmentPanel state={state} onSnakeDetected={() => actions.hazard('snake')} />
 
-            {activeAlert && !state.envHazard && (
-              <div className={`${styles.drawer} ${styles.drawerErr}`} role="alert">
-                <strong>{activeAlert.title}</strong>
-                <span>{activeAlert.instruction}</span>
-                <button
-                  type="button"
-                  className={`${styles.btn} ${styles.btnDanger}`}
-                  onClick={() => actions.openStep(activeAlert.kind === 'stress' ? 'dune-stress' : 'thirst-hunger')}
-                >
-                  {activeAlert.kind === 'stress' ? 'Calmer mon pouls' : 'Boire et manger'}
-                </button>
-              </div>
-            )}
+              {activeAlert && !state.envHazard && (
+                <div className={`${styles.drawer} ${styles.drawerErr}`} role="alert">
+                  <strong>{activeAlert.title}</strong>
+                  <span>{activeAlert.instruction}</span>
+                  <button
+                    type="button"
+                    className={`${styles.btn} ${styles.btnDanger}`}
+                    onClick={() => actions.openStep(activeAlert.kind === 'stress' ? 'dune-stress' : 'thirst-hunger')}
+                  >
+                    {activeAlert.kind === 'stress' ? 'Calmer mon pouls' : 'Boire et manger'}
+                  </button>
+                </div>
+              )}
 
-            <aside className={styles.coach} aria-label="Compagnon QrX16">
-              <QrX16Avatar mood={mascot.mood} />
-              <span className={styles.mascotBubble}>{mascot.message}</span>
-            </aside>
+              <aside className={styles.coach} aria-label="Compagnon QrX16">
+                <QrX16Avatar mood={mascot.mood} />
+                <span className={styles.mascotBubble}>{mascot.message}</span>
+              </aside>
+            </div>
 
             <section className={styles.pathStage} aria-label="Arbre du voyage">
               <h2 className={styles.kicker}>Étapes du camp</h2>
