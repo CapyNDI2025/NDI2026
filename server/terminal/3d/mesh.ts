@@ -16,6 +16,11 @@ export interface Mesh {
 
 type Point2 = readonly [number, number]
 
+/** Élément `i` d'une liste lue en boucle (`i` peut dépasser la fin) ; la liste n'est jamais vide ici. */
+function cyc<T>(items: readonly T[], i: number): T {
+  return items[i % items.length] as T
+}
+
 function normalOf({ a, b, c }: Triangle): Vec3 {
   return cross(sub(b, a), sub(c, a))
 }
@@ -42,7 +47,7 @@ function ring(radius: number, y: number, segments: number): readonly Vec3[] {
 
 /** Relie chaque point d'un anneau au suivant (en bouclant) : `link(points, (p, q) => …)`. */
 function around<T>(points: readonly Vec3[], link: (p: Vec3, q: Vec3, i: number) => readonly T[]): readonly T[] {
-  return points.flatMap((p, i) => link(p, points[(i + 1) % points.length] ?? p, i))
+  return points.flatMap((p, i) => link(p, cyc(points, i + 1), i))
 }
 
 function fan(center: Vec3, points: readonly Vec3[]): readonly Triangle[] {
@@ -64,7 +69,7 @@ export function box(size: Vec3, tone: Tone): Mesh {
 export function cylinder(radius: number, height: number, segments: number, tone: Tone): Mesh {
   const bottom = ring(radius, -height / 2, segments)
   const top = ring(radius, height / 2, segments)
-  const sides = around(bottom, (p, q, i) => quad(p, q, top[(i + 1) % segments] ?? q, top[i] ?? p))
+  const sides = around(bottom, (p, q, i) => quad(p, q, cyc(top, i + 1), cyc(top, i)))
   return {
     triangles: [...sides, ...fan([0, -height / 2, 0], bottom), ...fan([0, height / 2, 0], top)],
     tone,
@@ -84,17 +89,16 @@ export function sphere(radius: number, rings: number, segments: number, tone: To
     return ring(radius * Math.sin(phi), radius * Math.cos(phi), segments)
   })
   const bands = latitudes.slice(1).flatMap((lower, k) => {
-    const upper = latitudes[k] ?? lower
-    return around(upper, (p, q, i) => quad(p, q, lower[(i + 1) % segments] ?? q, lower[i] ?? p))
+    const upper = cyc(latitudes, k)
+    return around(upper, (p, q, i) => quad(p, q, cyc(lower, i + 1), cyc(lower, i)))
   })
-  const first = latitudes[0] ?? []
-  const last = latitudes.at(-1) ?? []
+  const [first, last] = [cyc(latitudes, 0), cyc(latitudes, latitudes.length - 1)]
   return { triangles: [...fan([0, radius, 0], first), ...bands, ...fan([0, -radius, 0], last)], tone }
 }
 
 function signedArea(profile: readonly Point2[]): number {
   return profile.reduce((sum, [x, y], i) => {
-    const [nx, ny] = profile[(i + 1) % profile.length] ?? [x, y]
+    const [nx, ny] = cyc(profile, i + 1)
     return sum + x * ny - nx * y
   }, 0)
 }
@@ -109,10 +113,9 @@ function inside(point: Point2, [p, q, r]: readonly [Point2, Point2, Point2]): bo
 
 /** Oreille en `i` : coin convexe dont le triangle ne contient aucun autre sommet. */
 function isEar(polygon: readonly Point2[], i: number): boolean {
-  const n = polygon.length
-  const corner = [polygon[(i + n - 1) % n], polygon[i], polygon[(i + 1) % n]] as const
+  const corner = [cyc(polygon, i + polygon.length - 1), cyc(polygon, i), cyc(polygon, i + 1)] as const
   const [p, q, r] = corner
-  if (p === undefined || q === undefined || r === undefined || turn(p, q, r) <= 0) return false
+  if (turn(p, q, r) <= 0) return false
   return polygon.every((point) => corner.includes(point) || !inside(point, [p, q, r]))
 }
 
@@ -121,14 +124,12 @@ function triangulate(profile: readonly Point2[]): readonly (readonly [number, nu
   const indices = profile.map((_, i) => i)
   const result: (readonly [number, number, number])[] = []
   while (indices.length > 3) {
-    const points = indices.map((i): Point2 => profile[i] ?? [0, 0])
-    const ear = points.findIndex((_, i) => isEar(points, i))
-    const at = ear === -1 ? 0 : ear
-    const n = indices.length
-    result.push([indices[(at + n - 1) % n] ?? 0, indices[at] ?? 0, indices[(at + 1) % n] ?? 0])
+    const points = indices.map((i) => cyc(profile, i))
+    const at = Math.max(0, points.findIndex((_, i) => isEar(points, i)))
+    result.push([cyc(indices, at + indices.length - 1), cyc(indices, at), cyc(indices, at + 1)])
     indices.splice(at, 1)
   }
-  result.push([indices[0] ?? 0, indices[1] ?? 0, indices[2] ?? 0])
+  result.push([cyc(indices, 0), cyc(indices, 1), cyc(indices, 2)])
   return result
 }
 
@@ -137,14 +138,12 @@ export function prism(profile: readonly Point2[], depth: number, tone: Tone): Me
   const ccw = signedArea(profile) >= 0 ? profile : profile.toReversed()
   const front = ccw.map(([x, y]): Vec3 => [x, y, depth / 2])
   const back = ccw.map(([x, y]): Vec3 => [x, y, -depth / 2])
-  const caps = triangulate(ccw).flatMap(([i, j, k]) => {
-    const [fa, fb, fc, ba, bb, bc] = [front[i], front[j], front[k], back[i], back[j], back[k]]
-    if (!fa || !fb || !fc || !ba || !bb || !bc) return []
-    return [{ a: fa, b: fb, c: fc }, { a: ba, b: bc, c: bb }]
-  })
+  const caps = triangulate(ccw).flatMap(([i, j, k]) => [
+    { a: cyc(front, i), b: cyc(front, j), c: cyc(front, k) },
+    { a: cyc(back, i), b: cyc(back, k), c: cyc(back, j) },
+  ])
   const sides = front.flatMap((p, i) => {
-    const n = front.length
-    const [q, bp, bq] = [front[(i + 1) % n] ?? p, back[i] ?? p, back[(i + 1) % n] ?? p]
+    const [q, bp, bq] = [cyc(front, i + 1), cyc(back, i), cyc(back, i + 1)]
     return [{ a: p, b: bp, c: bq }, { a: p, b: bq, c: q }]
   })
   return { triangles: [...caps, ...sides], tone }
