@@ -5,11 +5,13 @@ import { ShellNav, type ShellPage } from './ShellNav.tsx'
 
 interface AppShellProps {
   readonly children: ReactNode
+  /** `immersive` : la vue occupe toute la largeur et toute la hauteur entre le bandeau et le pied (parcours, montre, QG). */
+  readonly layout?: 'page' | 'immersive'
   readonly headerActions?: ReactNode
   readonly current?: ShellPage
 }
 
-export function AppShell({ children, headerActions, current }: AppShellProps) {
+export function AppShell({ children, headerActions, current, layout = 'page' }: AppShellProps) {
   return (
     <div className={styles.shell}>
       <a className={styles.skipLink} href="#contenu">
@@ -26,7 +28,7 @@ export function AppShell({ children, headerActions, current }: AppShellProps) {
           {headerActions ? <div className={styles.actions}>{headerActions}</div> : null}
         </div>
       </header>
-      <main id="contenu" tabIndex={-1} className={`${styles.inner} ${styles.main}`}>
+      <main id="contenu" tabIndex={-1} className={layout === 'page' ? `${styles.inner} ${styles.main}` : styles.immersive}>
         {children}
       </main>
       <footer className={styles.footer}>

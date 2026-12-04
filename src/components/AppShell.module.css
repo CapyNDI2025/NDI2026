@@ -110,8 +110,21 @@
   padding-block: 24px;
 }
 
-.main:focus {
+.main:focus,
+.immersive:focus {
   outline: none;
+}
+
+/* Écran immersif : pleine largeur, la vue remplit l'espace entre le bandeau et le pied. */
+.immersive {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* La vue immersive garde sa propre barre collante (HUD de la montre) : le bandeau défile alors avec la page. */
+.shell:has(> .immersive) .header {
+  position: static;
 }
 
 /* Pied de page assorti : l'horizon des dunes au coucher du soleil, puis la nuit. */
