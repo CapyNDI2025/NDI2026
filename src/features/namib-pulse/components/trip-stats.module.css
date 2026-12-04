@@ -1,7 +1,7 @@
 .card {
   box-sizing: border-box;
-  width: min(100% - 32px, 1160px);
-  margin: 0 auto 32px;
+  min-width: 0;
+  margin: 0;
   padding: clamp(18px, 3vw, 24px);
   display: flex;
   flex-direction: column;
@@ -26,7 +26,7 @@
 .stats {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr));
   gap: 12px;
 }
 

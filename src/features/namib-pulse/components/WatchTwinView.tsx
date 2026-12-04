@@ -64,6 +64,8 @@ export function WatchTwinView({ onNavigate }: WatchTwinViewProps) {
               </dl>
             </section>
 
+            <TripStatsCard state={state} />
+
             <section className={styles.panel} aria-labelledby="watch-id">
               <h2 id="watch-id" className={styles.panelTitle}>Fiche de la montre</h2>
               <dl className={styles.facts}>
@@ -115,7 +117,6 @@ export function WatchTwinView({ onNavigate }: WatchTwinViewProps) {
           </div>
         </div>
         <LifeAlerts state={state} onConfirmAlive={actions.confirmAlive} onAckHazard={actions.ackHazard} />
-        <TripStatsCard state={state} />
       </div>
     </PulseShell>
   )
