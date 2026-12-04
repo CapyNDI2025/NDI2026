@@ -7,7 +7,6 @@ import { JOURNEY_STEPS } from '../defaults.ts'
 import { formatPercent } from '../format.ts'
 import { useNamibPulse } from '../useNamibPulse.ts'
 import { EcgWaveform } from './EcgWaveform.tsx'
-import { MetricIcon } from './IllustratedIcons.tsx'
 import { PulseShell } from './PulseShell.tsx'
 import styles from './StarCommand.module.css'
 
@@ -45,7 +44,7 @@ export function StarCommandLiveView({ onNavigate, connect, liaison }: StarComman
             </p>
           </header>
 
-          <section className={styles.card} aria-labelledby="hq-telemetry">
+          <section className={`${styles.card} ${styles.instrument}`} aria-labelledby="hq-telemetry">
             <h2 id="hq-telemetry" className={styles.cardTitle}>Télémétrie montre</h2>
             <div className={styles.watchScreen}>
               <div className={styles.screenTop}>
@@ -53,16 +52,16 @@ export function StarCommandLiveView({ onNavigate, connect, liaison }: StarComman
                 <span className={`${styles.state} ${alertState === 'NOMINAL' ? styles.stateOk : styles.stateDanger}`}>{alertState}</span>
               </div>
               <EcgWaveform bpm={watch.bpm} />
-              <div className={styles.metrics}>
-                <span><MetricIcon kind="drop" /> Eau : {formatPercent(watch.hydrationPct)}</span>
-                <span><MetricIcon kind="bolt" /> Énergie : {formatPercent(watch.energyPct)}</span>
-                <span><MetricIcon kind="temp" /> Air : {watch.ambientTempC} °C</span>
-                <span>Vigilance : {formatPercent(watch.vigilancePct)}</span>
-              </div>
+              <dl className={styles.metrics}>
+                <div><dt>Eau</dt><dd>{formatPercent(watch.hydrationPct)}</dd></div>
+                <div><dt>Énergie</dt><dd>{formatPercent(watch.energyPct)}</dd></div>
+                <div><dt>Air</dt><dd>{watch.ambientTempC} °C</dd></div>
+                <div><dt>Vigilance</dt><dd>{formatPercent(watch.vigilancePct)}</dd></div>
+              </dl>
             </div>
           </section>
 
-          <section className={styles.card} aria-labelledby="hq-position">
+          <section className={`${styles.card} ${styles.readout}`} aria-labelledby="hq-position">
             <h2 id="hq-position" className={styles.cardTitle}>Position</h2>
             <strong className={styles.lead}>Progression arbre : {state.unlockedIndex + 1} / {JOURNEY_STEPS.length}</strong>
             <span>Étape active : {currentStep?.title ?? 'Hélisurface'}</span>
@@ -72,11 +71,11 @@ export function StarCommandLiveView({ onNavigate, connect, liaison }: StarComman
 
           <HqWatchAlerts />
 
-          <section className={styles.card} aria-labelledby="hq-events">
+          <section className={`${styles.card} ${styles.log}`} aria-labelledby="hq-events">
             <h2 id="hq-events" className={styles.cardTitle}>Journal</h2>
             <ul className={styles.events}>
               {state.events.slice(0, 8).map((evt) => (
-                <li key={evt.id}>{evt.message}</li>
+                <li key={evt.id} data-severity={evt.severity}>{evt.message}</li>
               ))}
             </ul>
           </section>
