@@ -1,7 +1,8 @@
 .panel {
   display: grid;
   gap: 12px;
-  max-width: 960px;
+  width: min(960px, calc(100% - 32px));
+  box-sizing: border-box;
   margin: 24px auto;
   padding: 24px;
   border-radius: var(--cockpit-radius-lg);
@@ -47,14 +48,14 @@
 
 .command {
   display: block;
-  overflow-x: auto;
   padding: 10px 14px;
   border-radius: var(--cockpit-radius);
   background: var(--cockpit-night-soft);
   color: var(--cockpit-sand);
   font-family: var(--font-mono);
   font-size: 0.9rem;
-  white-space: nowrap;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .list {
