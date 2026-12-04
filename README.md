@@ -29,7 +29,7 @@ NamibPulse accompagne un explorateur seul pendant 121 jours dans le désert du N
 
 - `/` : l'accueil du cockpit, qui s'adapte au compte connecté dans l'onglet (salut, rôle, appel à l'action, ordre des axes du sujet).
 - `/voyage` : le chemin de la journée, vu par l'explorateur sur son téléphone.
-- `/montre` : le jumeau numérique de la montre NamibPulse X1, avec le panneau « Simuler un dépassement » (« Pouls qui s'emballe », « Gourde vide », « Coup de fatigue », « Plus de mouvement »).
+- `/montre` : le jumeau numérique de la montre NamibPulse X1, avec le bouton « Simuler un dépassement » et un bouton par seuil (« Pouls qui s'emballe », « Gourde vide », « Coup de fatigue », « Plus de mouvement »).
 - `/hq` : Star Command, la vue du QG, en lecture seule : constantes de Léa, alertes transmises par la montre, équipe d'expédition.
 - `/acces` : le parcours « Jour 1 → Dernier jour » d'un membre d'expédition, de la demande d'accès à la fermeture programmée de son compte.
 - `/decathlon` : l'équipement du partenaire Decathlon, une fiche produit qui change de forme selon l'article.
@@ -59,10 +59,10 @@ Chaque défi a sa page de rendu dans [docs/defis/](docs/defis/). Tous partagent 
 | Jour 1 → Dernier jour (FläktGroup) | [`/acces`](https://pixelpostmortem-hq.tail2479d8.ts.net:10000/acces) | [docs/defis/jour1-dernier-jour.md](docs/defis/jour1-dernier-jour.md) |
 
 - **Toyota** : chaque push sur `main` appelle l'usine qualité du défi (`.github/workflows/appeler-tps-challenge.yml`, jamais modifié) ; `main` est protégée par la CI et le Quality Gate SonarCloud, et les PR sont fusionnées en merge commit.
-- **curl-moi ça** : `curl` reçoit le même cockpit en texte sur 80 colonnes, sans HTML. Les écrans `/equipe`, `/qg` et `/aventurier/<n>` lisent les mêmes comptes que `/acces`, et `curl -d … /nouveau` crée un dossier qui apparaît aussitôt sur le site.
-- **Ctrl+Alt+Lab** : la montre NamibPulse X1, au poignet de Léa, recalcule pouls, eau et énergie chaque seconde ; au-delà d'un seuil, elle alerte et transmet l'alerte à Star Command (`/hq`). Le panneau « Simuler un dépassement » déclenche chaque seuil d'un appui.
+- **curl-moi ça** : `curl` reçoit le même cockpit en texte sur 80 colonnes, sans HTML. Les écrans `/equipe`, `/qg` et `/aventurier/<n>` lisent les mêmes comptes que `/acces`, et `curl -d … /nouveau` crée un dossier qui apparaît aussitôt sur le site, dans `/acces` et dans le panneau « Liaison satellite bas débit » de `/hq`.
+- **Ctrl+Alt+Lab** : la montre NamibPulse X1, au poignet de Léa, recalcule chaque seconde pouls, eau, énergie et température de l'air (bruit à graine, cycle jour/nuit du Namib, aucun `Math.random`) ; au-delà d'un seuil, immobilité comprise, elle alerte et transmet l'alerte à Star Command (`/hq`). Le bouton « Simuler un dépassement » déclenche la réaction d'un appui, et un bouton par seuil rejoue chacun d'eux.
 - **Decathlon** : la fiche change de mise en page, de discours et de modules selon l'article (chaussettes, vélo gravel Van Rysel, casque, tente, montre, sac). Les chaussettes et le vélo reprennent les données du JSON fourni par Decathlon.
-- **Jour 1 → Dernier jour** : demande en 3 étapes, validation par le QG (accepter, refuser, mettre en pause), suivi en temps réel, récapitulatif, fermeture programmée avec conservation au choix. Comptes de test, sans mot de passe : QG Camille Durand, membre Léa Martin (`lea.martin`).
+- **Jour 1 → Dernier jour** : vidéo de démonstration de 1 min 33 s jointe au rendu ; demande en 3 étapes, validation par le QG (accepter, refuser, mettre en pause), suivi en temps réel, récapitulatif, fermeture programmée avec conservation au choix. Comptes de test, sans mot de passe : QG Camille Durand, membre Léa Martin (`lea.martin`).
 
 ### Architecture
 
