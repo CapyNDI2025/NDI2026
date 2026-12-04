@@ -180,4 +180,4 @@ docker run --rm -v "$PWD":/app -v /app/node_modules -w /app ndi2026-web \
 
 Cette seconde commande lance toute la suite du dépôt (113 fichiers, 1097 tests réussis) et mesure la couverture du module : 100 % sur chaque fichier de code (`.ts` et `.tsx`). Les feuilles de style et `types.ts` n'ont pas de code exécutable.
 
-Le contrôle complet du dépôt est `npm run check` : lint, typecheck, tests avec couverture et build. Il n'a pas été relancé pour cette mise à jour.
+Le contrôle complet du dépôt est `npm run check` : lint, typecheck, tests avec couverture et build. Dernière exécution le 4/12 vers 05 h 35, dans Docker, sur `main` (`f58f2bf`) plus la documentation des rendus : 0 avertissement Oxlint, 206 fichiers de test et 2 317 tests réussis, build réussi.
