@@ -35,4 +35,15 @@ describe('CockpitRoute', () => {
     fireEvent.click(axisLink(target))
     expect(onNavigate).toHaveBeenCalledWith(target)
   })
+
+  it.each([
+    ['refused', 'rejected', 'Voir mon dossier', '/acces'],
+    ['closed', 'closed', 'Voir mon dossier', '/acces'],
+    ['closing soon', 'closure_scheduled', 'Reprendre ma traversée', '/voyage'],
+  ] as const)('leads a %s account to its next step, not to a journey it no longer has', (_state, status, label, target) => {
+    useCurrentAccount.mockReturnValue({ account: makeAccount({ status }), loading: false })
+    render(<CockpitRoute onNavigate={vi.fn<(path: string) => void>()} />)
+
+    expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', target)
+  })
 })
