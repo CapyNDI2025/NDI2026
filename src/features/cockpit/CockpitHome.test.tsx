@@ -25,7 +25,7 @@ describe('CockpitHome', () => {
     const hero = within(screen.getByRole('region', { name: TITLE }))
     expect(hero.getByText('Bienvenue au cockpit')).toBeVisible()
     expect(hero.getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', '/acces')
-    const demo = screen.getByRole('list', { name: 'Comptes de démonstration, sans mot de passe' })
+    const demo = screen.getByRole('list', { name: /^Comptes de démonstration, sans mot de passe/ })
     expect(within(demo).getByText('Léa Martin (lea.martin)')).toBeVisible()
     expect(tileTargets()).toEqual(['/acces', '/voyage', '/montre', '/hq', '/decathlon'])
   })
@@ -45,7 +45,7 @@ describe('CockpitHome', () => {
 
     expect(screen.getByText('Bonjour Camille Durand')).toBeVisible()
     expect(screen.getByText('QG : administration')).toBeVisible()
-    expect(screen.queryByRole('list', { name: 'Comptes de démonstration, sans mot de passe' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: /^Comptes de démonstration/ })).not.toBeInTheDocument()
     expect(tileTargets()).toEqual(['/hq', '/acces', '/montre', '/voyage', '/decathlon'])
 
     fireEvent.click(screen.getByRole('link', { name: 'Ouvrir Star Command' }))

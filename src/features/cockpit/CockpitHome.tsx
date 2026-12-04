@@ -36,13 +36,18 @@ export function CockpitHome({ visitor, onNavigate }: CockpitHomeProps) {
                   {welcome.cta.label} <ArrowRight size={18} aria-hidden="true" />
                 </CockpitLink>
                 {visitor === null && (
-                  <ul className={styles.demo} aria-label="Comptes de démonstration, sans mot de passe">
-                    {DEMO_ACCOUNTS.map((account) => (
-                      <li key={account.id}>
-                        <strong>{account.name}</strong> · {account.label}
-                      </li>
-                    ))}
-                  </ul>
+                  <>
+                    <p id="cockpit-demo" className={styles.demoTitle}>
+                      Comptes de démonstration, sans mot de passe : choisissez-en un dans « Accès ».
+                    </p>
+                    <ul className={styles.demo} aria-labelledby="cockpit-demo">
+                      {DEMO_ACCOUNTS.map((account) => (
+                        <li key={account.id}>
+                          <strong>{account.name}</strong> · {account.label}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
                 )}
               </div>
               <div className={styles.horizon} aria-hidden="true">
