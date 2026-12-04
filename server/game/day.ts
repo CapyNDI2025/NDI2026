@@ -32,13 +32,18 @@ const RECON_POINTS = 10
 const RAID_POINTS = 40
 
 /** Textes des systèmes du camp selon leur état (identifiants de `createInitialMissionState`). */
-const CAMP_TEXTS: Readonly<Record<string, { readonly ok: string; readonly anomaly: string; readonly action: string }>> = {
+const CAMP_TEXTS = {
   solar: { ok: 'Rendement nominal · panneaux propres', anomaly: 'Rendement réduit à 64 % (dépôt de sable)', action: 'Lancer dépoussiérage' },
   wind: { ok: 'Turbine stable', anomaly: 'Turbine bloquée par le sable', action: 'Débloquer la turbine' },
   qrx16: { ok: 'Télémétrie nominale · prêt', anomaly: 'Télémétrie instable · recalibrage requis', action: 'Recalibrer QrX16' },
   ch2019: { ok: 'Périmètre camp actif · aucune intrusion', anomaly: 'Capteur Est muet · périmètre partiel', action: 'Relancer la sentinelle' },
-}
+} as const satisfies Readonly<Record<string, { readonly ok: string; readonly anomaly: string; readonly action: string }>>
+type CampId = keyof typeof CAMP_TEXTS
 const CAMP_IDS = Object.keys(CAMP_TEXTS)
+
+function isKnownCamp(system: CampSystem): system is CampSystem & { readonly id: CampId } {
+  return Object.hasOwn(CAMP_TEXTS, system.id)
+}
 
 function riskOf(airTempC: number, windKmh: number): RiskLevel {
   if (windKmh >= 36 || airTempC >= 46) return 'critical'
@@ -101,11 +106,9 @@ export function planDay(seed: number, day: number): DayPlan {
 }
 
 function campFor(systems: readonly CampSystem[], anomalies: readonly string[]): readonly CampSystem[] {
-  return systems.map((system): CampSystem => {
+  return systems.filter(isKnownCamp).map((system): CampSystem => {
     const texts = CAMP_TEXTS[system.id]
-    const broken = anomalies.includes(system.id)
-    if (texts === undefined) return system
-    return broken
+    return anomalies.includes(system.id)
       ? { ...system, status: 'anomaly', detail: texts.anomaly, actionLabel: texts.action }
       : { ...system, status: 'ok', detail: texts.ok, actionLabel: 'Vérifier' }
   })

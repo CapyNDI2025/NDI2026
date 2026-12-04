@@ -41,9 +41,9 @@ const SIMPLE: ReadonlyMap<string, GameAction> = new Map(
 )
 const MAX_SYSTEM = 40
 
-/** Valeur française d'une valeur interne (inverse des tables ci-dessus). */
+/** Valeur française d'une valeur interne : les tables ci-dessus sont bijectives, un seul mot correspond. */
 function french<T>(table: ReadonlyMap<string, T>, value: T): string {
-  return [...table].find(([, internal]) => internal === value)?.[0] ?? ''
+  return [...table].filter(([, internal]) => internal === value).map(([word]) => word).join('')
 }
 
 function lookup<T>(form: URLSearchParams, key: string, table: ReadonlyMap<string, T>): T | undefined {
@@ -151,14 +151,13 @@ function goHints(run: RunState): readonly ActionHint[] {
   return [...validateHint(run, 'Partir (GO)'), hint('Reporter la sortie (NO-GO)', 'action=reporter')]
 }
 
-/** Par étape, dans l'ordre de progression : la première commande fait toujours avancer la partie. */
-const CARD_HINTS: Readonly<Record<CardId, (run: RunState) => readonly ActionHint[]>> = {
+/** Par étape du matin, dans l'ordre de progression : la première commande fait toujours avancer la partie. */
+const CARD_HINTS: Readonly<Record<Exclude<CardId, 'raid-cockpit'>, (run: RunState) => readonly ActionHint[]>> = {
   'health-check': healthHints,
   'camp-maintenance': campHints,
   'expedition-select': expeditionHints,
   'pack-check': packHints,
   'go-no-go': goHints,
-  'raid-cockpit': () => [],
 }
 
 function evacuateHint(to: EvacuationDestination, label: string): ActionHint {
@@ -176,8 +175,10 @@ function outingHints(run: RunState): readonly ActionHint[] {
 export function availableActions(run: RunState): readonly ActionHint[] {
   if (run.phase === 'mission-over') return [hint('Recommencer une partie', 'action=recommencer')]
   if (run.phase === 'day-over') return [hint('Dormir : passer au jour suivant', 'action=dormir')]
-  if (run.phase === 'outing') return outingHints(run)
+  const card = run.mission.currentCard
+  // La sortie (phase `outing`) se tient toujours au cockpit, la seule étape que le matin ne connaît pas.
+  if (card === 'raid-cockpit') return outingHints(run)
   const alert = run.mission.activeAlert
   if (alert) return [hint(`Acquitter l’alerte : ${alert.title}`, 'action=acquitter')]
-  return CARD_HINTS[run.mission.currentCard](run)
+  return CARD_HINTS[card](run)
 }

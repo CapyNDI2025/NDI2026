@@ -66,8 +66,8 @@ function unblockHint(mission: NamibMissionState): string {
 const valider: Handler<'valider'> = (run, _action, nowIso) => {
   const { mission } = run
   if (mission.activeAlert) return refuse(run, `Alerte en cours : ${mission.activeAlert.title}. Commande : action=acquitter`)
-  const check = canValidateCurrentCard(mission)
-  if (!check.ok) return refuse(run, `${check.blocker ?? 'Étape bloquée.'} Commande : ${unblockHint(mission)}`)
+  const { blocker } = canValidateCurrentCard(mission)
+  if (blocker !== null) return refuse(run, `${blocker} Commande : ${unblockHint(mission)}`)
   const next = continueToNextCard(validateCurrentCard(mission, nowIso), nowIso)
   if (next.currentCard !== 'raid-cockpit') {
     return accept(withMission(run, next), `Étape validée. Suite : ${CARD_TITLES[next.currentCard]}.`)

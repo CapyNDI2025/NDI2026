@@ -20,23 +20,21 @@ const MAX_MISTAKES = 2
 const KEPT_DISCOVERIES = 10
 const BATTERY_DEVICES: readonly ('radio' | 'qrx16')[] = ['radio', 'qrx16']
 
-/** La seule commande qui règle l'imprévu (en plus de `evacuer`). */
+/** La seule commande qui règle l'imprévu (en plus de `evacuer`) ; seule une batterie critique désigne un appareil. */
 export function replyForm(incident: ActiveIncident): string {
-  if (incident.type === 'deadman') return 'action=vivant'
-  if (incident.type === 'battery') return `action=recharger&appareil=${incident.device ?? 'radio'}`
-  return 'action=acquitter'
+  if (incident.device !== null) return `action=recharger&appareil=${incident.device}`
+  return incident.type === 'deadman' ? 'action=vivant' : 'action=acquitter'
 }
 
 function isReply(incident: ActiveIncident, action: GameAction): boolean {
-  if (incident.type === 'deadman') return action.kind === 'vivant'
-  if (incident.type === 'battery') return action.kind === 'recharger' && action.device === incident.device
-  return action.kind === 'acquitter'
+  if (incident.device !== null) return action.kind === 'recharger' && action.device === incident.device
+  return action.kind === (incident.type === 'deadman' ? 'vivant' : 'acquitter')
 }
 
 /** Applique la bonne réponse ; la batterie de secours coûte un palier de progression. */
 function resolve(mission: NamibMissionState, incident: ActiveIncident, nowIso: string): NamibMissionState {
   if (incident.type === 'deadman') return confirmExplorerAlive(mission, nowIso)
-  if (incident.type !== 'battery' || incident.device === null) return acknowledgeAlert(mission, nowIso)
+  if (incident.device === null) return acknowledgeAlert(mission, nowIso)
   const restored = restoreConnectedDevice(mission, incident.device, nowIso)
   return { ...restored, raidProgressPct: Math.max(20, restored.raidProgressPct - 25) }
 }
