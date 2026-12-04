@@ -3,7 +3,7 @@ import { CARD_ORDER, CARD_TITLES, EXPEDITION_PROFILES } from '../../src/features
 import type { CardId } from '../../src/features/namib-flow/types.ts'
 import { INCIDENT_LABELS } from '../game/labels.ts'
 import { rank, score } from '../game/score.ts'
-import type { RunState } from '../game/types.ts'
+import type { ActiveIncident, RunState } from '../game/types.ts'
 
 /** Statuts qui peuvent jouer : les mêmes que `activeAccountIds` du service de jeu. */
 export function canPlay(status: AccountStatus): boolean {
@@ -37,6 +37,11 @@ export function stepTitle(run: RunState): string {
       : `Imprévu · ${INCIDENT_LABELS[run.incident.type]}`
   }
   return run.phase === 'day-over' ? 'Fin de journée' : 'Mission accomplie'
+}
+
+/** Imprévu en cours et ses erreurs : « tempête de sable · erreurs 1/2 ». */
+export function incidentSummary(incident: ActiveIncident): string {
+  return `${INCIDENT_LABELS[incident.type]} · erreurs ${incident.mistakes}/2`
 }
 
 export function scoreLine(run: RunState): string {

@@ -4,6 +4,8 @@ import { CURL, curlGet, startStation } from '../testing/terminal-http.ts'
 import { liveService } from '../testing/terminal.ts'
 import { wantsAnimation } from './handler.ts'
 
+const UNBUFFERED = 'x-accel-buffering'
+
 describe('createTerminal', () => {
   it('serves the home screen as UTF-8 plain text to curl', async () => {
     const home = await curlGet(`${(await startStation()).url}/?fixe`)
@@ -24,17 +26,9 @@ describe('createTerminal', () => {
       expect(await (await fetch(url + path, { headers: CURL })).text()).toBe('site')
     }
   })
+})
 
-  it('answers unknown screens with a terminal 404 that lists the commands', async () => {
-    const { url } = await startStation()
-
-    for (const path of ['/inconnu', '/a/b/c']) {
-      const unknown = await curlGet(url + path)
-      expect(unknown.status).toBe(404)
-      expect(unknown.text).toContain('Cette fréquence ne répond pas')
-    }
-  })
-
+describe('createTerminal screens', () => {
   it.each([
     ['/equipe?fixe', "MEMBRES DE L'EXPÉDITION"],
     ['/qg?fixe', 'SALLE DU QG · STAR COMMAND'],
@@ -54,16 +48,32 @@ describe('createTerminal', () => {
     const still = await curlGet(`${url}/?fixe`)
     const head = await curlGet(`${url}/equipe`, 'HEAD')
 
-    expect(animated.headers.get('x-accel-buffering')).toBe('no')
+    expect(animated.headers.get(UNBUFFERED)).toBe('no')
     expect(animated.raw.split('\u001b[12A')).toHaveLength(12)
     expect(animated.text).toContain('COMMANDES')
     expect(still.status).toBe(200)
-    expect(still.headers.get('x-accel-buffering')).toBeNull()
+    expect(still.headers.get(UNBUFFERED)).toBeNull()
     expect(still.raw).not.toContain('\u001b[12A')
     expect(still.text).toContain('COMMANDES')
     expect(head.status).toBe(200)
-    expect(head.headers.get('x-accel-buffering')).toBeNull()
+    expect(head.headers.get(UNBUFFERED)).toBeNull()
     expect(head.raw).toBe('')
+  })
+
+  it('ignores the query string and the fragment', async () => {
+    expect((await curlGet(`${(await startStation()).url}/?couleur=1&fixe#ancre`)).status).toBe(200)
+  })
+})
+
+describe('createTerminal errors', () => {
+  it('answers unknown screens with a terminal 404 that lists the commands', async () => {
+    const { url } = await startStation()
+
+    for (const path of ['/inconnu', '/a/b/c']) {
+      const unknown = await curlGet(url + path)
+      expect(unknown.status).toBe(404)
+      expect(unknown.text).toContain('Cette fréquence ne répond pas')
+    }
   })
 
   it.each(['/mission', '/qrx16', '/dossier/1', '/postuler', '/nouveau', '/aventurier', '/aventurier/99', '/aventurier/abc',
@@ -73,10 +83,6 @@ describe('createTerminal', () => {
       expect((await curlGet(`${(await startStation()).url}${path}`)).status).toBe(404)
     },
   )
-
-  it('ignores the query string and the fragment', async () => {
-    expect((await curlGet(`${(await startStation()).url}/?couleur=1&fixe#ancre`)).status).toBe(200)
-  })
 
   it('turns an unexpected failure into a plain-text 500 instead of crashing', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)

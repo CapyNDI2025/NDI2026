@@ -1,12 +1,12 @@
 import { EXPEDITION_PROFILES } from '../../src/features/namib-flow/defaults.ts'
 import { evaluateGoNoGo } from '../../src/features/namib-flow/logic.ts'
 import type { CardId, NamibMissionState, RiskLevel } from '../../src/features/namib-flow/types.ts'
-import { FATIGUE_LABELS, HYDRATION_LABELS, INCIDENT_LABELS } from '../game/labels.ts'
+import { FATIGUE_LABELS, HYDRATION_LABELS } from '../game/labels.ts'
 import { rank, score } from '../game/score.ts'
 import type { ActiveIncident, Outcome, RunState } from '../game/types.ts'
 import { padVisible, paint, type Tone } from './ansi.ts'
 import { gauge, heading, indent, wrap } from './layout.ts'
-import { stepTitle } from './progress.ts'
+import { incidentSummary, stepTitle } from './progress.ts'
 
 const TEXT = 72
 const RISK: Readonly<Record<RiskLevel, readonly [string, Tone]>> = {
@@ -88,14 +88,20 @@ const CARD_BLOCKS: Readonly<Record<CardId, (run: RunState) => readonly string[]>
   'raid-cockpit': () => [],
 }
 
+/** Imprévu sans alerte du site : recharger l'appareil en cause, ou répondre à QrX16. */
+function silentIncident(run: RunState, incident: ActiveIncident): string {
+  const device = run.mission.connectedDevices.find((candidate) => candidate.id === incident.device)
+  if (device === undefined) return 'QrX16 ne te sent plus bouger : réponds-lui.'
+  return `${device.label} à ${device.batteryPct} % : recharge-la.`
+}
+
 /** Réponse attendue à l'imprévu, avec les consignes de l'alerte du site quand il y en a. */
 function incidentLines(run: RunState, incident: ActiveIncident): readonly string[] {
-  const head = paint(`Imprévu : ${INCIDENT_LABELS[incident.type]} · erreurs ${incident.mistakes}/2`, 'alert')
+  const head = paint(`Imprévu : ${incidentSummary(incident)}`, 'alert')
   const alert = run.mission.activeAlert
-  const device = run.mission.connectedDevices.find((candidate) => candidate.id === incident.device)
   const details = alert
     ? [alert.summary, ...alert.actions.map((action) => `- ${action}`)]
-    : [device ? `${device.label} à ${device.batteryPct} % : recharge-la.` : 'QrX16 ne te sent plus bouger : réponds-lui.']
+    : [silentIncident(run, incident)]
   return [head, ...details.flatMap((line) => wrap(line, TEXT))]
 }
 

@@ -10,7 +10,7 @@ import { demoState, expectTerminalText } from '../testing/terminal.ts'
 import { cardRun, eveningRun, finishedRun, leaRun, outingRun } from '../testing/terminal-runs.ts'
 import type { SceneId } from './3d/scenes.ts'
 import { requireAccount } from './dossiers.ts'
-import { gameNotice, journeeView, sceneForRun, waitingReason } from './journee.ts'
+import { gameNotice, journeeView, liveOnSite, sceneForRun, waitingReason } from './journee.ts'
 import { stillText } from './view.ts'
 
 const SITE = 'https://namib.example.org'
@@ -65,6 +65,15 @@ describe('gameNotice', () => {
   })
 })
 
+describe('liveOnSite', () => {
+  it('points at the live page of the site, in green', () => {
+    const line = liveOnSite(SITE)
+
+    expect(line).toContain('\u001b[38;5;121m')
+    expect(stripVTControlCharacters(line)).toBe(`Le site l’affiche déjà en direct : ${SITE}/acces`)
+  })
+})
+
 describe('waitingReason', () => {
   it.each<readonly [AccountStatus, string]>([
     ['closed', 'Dossier fermé'],
@@ -93,8 +102,9 @@ describe('journeeView', () => {
   })
 
   it('has QrX16 speak its own line in the evening, and stay silent once the mission is over', () => {
-    expect(screen(eveningRun('success'))).toContain('Belle journée. Repose-toi')
-    expect(screen(eveningRun('success'))).toContain('curl -sL -d "action=dormir"')
+    const evening = screen(eveningRun('success'))
+    expect(evening).toContain('Belle journée. Repose-toi')
+    expect(evening).toContain('curl -sL -d "action=dormir"')
     const over = screen(finishedRun())
     expect(over).not.toContain('[o_o] QrX16')
     expect(over).toContain('curl -sL -d "action=recommencer"')
@@ -109,7 +119,9 @@ describe('journeeView', () => {
     expect(text).toContain('• Événement 4')
     expect(text).not.toContain('• Événement 5')
   })
+})
 
+describe('journeeView of a dossier that does not play', () => {
   it('makes a dossier that does not play wait for the HQ, with the decisions it allows', () => {
     const pending = screen(null, lea({ id: 'demo-pending', status: 'submitted' }))
 

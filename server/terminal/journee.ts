@@ -8,14 +8,13 @@ import type { IncidentType, RunState } from '../game/types.ts'
 import type { SceneId } from './3d/scenes.ts'
 import { decisionEntries } from './actions.ts'
 import { clean, paint, type Tone } from './ansi.ts'
-import { numberOf } from './dossiers.ts'
+import { numberOf, panelName } from './dossiers.ts'
 import { phaseLines } from './journee-blocks.ts'
-import { fit, heading, indent, wrap } from './layout.ts'
+import { fit, heading, indent, noticeBlock, wrap } from './layout.ts'
 import { commandsFooter, menuLines, type MenuEntry } from './menu.ts'
 import { scoreLine, stepTitle } from './progress.ts'
-import type { View } from './view.ts'
+import { PANEL_TEXT_WIDTH, type View } from './view.ts'
 
-const PANEL_TEXT = 40
 const BODY_TEXT = 74
 const NOTICE_TEXT = 76
 const SHOWN_EVENTS = 5
@@ -53,6 +52,11 @@ export function sceneForRun(run: RunState): SceneId {
   return alert === null ? CARD_SCENES[run.mission.currentCard] : ALERT_SCENES[alert.type]
 }
 
+/** Rappel que l'écriture est partagée : le site montre déjà le changement. */
+export function liveOnSite(site: string): string {
+  return paint(`Le site l’affiche déjà en direct : ${site}/acces`, 'mint')
+}
+
 /** Avis en tête du corps : vert si l'action passe, rouge sinon, coupé aux espaces (jamais tronqué). */
 export function gameNotice(message: string, accepted: boolean): readonly string[] {
   return wrap(message, NOTICE_TEXT).map((line) => paint(line, accepted ? 'mint' : 'alert'))
@@ -62,12 +66,12 @@ function panel(account: Account, run: RunState): readonly string[] {
   const role = account.request.expeditionRole
   return [
     '',
-    paint(fit(clean(account.request.fullName).toUpperCase(), PANEL_TEXT), 'strong'),
-    paint(fit(EXPEDITION_ROLE_LABELS[role], PANEL_TEXT), 'sky'),
-    ...wrap(`Atout : ${ROLE_PERKS[role]}`, PANEL_TEXT).map((line) => paint(line, 'muted')),
+    panelName(account),
+    paint(fit(EXPEDITION_ROLE_LABELS[role], PANEL_TEXT_WIDTH), 'sky'),
+    ...wrap(`Atout : ${ROLE_PERKS[role]}`, PANEL_TEXT_WIDTH).map((line) => paint(line, 'muted')),
     '',
     paint(`Jour ${run.day}/${run.totalDays}`, 'sun'),
-    fit(stepTitle(run), PANEL_TEXT),
+    fit(stepTitle(run), PANEL_TEXT_WIDTH),
     '',
     scoreLine(run),
   ]
@@ -86,10 +90,6 @@ function events(run: RunState): readonly string[] {
   return run.mission.events.slice(0, SHOWN_EVENTS).flatMap((event) =>
     wrap(`• ${event.message}`, BODY_TEXT).map((line) => paint(line, EVENT_TONES[event.severity])),
   )
-}
-
-function noticeBlock(notice: readonly string[]): readonly string[] {
-  return notice.length > 0 ? [...indent(notice), ''] : []
 }
 
 /** Journée d'un aventurier qui peut jouer : situation, consigne, état, commandes possibles, journal. */
@@ -129,10 +129,10 @@ function waitingView(site: string, state: LifecycleState, account: Account, numb
     subtitle: `Aventurier n°${number} · journée`,
     panel: [
       '',
-      paint(fit(clean(account.request.fullName).toUpperCase(), PANEL_TEXT), 'strong'),
-      paint(fit(STATUS_LABELS[account.status], PANEL_TEXT), 'sun'),
+      panelName(account),
+      paint(fit(STATUS_LABELS[account.status], PANEL_TEXT_WIDTH), 'sun'),
       '',
-      ...wrap(waitingReason(account), PANEL_TEXT),
+      ...wrap(waitingReason(account), PANEL_TEXT_WIDTH),
     ],
     scene: 'dish',
     body: [

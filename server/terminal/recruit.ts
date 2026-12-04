@@ -1,8 +1,7 @@
 import type { GameService } from '../game/service.ts'
 import { adminId, ERROR_MESSAGES, requestFromForm } from './actions.ts'
-import { paint } from './ansi.ts'
 import { numberOf, requireAccount } from './dossiers.ts'
-import { gameNotice, journeeView } from './journee.ts'
+import { gameNotice, journeeView, liveOnSite } from './journee.ts'
 import { refused, type Rendered } from './message.ts'
 import type { WriteService } from './post.ts'
 
@@ -32,7 +31,7 @@ export function recruit(site: string, lifecycle: WriteService, game: GameService
   const { run } = game.play(account, { kind: 'recommencer' }, next.now)
   const notice = [
     ...gameNotice(`Perso créé : aventurier n°${numberOf(next.state, accountId)}, validé par le QG.`, true),
-    paint(`Le site l’affiche déjà en direct : ${site}/acces`, 'mint'),
+    liveOnSite(site),
   ]
   return { status: 201, view: journeeView(site, next.state, account, run, notice) }
 }

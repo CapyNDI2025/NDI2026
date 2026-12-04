@@ -1,8 +1,8 @@
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import type { RunState } from '../game/types.ts'
-import { clean, padVisible, paint } from './ansi.ts'
+import { clean, paint } from './ansi.ts'
 import { numberedAccounts, ROLE_SHORT, statusBadge } from './dossiers.ts'
-import { fit, heading, indent } from './layout.ts'
+import { fit, heading, indent, tableRow } from './layout.ts'
 import { commandsFooter } from './menu.ts'
 import { liveSummaryLines } from './home.ts'
 import { stepShort } from './progress.ts'
@@ -14,7 +14,7 @@ const COLUMNS = [4, 18, 12, 23, 7] as const
 const MAX_ROWS = 15
 
 function row(cells: readonly string[]): string {
-  return cells.map((cell, index) => padVisible(cell, COLUMNS[index] ?? 0)).join('')
+  return tableRow(cells, COLUMNS)
 }
 
 /** Registre de l'expédition : le même que la file du QG sur `/acces`, une ligne par dossier et sa progression. */

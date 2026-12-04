@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { AccountStatus } from '../../src/features/account-lifecycle/types.ts'
 import type { CardId } from '../../src/features/namib-flow/types.ts'
 import { cardRun, eveningRun, finishedRun, outingRun } from '../testing/terminal-runs.ts'
-import { canPlay, scoreLine, stepShort, stepTitle } from './progress.ts'
+import { canPlay, incidentSummary, scoreLine, stepShort, stepTitle } from './progress.ts'
 
 const STORM = { type: 'storm', mistakes: 0, device: null } as const
 
@@ -41,6 +41,12 @@ describe('stepShort and stepTitle', () => {
     expect([stepShort(outingRun(STORM)), stepTitle(outingRun(STORM))]).toEqual(['Imprévu !', 'Imprévu · tempête de sable'])
     expect([stepShort(eveningRun('success')), stepTitle(eveningRun('success'))]).toEqual(['Soirée', 'Fin de journée'])
     expect([stepShort(finishedRun()), stepTitle(finishedRun())]).toEqual(['Terminée', 'Mission accomplie'])
+  })
+})
+
+describe('incidentSummary', () => {
+  it('names the incident and counts its mistakes out of two', () => {
+    expect(incidentSummary({ ...STORM, mistakes: 1 })).toBe('tempête de sable · erreurs 1/2')
   })
 })
 

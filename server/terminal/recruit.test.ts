@@ -6,7 +6,8 @@ import { recruit } from './recruit.ts'
 import { stillText } from './view.ts'
 
 const SITE = 'https://namib.example.org'
-const ADA = new URLSearchParams({ nom: 'Ada Lovelace', role: 'science', jours: '5' })
+const NAME = 'Ada Lovelace'
+const ADA = new URLSearchParams({ nom: NAME, role: 'science', jours: '5' })
 
 describe('POST /nouveau', () => {
   it('creates an active character, validated by the HQ, on day 1 of its mission', async () => {
@@ -20,7 +21,7 @@ describe('POST /nouveau', () => {
     expect(created.text).toContain('Ada Lovelace · Jour 1/5')
     expect(created.text).toContain('Perso créé : aventurier n°4, validé par le QG.')
     expect(created.text).toContain('Étape 1/6 · Bilan santé matinal')
-    const account = service.snapshot().state.accounts.find((candidate) => candidate.request.fullName === 'Ada Lovelace')
+    const account = service.snapshot().state.accounts.find((candidate) => candidate.request.fullName === NAME)
     expect(account?.status).toBe('active')
     expect(game.find(account?.id ?? '')).toMatchObject({ day: 1, totalDays: 5, phase: 'cards', role: 'scientist' })
   })
@@ -51,12 +52,14 @@ describe('POST /nouveau', () => {
     expect(again.text).toContain('aventurier n°5')
     expect(game.all()).toHaveLength(2)
   })
+})
 
+describe('POST /nouveau refusals', () => {
   it.each(['2', '31', '99', 'abc', '007', ''])('refuses jours=%s with 400 and creates nothing', async (jours) => {
     const service = liveService()
     const { url, game } = await startStation(service)
 
-    const refused = await curlPost(`${url}/nouveau`, new URLSearchParams({ nom: 'Ada Lovelace', jours }).toString())
+    const refused = await curlPost(`${url}/nouveau`, new URLSearchParams({ nom: NAME, jours }).toString())
 
     expect(refused.status).toBe(400)
     expect(refused.text).toContain('Perso non créé.')

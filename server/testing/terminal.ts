@@ -21,10 +21,14 @@ export function liveService() {
   const db = openDatabase(':memory:')
   onTestFinished(() => db.close())
   let counter = 0
+  const next = (): string => {
+    counter += 1
+    return `id-${counter}`
+  }
   return createLifecycleService({
     repository: createLifecycleRepository(db),
     hub: createEventHub(),
-    ids: { next: () => `id-${(counter += 1)}` },
+    ids: { next },
     realNow: () => TEST_NOW,
   })
 }

@@ -7,17 +7,17 @@ import { startTestServer } from './http-server.ts'
 import { expectTerminalText, liveGame, liveService } from './terminal.ts'
 
 /** En-têtes d'un `curl` ordinaire, puis ceux de `curl -d`. */
-export const CURL = { 'User-Agent': 'curl/8.5.0', Accept: '*/*' }
-export const FORM = { ...CURL, 'Content-Type': 'application/x-www-form-urlencoded' }
+export const CURL = { 'User-Agent': 'curl/8.5.0', Accept: '*/*' } as const
+export const FORM = { ...CURL, 'Content-Type': 'application/x-www-form-urlencoded' } as const
 
 /** Le terminal, son adresse et les services qu'il sert, pour vérifier l'état après une requête. */
-export interface Station {
+interface Station {
   readonly url: string
   readonly game: GameService
 }
 
 /** Réponse lue : `raw` garde les séquences ANSI, `text` est l'écran visible, déjà contrôlé (80 colonnes, sans HTML). */
-export interface Reply {
+interface Reply {
   readonly status: number
   readonly headers: Headers
   readonly raw: string

@@ -5,6 +5,8 @@ import { demoState, TEST_NOW } from '../testing/terminal.ts'
 import { adminId, decisionEntries, eventFromForm, requestFromForm } from './actions.ts'
 
 const form = (fields: Record<string, string>) => new URLSearchParams(fields)
+const NAME = 'Ada Lovelace'
+const REVIEW_DECISIONS = ['action=valider', 'action=pause&motif=Votre motif', 'action=refuser&motif=Votre motif']
 
 function withStatus(status: AccountStatus): Account {
   const [account] = demoState().accounts
@@ -37,19 +39,11 @@ describe('decisionEntries', () => {
   it('offers the HQ decisions the status allows, ready to copy', () => {
     const [first, ...others] = decisionEntries(demoState(), withStatus('submitted'), 3)
     expect(first).toEqual({ label: 'Décision du QG : examiner', path: '/aventurier/3', form: 'action=examiner' })
-    expect(others.map((entry) => entry.form)).toEqual([
-      'action=valider',
-      'action=pause&motif=Votre motif',
-      'action=refuser&motif=Votre motif',
-    ])
-    expect(decisionEntries(demoState(), withStatus('in_review'), 2).map((entry) => entry.form)).toEqual([
-      'action=valider',
-      'action=pause&motif=Votre motif',
-      'action=refuser&motif=Votre motif',
-    ])
+    expect(others.map((entry) => entry.form)).toEqual(REVIEW_DECISIONS)
+    expect(decisionEntries(demoState(), withStatus('in_review'), 2).map((entry) => entry.form)).toEqual(REVIEW_DECISIONS)
     expect(decisionEntries(demoState(), withStatus('paused'), 2).map((entry) => entry.form)).toEqual([
       'action=reprendre',
-      'action=refuser&motif=Votre motif',
+      REVIEW_DECISIONS[2],
     ])
   })
 
@@ -67,7 +61,7 @@ describe('requestFromForm', () => {
 
     expect(parsed).toEqual({
       request: {
-        fullName: 'Ada Lovelace',
+        fullName: NAME,
         email: 'ada.lovelace@expedition.example',
         expeditionRole: 'scientist',
         missionStart: '2026-12-03',
@@ -97,22 +91,24 @@ describe('requestFromForm', () => {
     })
   })
 
+  it('drops wide characters and their joiners from the name, and collapses the spaces', () => {
+    const parsed = requestFromForm(form({ nom: 'Ada 👩\u200D🚀 漢字 \u2615\uFE0F  Lovelace' }), TEST_NOW)
+
+    expect('request' in parsed && parsed.request.fullName).toBe(NAME)
+    expect(requestFromForm(form({ nom: '🐍🔥' }), TEST_NOW)).toMatchObject({ errors: ['Indiquez votre nom (2 caractères minimum).'] })
+  })
+})
+
+describe('requestFromForm, mission length', () => {
   it.each([
     ['3', '2026-12-06'],
     ['30', '2027-01-02'],
     ['09', '2026-12-12'],
   ])('accepts jours=%s, a mission that starts today', (jours, missionEnd) => {
-    expect(requestFromForm(form({ nom: 'Ada Lovelace', jours }), TEST_NOW)).toMatchObject({ request: { missionStart: '2026-12-03', missionEnd } })
+    expect(requestFromForm(form({ nom: NAME, jours }), TEST_NOW)).toMatchObject({ request: { missionStart: '2026-12-03', missionEnd } })
   })
 
   it.each(['2', '31', '0', '100', '-5', '7.5', 'sept', ''])('refuses jours=%s', (jours) => {
-    expect(requestFromForm(form({ nom: 'Ada Lovelace', jours }), TEST_NOW)).toEqual({ errors: ['Durée invalide : jours=3 à 30 (7 par défaut).'] })
-  })
-
-  it('drops wide characters and their joiners from the name, and collapses the spaces', () => {
-    const parsed = requestFromForm(form({ nom: 'Ada 👩\u200D🚀 漢字 \u2615\uFE0F  Lovelace' }), TEST_NOW)
-
-    expect('request' in parsed && parsed.request.fullName).toBe('Ada Lovelace')
-    expect(requestFromForm(form({ nom: '🐍🔥' }), TEST_NOW)).toMatchObject({ errors: ['Indiquez votre nom (2 caractères minimum).'] })
+    expect(requestFromForm(form({ nom: NAME, jours }), TEST_NOW)).toEqual({ errors: ['Durée invalide : jours=3 à 30 (7 par défaut).'] })
   })
 })

@@ -1,12 +1,12 @@
 import type { Account, LifecycleState } from '../../src/features/account-lifecycle/types.ts'
-import { INCIDENT_LABELS } from '../game/labels.ts'
 import { rank, score } from '../game/score.ts'
 import type { RunState } from '../game/types.ts'
-import { clean, padVisible, paint } from './ansi.ts'
+import { clean, paint } from './ansi.ts'
 import { numberedAccounts } from './dossiers.ts'
 import { liveSummaryLines } from './home.ts'
-import { fit, heading, indent, wrap } from './layout.ts'
+import { fit, heading, indent, noticeBlock, tableRow, wrap } from './layout.ts'
 import { commandsFooter, menuLines, type MenuEntry } from './menu.ts'
+import { incidentSummary } from './progress.ts'
 import type { View } from './view.ts'
 
 const LEADERBOARD_SIZE = 10
@@ -31,7 +31,7 @@ function entriesOf(state: LifecycleState, runs: readonly RunState[]): readonly E
 }
 
 function row(cells: readonly string[]): string {
-  return cells.map((cell, index) => padVisible(cell, COLUMNS[index] ?? 0)).join('')
+  return tableRow(cells, COLUMNS)
 }
 
 function name(entry: Entry): string {
@@ -42,7 +42,7 @@ function incidents(site: string, entries: readonly Entry[]): readonly string[] {
   const live = entries.flatMap((entry) => (entry.run.incident === null ? [] : [{ entry, incident: entry.run.incident }]))
   if (live.length === 0) return [paint('Aucun imprévu en cours : le désert est calme.', 'mint')]
   return live.flatMap(({ entry, incident }) => {
-    const what = `${INCIDENT_LABELS[incident.type]} · erreurs ${incident.mistakes}/2`
+    const what = incidentSummary(incident)
     const helico: MenuEntry = { label: `Hélicoptère pour n°${entry.number}`, path: '/qg', form: `action=helico&aventurier=${entry.number}` }
     return [`${paint(`n°${entry.number}`, 'sun')} ${name(entry)} · ${paint(what, 'alert')}`, ...(entry.run.hqUsed.helico ? [] : menuLines(site, [helico]))]
   })
@@ -90,7 +90,7 @@ export function qgView(site: string, state: LifecycleState, runs: readonly RunSt
     ],
     scene: 'dish',
     body: [
-      ...(notice.length > 0 ? [...indent(notice), ''] : []),
+      ...noticeBlock(notice),
       heading('Imprévus en cours'),
       ...indent(incidents(site, entries)),
       '',

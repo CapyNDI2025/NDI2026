@@ -6,7 +6,7 @@ import { commandsFooter, menuLines, type MenuEntry } from './menu.ts'
 import type { View } from './view.ts'
 
 /** Présentation en trois lignes de 40 colonnes au plus, pour tenir dans l'encart. */
-const PURPOSE = [
+const PURPOSE: readonly string[] = [
   'Compagnon de survie dans le Namib.',
   'Le QG Star Command suit chaque mission.',
   'Mêmes données que le site, ici en radio.',
@@ -39,7 +39,7 @@ export function liveSummaryLines(state: LifecycleState): readonly [string, strin
 }
 
 /** La boucle du jeu, une ligne par élément (76 colonnes au plus). */
-const HOW_TO_PLAY = [
+const HOW_TO_PLAY: readonly string[] = [
   'Créez votre perso : le QG valide aussitôt son dossier.',
   'Chaque matin, 6 étapes : santé, camp, sortie, paquetage, GO/NO-GO, départ.',
   'En sortie, des imprévus surgissent : serpent, tempête, chaleur, batterie…',

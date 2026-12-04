@@ -1,14 +1,15 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import type { GameService } from '../game/service.ts'
+import { pathOf } from '../http/path.ts'
 import { sendText } from '../http/respond.ts'
 import { aventurierView } from './aventurier.ts'
 import { accountByNumber } from './dossiers.ts'
 import { homeView } from './home.ts'
 import { journeeView } from './journee.ts'
-import { messageView, withCommands } from './message.ts'
+import { messageView, withCommands, type Rendered } from './message.ts'
 import { siteUrl, wantsTerminal } from './negotiate.ts'
-import { handlePost, type Rendered, type WriteService } from './post.ts'
+import { handlePost, type WriteService } from './post.ts'
 import { canPlay } from './progress.ts'
 import { qgView } from './qg.ts'
 import { playAnimation } from './stream.ts'
@@ -23,7 +24,7 @@ export interface TerminalDeps {
 }
 
 /** Ce qu'un écran reçoit : l'adresse du site, l'état partagé, l'heure de démo, les parties et le chemin. */
-export interface ScreenRequest {
+interface ScreenRequest {
   readonly site: string
   readonly state: LifecycleState
   readonly now: number
@@ -34,7 +35,7 @@ export interface ScreenRequest {
 }
 
 /** Un écran renvoie sa vue, ou `null` si le paramètre ne désigne rien. */
-export type Screen = (request: ScreenRequest) => View | null
+type Screen = (request: ScreenRequest) => View | null
 
 /** Écran sans paramètre : `/equipe/1` ne désigne rien. */
 function withoutParam(draw: (request: ScreenRequest) => View): Screen {
@@ -61,10 +62,6 @@ const SCREEN_ROUTES: ReadonlyMap<string, Screen> = new Map(Object.entries({
 
 /** `true` si la requête a reçu sa version terminal, `false` pour laisser le site répondre. */
 export type TerminalHandler = (req: IncomingMessage, res: ServerResponse) => boolean | Promise<boolean>
-
-function pathOf(req: IncomingMessage): string {
-  return String(req.url).replace(/[?#].*$/, '')
-}
 
 /** L'API, les sondes et les fichiers (un point dans le dernier segment) restent au site. */
 function isTerminalPath(path: string): boolean {
@@ -94,38 +91,44 @@ function isRead(method: string | undefined): boolean {
 /** Seul un GET est animé, sauf s'il demande `?fixe` ; HEAD et POST reçoivent la version fixe. */
 export function wantsAnimation(method: string | undefined, url: string | undefined): boolean {
   if (method !== 'GET') return false
-  const target = String(url).replace(/#.*$/, '')
+  const target = String(url).split('#', 1).join('')
   const query = target.includes('?') ? target.slice(target.indexOf('?') + 1) : ''
   return !new URLSearchParams(query).has('fixe')
+}
+
+/** Sert l'écran terminal demandé, ou renvoie `false` pour laisser le site répondre. */
+async function respond(
+  { service, game, frameDelayMs }: TerminalDeps,
+  req: IncomingMessage,
+  res: ServerResponse,
+): Promise<boolean> {
+  const path = pathOf(String(req.url))
+  if (!isTerminalPath(path)) return false
+  res.setHeader('Vary', 'Accept, User-Agent')
+  if (!wantsTerminal(req.headers)) return false
+  const site = siteUrl(req.headers)
+  const segments = segmentsOf(path)
+  const written = req.method === 'POST' ? handlePost(req, segments, site, { service, game }) : null
+  if (written === null && !isRead(req.method)) {
+    res.setHeader('Allow', 'GET, HEAD')
+    sendText(res, 405, 'Méthode non autorisée sur cet écran.\n')
+    return true
+  }
+  const { status, view } = (await written) ?? render(segments, { site, game, ...service.snapshot() })
+  if (status === 200 && wantsAnimation(req.method, req.url)) await playAnimation(res, animationParts(view), frameDelayMs)
+  else sendText(res, status, stillText(view))
+  return true
 }
 
 /**
  * Version terminal de l'application : même serveur, mêmes données, autre client.
  * Renvoie `false` pour laisser le site répondre (navigateur, API, fichiers).
  */
-export function createTerminal({ service, game, frameDelayMs }: TerminalDeps): TerminalHandler {
-  const respond: TerminalHandler = async (req, res) => {
-    const path = pathOf(req)
-    if (!isTerminalPath(path)) return false
-    res.setHeader('Vary', 'Accept, User-Agent')
-    if (!wantsTerminal(req.headers)) return false
-    const site = siteUrl(req.headers)
-    const segments = segmentsOf(path)
-    const written = req.method === 'POST' ? handlePost(req, segments, site, { service, game }) : null
-    if (written === null && !isRead(req.method)) {
-      res.setHeader('Allow', 'GET, HEAD')
-      sendText(res, 405, 'Méthode non autorisée sur cet écran.\n')
-      return true
-    }
-    const { status, view } = (await written) ?? render(segments, { site, game, ...service.snapshot() })
-    if (status === 200 && wantsAnimation(req.method, req.url)) await playAnimation(res, animationParts(view), frameDelayMs)
-    else sendText(res, status, stillText(view))
-    return true
-  }
+export function createTerminal(deps: TerminalDeps): TerminalHandler {
   // Comme le routeur de l'API : une erreur imprévue devient un 500, jamais un rejet non géré qui arrêterait Node.
   return async (req, res) => {
     try {
-      return await respond(req, res)
+      return await respond(deps, req, res)
     } catch (error) {
       console.error('[terminal] erreur inattendue', error)
       sendText(res, 500, 'Station momentanément indisponible. Réessayez dans un instant.\n')

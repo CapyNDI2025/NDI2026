@@ -6,8 +6,8 @@ import type { Account, LifecycleState, TrackerStepState } from '../../src/featur
 import type { RunState } from '../game/types.ts'
 import { clean, padVisible, paint, type Tone } from './ansi.ts'
 import { decisionEntries } from './actions.ts'
-import { actorName, numberOf, shortDate, statusBadge } from './dossiers.ts'
-import { fit, heading, indent, wrap } from './layout.ts'
+import { actorName, numberOf, panelName, shortDate, statusBadge } from './dossiers.ts'
+import { fit, heading, indent, noticeBlock, wrap } from './layout.ts'
 import { commandsFooter, menuLines } from './menu.ts'
 import { canPlay, scoreLine, stepShort } from './progress.ts'
 import type { View } from './view.ts'
@@ -30,12 +30,12 @@ function field(label: string, value: string): readonly string[] {
   return wrap(value, TEXT_WIDTH).map((line, index) => `${padVisible(index === 0 ? label : '', 12)}${line}`)
 }
 
-/** Encart de la fiche : nom, rôle, numéro, statut et dates de mission, en 40 colonnes au plus. */
+/** Encart de la fiche : nom, rôle, numéro, statut et dates de mission, à la largeur de l'encart. */
 function card(account: Account, number: number): readonly string[] {
   const { request } = account
   return [
     '',
-    paint(fit(clean(request.fullName).toUpperCase(), 40), 'strong'),
+    panelName(account),
     paint(EXPEDITION_ROLE_LABELS[request.expeditionRole], 'sky'),
     '',
     `${padVisible('Numéro', 10)}${number}`,
@@ -98,7 +98,7 @@ export function aventurierView(
     panel: card(account, number),
     scene: 'helmet',
     body: [
-      ...(notice.length > 0 ? [...indent(notice), ''] : []),
+      ...noticeBlock(notice),
       ...game(site, account, number, run),
       heading('Dossier'),
       ...indent(profile(account)),

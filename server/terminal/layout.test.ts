@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
-import { banner, fit, gauge, heading, indent, rule, screen, WIDTH, wrap } from './layout.ts'
+import { banner, fit, gauge, heading, indent, noticeBlock, rule, screen, tableRow, WIDTH, wrap } from './layout.ts'
 
 const plain = (lines: readonly string[]) => lines.map((line) => stripVTControlCharacters(line))
 
-describe('layout', () => {
+describe('layout frame', () => {
   it('draws a full-width banner with the title left and the subtitle right', () => {
     const [top, middle, bottom] = plain(banner('NAMIB FLOW', 'Station QG'))
 
@@ -27,6 +27,18 @@ describe('layout', () => {
     expect(indent(['a', '', 'b'])).toEqual(['  a', '', '  b'])
   })
 
+  it('opens a body with the indented notice and a blank line, or with nothing', () => {
+    expect(noticeBlock(['Perso créé.'])).toEqual(['  Perso créé.', ''])
+    expect(noticeBlock([])).toEqual([])
+  })
+
+  it('pads each table cell to its column and leaves the last one free', () => {
+    expect(tableRow(['N°', 'NOM', 'RANG'], [4, 6])).toBe('N°  NOM   RANG')
+  })
+
+})
+
+describe('layout text', () => {
   it('joins blocks into one screen ending with a newline', () => {
     expect(screen([['a', 'b'], ['c']])).toBe('a\nb\nc\n')
   })

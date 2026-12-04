@@ -1,6 +1,8 @@
 import { STATUS_LABELS } from '../../src/features/account-lifecycle/labels.ts'
 import type { Account, AccountStatus, ExpeditionRole, LifecycleState } from '../../src/features/account-lifecycle/types.ts'
-import { paint, type Tone } from './ansi.ts'
+import { clean, paint, type Tone } from './ansi.ts'
+import { fit } from './layout.ts'
+import { PANEL_TEXT_WIDTH } from './view.ts'
 
 const STATUS_TONES: Readonly<Record<AccountStatus, Tone>> = {
   submitted: 'sun',
@@ -22,6 +24,11 @@ export const ROLE_SHORT: Readonly<Record<ExpeditionRole, string>> = {
 
 export function statusBadge(status: AccountStatus): string {
   return paint(`● ${STATUS_LABELS[status]}`, STATUS_TONES[status])
+}
+
+/** Nom du dossier en tête d'encart : nettoyé, en capitales, tronqué à la largeur de l'encart. */
+export function panelName(account: Account): string {
+  return paint(fit(clean(account.request.fullName).toUpperCase(), PANEL_TEXT_WIDTH), 'strong')
 }
 
 /** Dossiers dans l'ordre d'arrivée : leur numéro (1, 2, 3…) sert d'adresse courte dans les commandes. */

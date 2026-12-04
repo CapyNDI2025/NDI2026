@@ -30,6 +30,16 @@ export function indent(lines: readonly string[]): readonly string[] {
   return lines.map((line) => (line === '' ? '' : `  ${line}`))
 }
 
+/** Avis en tête du corps, suivi d'une ligne vide ; rien sans avis. */
+export function noticeBlock(notice: readonly string[]): readonly string[] {
+  return notice.length > 0 ? [...indent(notice), ''] : []
+}
+
+/** Ligne de tableau : chaque cellule à la largeur de sa colonne, la dernière sans largeur fixe. */
+export function tableRow(cells: readonly string[], widths: readonly number[]): string {
+  return cells.map((cell, index) => padVisible(cell, widths[index] ?? 0)).join('')
+}
+
 /** Assemble un écran : une ligne par entrée et un saut de ligne final pour rendre la main au shell. */
 export function screen(blocks: readonly (readonly string[])[]): string {
   return `${blocks.flat().join('\n')}\n`

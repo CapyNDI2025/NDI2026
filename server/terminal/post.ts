@@ -9,17 +9,16 @@ import { paint } from './ansi.ts'
 import { aventurierView } from './aventurier.ts'
 import { accountByNumber, actorName, requireAccount } from './dossiers.ts'
 import { readForm } from './form.ts'
-import { gameNotice, journeeView, waitingReason } from './journee.ts'
+import { gameNotice, journeeView, liveOnSite, waitingReason } from './journee.ts'
 import { refused, type Rendered } from './message.ts'
 import { canPlay } from './progress.ts'
 import { qgView } from './qg.ts'
 import { recruit } from './recruit.ts'
 
 export type WriteService = Pick<LifecycleService, 'snapshot' | 'submit' | 'dispatch'>
-export type { Rendered } from './message.ts'
 
 /** Ce dont les actions du terminal ont besoin : le cycle de vie des comptes et les parties. */
-export interface PostDeps {
+interface PostDeps {
   readonly service: WriteService
   readonly game: GameService
 }
@@ -27,7 +26,7 @@ export interface PostDeps {
 const DECIDE_EXAMPLE = 'Actions : examiner, valider, pause, reprendre, refuser (+ &motif=...)'
 
 function confirmation(site: string, text: string): readonly string[] {
-  return [paint(`✓ ${text}`, 'mint'), paint(`Le site l’affiche déjà en direct : ${site}/acces`, 'mint')]
+  return [paint(`✓ ${text}`, 'mint'), liveOnSite(site)]
 }
 
 function decide(site: string, { service, game }: PostDeps, state: LifecycleState, param: string, form: URLSearchParams): Rendered {

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import type { NamibMissionState } from '../../src/features/namib-flow/types.ts'
 import type { RunState } from '../game/types.ts'
 import { expectTerminalText } from '../testing/terminal.ts'
 import { cardRun, eveningRun, finishedRun, leaRun, outingRun, readyMission } from '../testing/terminal-runs.ts'
@@ -12,10 +13,15 @@ function block(run: RunState): string {
 
 const MORNING = leaRun().mission
 
+/** Le bloc de l'étape santé, la mission retouchée par `patch`. */
+function healthBlock(patch: Partial<NamibMissionState> = {}): string {
+  return block(cardRun('health-check', patch))
+}
+
 describe('phaseLines in the morning', () => {
   it('shows the health measured by QrX16, then what was declared once confirmed', () => {
-    const measured = block(cardRun('health-check'))
-    const declared = block(cardRun('health-check', { health: { ...MORNING.health, fatigue: 'tired', hydration: 'low', confirmed: true } }))
+    const measured = healthBlock()
+    const declared = healthBlock({ health: { ...MORNING.health, fatigue: 'tired', hydration: 'low', confirmed: true } })
 
     expect(measured).toMatch(/^▌ ÉTAPE 1\/6 · BILAN SANTÉ MATINAL\n/)
     expect(measured).toMatch(/Mesure QrX16 +frais, hydratation bonne/)
@@ -29,7 +35,7 @@ describe('phaseLines in the morning', () => {
     ['elevated', 'élevé'],
     ['critical', 'critique'],
   ] as const)('translates the %s weather risk', (risk, label) => {
-    expect(block(cardRun('health-check', { weather: { ...MORNING.weather, risk } }))).toMatch(new RegExp(`Risque +${label}\\n`))
+    expect(healthBlock({ weather: { ...MORNING.weather, risk } })).toMatch(new RegExp(`Risque +${label}\\n`))
   })
 
   it('marks each camp system as working or broken', () => {
@@ -40,7 +46,9 @@ describe('phaseLines in the morning', () => {
     expect(text).toContain('[✓] Éoliennes')
     expect(text).toContain('Prévision')
   })
+})
 
+describe('phaseLines before leaving', () => {
   it('points at the chosen outing profile', () => {
     expect(block(cardRun('expedition-select', { expeditionProfile: 'raid-4d' }))).toMatch(/▸ Raid 4 jours avec QrX16 +\S/)
     expect(block(cardRun('expedition-select'))).toMatch(/▸ Reconnaissance 3h +\S/)
