@@ -1,0 +1,68 @@
+.ring {
+  --ring-color: var(--accent);
+
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 140px;
+  aspect-ratio: 1;
+  color: var(--ring-color);
+}
+
+.ring[data-urgency='reminder'] {
+  --ring-color: var(--warning, var(--accent));
+}
+
+.ring[data-urgency='imminent'] {
+  --ring-color: var(--danger, var(--accent));
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.track,
+.arc {
+  fill: none;
+  stroke-width: 8;
+}
+
+.track {
+  stroke: var(--border);
+}
+
+.arc {
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  transition:
+    stroke-dashoffset 600ms var(--ease-out),
+    stroke 250ms var(--ease-out);
+  animation: fill-in 900ms var(--ease-out);
+}
+
+.center {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 104px;
+  text-align: center;
+}
+
+@keyframes fill-in {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arc {
+    transition: none;
+    animation: none;
+  }
+}
