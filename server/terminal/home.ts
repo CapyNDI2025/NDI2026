@@ -31,12 +31,10 @@ function summaryParts(state: LifecycleState): readonly [string, string, string, 
   ]
 }
 
-/** Résumé en direct de l'état partagé avec le site : la preuve que les données sont les mêmes. */
-export function liveSummary(state: LifecycleState): string {
-  return [paint('QG EN DIRECT', 'strong'), ...summaryParts(state)].join('  ·  ')
-}
-
-/** Le même résumé sur deux lignes de 40 colonnes au plus, pour un encart. */
+/**
+ * Résumé en direct de l'état partagé avec le site, la preuve que les données sont les mêmes :
+ * deux lignes de 40 colonnes au plus, pour un encart.
+ */
 export function liveSummaryLines(state: LifecycleState): readonly [string, string] {
   const [total, ...counts] = summaryParts(state)
   return [`${paint('QG EN DIRECT', 'strong')} · ${total}`, counts.join(' · ')]

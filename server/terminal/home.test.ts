@@ -2,7 +2,7 @@
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
 import { demoState, expectTerminalText } from '../testing/terminal.ts'
-import { actionEntries, homeView, liveSummary } from './home.ts'
+import { actionEntries, homeView, liveSummaryLines } from './home.ts'
 import { stillText } from './view.ts'
 
 describe('homeView', () => {
@@ -19,18 +19,20 @@ describe('homeView', () => {
   })
 
   it('summarises the shared lifecycle state live', () => {
-    expect(stripVTControlCharacters(liveSummary(demoState()))).toBe(
-      'QG EN DIRECT  ·  3 dossiers  ·  1 actif  ·  1 en attente  ·  1 en pause',
-    )
+    expect(liveSummaryLines(demoState()).map((line) => stripVTControlCharacters(line))).toEqual([
+      'QG EN DIRECT · 3 dossiers',
+      '1 actif · 1 en attente · 1 en pause',
+    ])
   })
 
   it('counts scheduled closures as active and singular dossiers without an s', () => {
     const [member] = demoState().accounts
     const state = { ...demoState(), accounts: [{ ...member!, status: 'closure_scheduled' as const }] }
 
-    expect(stripVTControlCharacters(liveSummary(state))).toBe(
-      'QG EN DIRECT  ·  1 dossier  ·  1 actif  ·  0 en attente  ·  0 en pause',
-    )
+    expect(liveSummaryLines(state).map((line) => stripVTControlCharacters(line))).toEqual([
+      'QG EN DIRECT · 1 dossier',
+      '1 actif · 0 en attente · 0 en pause',
+    ])
   })
 
   it('suggests the next decision on the latest dossier waiting for the HQ', () => {
