@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import type { MouseEvent, ReactNode } from 'react'
+import { AppLink } from '../../../components/AppLink.tsx'
 import { useComfortMode } from '../../comfort/useComfortMode.ts'
 import { useNamibPulse } from '../../namib-pulse/useNamibPulse.ts'
 import type { LifecycleClient } from '../client.ts'
@@ -25,25 +25,6 @@ interface HqTeamRosterProps extends Navigation {
   readonly connect: () => Promise<LifecycleClient>
 }
 
-interface LinkProps extends Navigation {
-  readonly href: string
-  readonly children: ReactNode
-}
-
-/** Clic gauche sans touche de modification : nouvel onglet, nouvelle fenêtre… restent au navigateur. */
-const isPlainClick = (event: MouseEvent): boolean =>
-  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
-
-/** Vrai lien `<a href>` : il s'ouvre aussi dans un nouvel onglet, au clavier comme à la souris. */
-function AppLink({ href, onNavigate, children }: LinkProps) {
-  const follow = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (onNavigate === undefined || !isPlainClick(event)) return
-    event.preventDefault()
-    onNavigate(href)
-  }
-  return <a className={styles.link} href={href} onClick={follow}>{children}</a>
-}
-
 /** Jour de mission et pouls de Léa, lus dans la simulation NamibPulse X1 partagée entre onglets. */
 function MissionPulse({ onNavigate }: Navigation) {
   const { state } = useNamibPulse({ audible: false, simulating: false })
@@ -54,7 +35,7 @@ function MissionPulse({ onNavigate }: Navigation) {
         <span className={styles.beat} aria-hidden="true" />
         Signe de vie : {state.watch.bpm} BPM
       </p>
-      <AppLink href="/montre" onNavigate={onNavigate}>Voir sa montre NamibPulse X1</AppLink>
+      <AppLink className={styles.link} href="/montre" onNavigate={onNavigate}>Voir sa montre NamibPulse X1</AppLink>
     </div>
   )
 }
@@ -83,7 +64,7 @@ function LiveRoster({ client, onNavigate }: Navigation & { readonly client: Life
     <>
       <div className={styles.pending}>
         <output className={styles.count}>{formatRequestCount(hqStats(state, now).toProcess)} en attente</output>
-        <AppLink href="/acces" onNavigate={onNavigate}>Traiter dans l'espace QG</AppLink>
+        <AppLink className={styles.link} href="/acces" onNavigate={onNavigate}>Traiter dans l'espace QG</AppLink>
       </div>
       <h3 id={membersId} className={styles.subtitle}>Membres d'expédition</h3>
       <ul className={styles.list} aria-labelledby={membersId}>

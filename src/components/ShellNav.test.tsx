@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ShellNav, type ShellPage } from './ShellNav.tsx'
 
 const TARGETS: readonly (readonly [ShellPage, string, string])[] = [
@@ -12,7 +12,18 @@ const TARGETS: readonly (readonly [ShellPage, string, string])[] = [
   ['log', 'Journal', '/log'],
 ]
 
+/** Clique « QG » depuis l'accueil et compte les `popstate` reçus par le routeur de `App`. */
+function clickHq(init: MouseEventInit = {}): number {
+  const onPop = vi.fn<() => void>()
+  window.addEventListener('popstate', onPop)
+  fireEvent.click(screen.getByRole('link', { name: 'QG' }), init)
+  window.removeEventListener('popstate', onPop)
+  return onPop.mock.calls.length
+}
+
 describe('ShellNav', () => {
+  afterEach(() => window.history.pushState({}, '', '/'))
+
   it('lists every cockpit screen in the order of the expedition story', () => {
     render(<ShellNav current="cockpit" />)
 
@@ -31,5 +42,21 @@ describe('ShellNav', () => {
 
     expect(screen.getByRole('link', { current: 'page' })).toHaveAccessibleName(label)
     expect(screen.getAllByRole('link', { current: false })).toHaveLength(TARGETS.length - 1)
+  })
+
+  it('opens a screen without reloading the page on a plain click', () => {
+    render(<ShellNav current="cockpit" />)
+
+    expect(clickHq()).toBe(1)
+    expect(window.location.pathname).toBe('/hq')
+  })
+
+  it('leaves Ctrl, Cmd, Shift, Alt and middle clicks to the browser', () => {
+    render(<ShellNav current="cockpit" />)
+
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+      expect(clickHq(init)).toBe(0)
+    }
+    expect(window.location.pathname).toBe('/')
   })
 })

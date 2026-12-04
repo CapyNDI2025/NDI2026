@@ -45,6 +45,7 @@ const BY_AUDIENCE: Readonly<Record<Audience, Omit<CockpitWelcome, 'greeting'>>> 
   admin: { message: "Star Command veille sur Léa et sur les demandes d'accès de l'expédition.", cta: { label: 'Ouvrir Star Command', href: '/hq' }, tiles: ['hq', 'acces', 'montre', 'voyage', 'terminal', 'decathlon'] },
   pending: { message: "Votre demande est en cours d'examen par le QG : un message vous attendra dès sa validation.", cta: { label: 'Suivre ma demande', href: '/acces' }, tiles: ['acces', 'voyage', 'decathlon', 'terminal', 'montre', 'hq'] },
   paused: { message: 'Votre accès est en pause : le QG vous recontactera. Vos données restent conservées.', cta: { label: "Voir l'état de mon compte", href: '/acces' }, tiles: ['acces', 'decathlon', 'voyage', 'terminal', 'montre', 'hq'] },
+  closed: { message: "Ce compte n'ouvre plus la traversée : la demande a été refusée ou le compte est fermé. Son dossier et la suite possible sont dans « Accès ».", cta: { label: 'Voir mon dossier', href: '/acces' }, tiles: ['acces', 'decathlon', 'terminal', 'voyage', 'montre', 'hq'] },
 }
 
 /** Salut, appel à l'action et ordre des tuiles selon le visiteur. */

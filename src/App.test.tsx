@@ -44,12 +44,16 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'NamibPulse X1' })).toBeInTheDocument()
   })
 
-  it('renders Star Command on /hq, with the expedition team connected through the browser client', () => {
+  it('renders Star Command on /hq, with the expedition team and the satellite link of the terminal', () => {
+    const fetchFn = vi.fn<typeof fetch>(() => new Promise(() => undefined))
+    vi.stubGlobal('fetch', fetchFn)
     window.history.pushState({}, '', '/hq')
     render(<App />)
 
     expect(screen.getByRole('heading', { level: 1, name: /Star Command — NamibPulse X1/ })).toBeInTheDocument()
     expect(connectBrowserClient).toHaveBeenCalledOnce()
+    expect(screen.getByRole('region', { name: 'Le cockpit en terminal' })).toBeInTheDocument()
+    expect(fetchFn).toHaveBeenCalledOnce()
   })
 
   it('renders the access journey on /acces, connected through the browser client', () => {

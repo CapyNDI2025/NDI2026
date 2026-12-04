@@ -12,6 +12,7 @@ describe('welcomeFor', () => {
     { who: visitor('lead'), label: 'Suivre mon équipe', href: '/acces', first: 'acces' },
     { who: visitor('pending'), label: 'Suivre ma demande', href: '/acces', first: 'acces' },
     { who: visitor('paused'), label: "Voir l'état de mon compte", href: '/acces', first: 'acces' },
+    { who: visitor('closed'), label: 'Voir mon dossier', href: '/acces', first: 'acces' },
   ])('mène $label vers $href et place la tuile $first en tête', ({ who, label, href, first }) => {
     const welcome = welcomeFor(who)
 
@@ -25,9 +26,10 @@ describe('welcomeFor', () => {
     expect(welcomeFor(null).greeting).toBe('Bienvenue au cockpit')
   })
 
-  it('explique une demande en attente et un accès en pause', () => {
+  it('explique une demande en attente, un accès en pause et un compte refusé ou fermé', () => {
     expect(welcomeFor(visitor('pending')).message).toContain("en cours d'examen")
     expect(welcomeFor(visitor('paused')).message).toContain('en pause')
+    expect(welcomeFor(visitor('closed')).message).toContain('refusée ou le compte est fermé')
   })
 })
 
