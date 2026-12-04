@@ -22,7 +22,7 @@ describe('CockpitHome', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: "L'assistance numérique de l'explorateur en conditions extrêmes" })).toBeVisible()
     expect(screen.getByText('Bienvenue au cockpit')).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', '/acces')
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', '/acces')
     const demo = screen.getByRole('list', { name: 'Comptes de démonstration, sans mot de passe' })
     expect(within(demo).getByText('Léa Martin (lea.martin)')).toBeVisible()
     expect(tileTargets()).toEqual(['/acces', '/voyage', '/montre', '/hq', '/decathlon'])
