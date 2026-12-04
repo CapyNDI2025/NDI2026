@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { DecathlonPage } from './DecathlonPage.tsx'
 
-describe('DecathlonPage deep link', () => {
+describe('DecathlonPage opened from Léa’s pack', () => {
   afterEach(() => window.history.replaceState({}, '', '/'))
 
   it.each([
@@ -16,6 +16,7 @@ describe('DecathlonPage deep link', () => {
 
     expect(screen.getByTestId('decathlon-view')).toHaveAttribute('data-layout', layout)
     expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: 'Paquetage de Léa' })).toBeInTheDocument()
   })
 
   it('keeps the preselected article through a round trip in easy reading', async () => {
@@ -29,5 +30,6 @@ describe('DecathlonPage deep link', () => {
     await user.click(screen.getByRole('button', { name: /Lecture/i }))
     expect(view).toHaveAttribute('data-reading-mode', 'standard')
     expect(view).toHaveAttribute('data-layout', 'technical')
+    expect(screen.queryByRole('complementary', { name: 'Paquetage de Léa' })).not.toBeInTheDocument()
   })
 })

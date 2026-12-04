@@ -16,6 +16,7 @@ import {
   type WearZone,
 } from './logic.ts'
 import styles from './DecathlonPage.module.css'
+import { PackOriginBanner } from './PackOriginBanner.tsx'
 
 const WEAR_LABELS: Readonly<Record<WearZone, string>> = {
   feet: 'Ancré aux pieds · Formes souples',
@@ -126,6 +127,7 @@ export function DecathlonPage(): ReactElement {
         data-surface-mood={theme.surfaceMood}
         data-simplify-step={simplifyStep}
       >
+        <PackOriginBanner />
         <DecathlonToolbar
           productId={product.id}
           visibleProducts={visibleProducts}
