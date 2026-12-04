@@ -8,6 +8,7 @@ import { formatRequestCount, hqStats } from '../stats.ts'
 import { rosterMembers } from '../team-roster.ts'
 import type { RosterMember } from '../team-roster.ts'
 import { useLifecycle } from '../useLifecycle.ts'
+import hq from '../../namib-pulse/components/StarCommand.module.css'
 import styles from './HqTeamRoster.module.css'
 
 type Navigate = (path: string) => void
@@ -114,8 +115,8 @@ export function HqTeamRoster({ connect, onNavigate }: HqTeamRosterProps) {
   const comfort = useComfortMode()
   const connection = useConnection(connect)
   return (
-    <section className={styles.roster} aria-labelledby={titleId} data-calm={comfort.enabled || undefined}>
-      <h2 id={titleId} className={styles.title}>L'équipe de l'expédition</h2>
+    <section className={`${hq.card} ${styles.roster}`} aria-labelledby={titleId} data-calm={comfort.enabled || undefined}>
+      <h2 id={titleId} className={hq.cardTitle}>L'équipe de l'expédition</h2>
       <div className={styles.body}>
         <RosterBody connection={connection} onNavigate={onNavigate} />
       </div>

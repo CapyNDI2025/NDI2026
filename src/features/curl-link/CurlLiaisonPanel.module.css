@@ -1,17 +1,4 @@
-/* Carte crème de Star Command : intertitre en capitales sarcelle ; seules les commandes gardent l'écran nuit du terminal. */
-.panel {
-  display: grid;
-  gap: 12px;
-  box-sizing: border-box;
-  padding: clamp(16px, 3vw, 24px);
-  border: 1px solid color-mix(in srgb, var(--cockpit-ink) 12%, transparent);
-  border-radius: var(--cockpit-radius-lg);
-  background: var(--cockpit-cream);
-  color: var(--cockpit-ink);
-  font-family: var(--cockpit-font);
-  box-shadow: var(--cockpit-shadow);
-}
-
+/* Contenu de la carte crème de Star Command (StarCommand.module.css) ; les commandes gardent l'écran nuit du terminal. */
 .kicker {
   margin: 0;
   color: var(--cockpit-ink-soft);
@@ -19,19 +6,10 @@
   font-weight: 700;
 }
 
-.title,
 .subtitle,
 .lead,
 .note {
   margin: 0;
-}
-
-.title {
-  color: var(--cockpit-teal-ink);
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .subtitle {

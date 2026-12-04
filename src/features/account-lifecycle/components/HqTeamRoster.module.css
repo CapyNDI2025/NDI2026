@@ -1,9 +1,7 @@
 /*
- * Carte « L'équipe de l'expédition » de Star Command (/hq) au langage du cockpit : carte crème arrondie, intertitre
- * en capitales sarcelle, lignes blanches. Les statuts gardent leurs paires --namib-*-bg/-ink (contraste AA).
+ * Carte « L'équipe de l'expédition » de Star Command (/hq) : la carte crème et l'intertitre viennent de
+ * StarCommand.module.css ; ici, les lignes blanches. Les statuts gardent leurs paires --namib-*-bg/-ink (AA).
  */
-.roster { display: flex; flex-direction: column; gap: 12px; padding: clamp(16px, 3vw, 24px); border: 1px solid color-mix(in srgb, var(--cockpit-ink) 12%, transparent); border-radius: var(--cockpit-radius-lg); background-color: var(--cockpit-cream); color: var(--cockpit-ink); box-shadow: var(--cockpit-shadow); font-family: var(--cockpit-font); }
-.title { margin: 0; color: var(--cockpit-teal-ink); font-size: 13px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
 .body { display: flex; flex-direction: column; gap: 12px; }
 .subtitle { margin: 4px 0 0; color: var(--cockpit-ink); font-size: 16px; font-weight: 700; }
 .muted { margin: 0; font-size: 14px; color: var(--cockpit-ink-soft); }
