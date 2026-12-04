@@ -1,6 +1,2 @@
-/** Qui ouvre le cockpit : l'identité de la session de l'onglet, ou `null` hors connexion. */
-export interface CockpitVisitor {
-  readonly displayName: string
-  readonly roleLabel: string
-  readonly kind: 'member' | 'lead' | 'admin' | 'pending' | 'paused'
-}
+/** Qui ouvre le cockpit : une seule définition, celle de l'identité (`toCockpitVisitor`), ou `null` hors connexion. */
+export type { CockpitVisitor } from '../account-lifecycle/identity/visitor.ts'
