@@ -1,4 +1,5 @@
 import { Check, Lock } from 'lucide-react'
+import { CampEnvironmentPanel } from '../../environment/CampEnvironmentPanel.tsx'
 import { JOURNEY_STEPS } from '../defaults.ts'
 import { getPulseMascot } from '../simulation.ts'
 import type { PathOffset } from '../types.ts'
@@ -53,6 +54,8 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
                 <p className={styles.unitSub}>Le parcours de Léa, du camp à l'hélisurface, suivi en direct par sa montre NamibPulse X1 connectée.</p>
               </div>
             </section>
+
+            <CampEnvironmentPanel state={state} onSnakeDetected={() => actions.hazard('snake')} />
 
             {activeAlert && !state.envHazard && (
               <div className={`${styles.drawer} ${styles.drawerErr}`} role="alert">

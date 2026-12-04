@@ -89,4 +89,12 @@ describe('JourneyPathView', () => {
     fireEvent.change(slider, { target: { value: '95' } })
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
+
+  it('raises the CH2019 snake alert from the camp environment panel', async () => {
+    const user = userEvent.setup()
+    render(<JourneyPathView onNavigate={vi.fn<(path: string) => void>()} />)
+    await user.click(screen.getByText('Environnement du camp'))
+    await user.click(screen.getByRole('button', { name: 'Simuler une détection' }))
+    expect(screen.getByRole('alertdialog', { name: 'Vipère détectée (CH2019)' })).toBeInTheDocument()
+  })
 })

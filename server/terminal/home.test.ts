@@ -13,14 +13,24 @@ function home(): string {
 }
 
 describe('homeView', () => {
+  it('states its purpose in exactly three lines of 40 columns, right under the name', () => {
+    const { panel } = homeView(SITE, demoState())
+    const purpose = panel.slice(3, panel.indexOf('', 3))
+
+    expect(stripVTControlCharacters(panel[1] ?? '')).toBe('NAMIBPULSE')
+    expect(purpose).toEqual([
+      'Léa Martin traverse le Namib, jour 47,',
+      'montre NamibPulse X1, robot-mule QrX16.',
+      'Le QG Star Command veille sur elle.',
+    ])
+    for (const line of purpose) expect([...line].length).toBeLessThanOrEqual(40)
+  })
+
   it('tells the cockpit story beside the scene and lists the commands', () => {
     const text = home()
 
     expect(text).toMatch(/│ NAMIBPULSE +Liaison satellite bas débit │/)
-    expect(text).toContain('Léa Martin traverse le Namib :')
-    expect(text).toContain('jour 47 sur sa montre NamibPulse X1,')
-    expect(text).toContain('le robot-mule QrX16 à ses côtés.')
-    expect(text).toContain('Le QG Star Command veille sur elle.')
+    expect(text).toContain('COMMENT JOUER')
     expect(text).toContain('COMMANDES')
     expect(text).toContain(`curl -sL ${SITE}`)
     expect(text.endsWith('\n')).toBe(true)
