@@ -11,6 +11,8 @@ import { EquipmentStep, ErrorSummary, IdentityStep, MissionStep } from './Reques
 interface RequestFormProps {
   /** Reçoit le focus quand le conteneur le demande (ouverture du formulaire). */
   readonly titleRef?: Ref<HTMLHeadingElement>
+  /** Brouillon à reprendre (rechargement de la page) ; sinon le formulaire démarre vide. */
+  readonly initial?: SavedDraft
   readonly today: string
   /** Envoi en cours : le bouton d'envoi est désactivé. */
   readonly busy?: boolean
@@ -20,13 +22,14 @@ interface RequestFormProps {
   readonly onCancel: () => void
 }
 
+const BLANK: SavedDraft = { draft: EMPTY_DRAFT, step: 0 }
 const STEP_COMPONENTS = { 0: IdentityStep, 1: MissionStep, 2: EquipmentStep }
 
-export function RequestForm({ titleRef, today, busy, onDraftChange, onSubmit, onCancel }: RequestFormProps) {
+export function RequestForm({ titleRef, initial = BLANK, today, busy, onDraftChange, onSubmit, onCancel }: RequestFormProps) {
   const uid = useId()
-  const [draft, setDraft] = useState<RequestDraft>(EMPTY_DRAFT)
+  const [draft, setDraft] = useState<RequestDraft>(initial.draft)
   const [errors, setErrors] = useState<RequestErrors>({})
-  const [step, setStep] = useState<StepIndex>(0)
+  const [step, setStep] = useState<StepIndex>(initial.step)
   const summaryRef = useRef<HTMLElement>(null)
   const [focusRequest, setFocusRequest] = useState<{ readonly field: FieldName } | null>(null)
 

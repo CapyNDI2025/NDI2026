@@ -7,7 +7,7 @@ import { ClientError } from '../client.ts'
 import type { LifecycleClient, LifecycleSnapshot } from '../client.ts'
 import { DAY_MS } from '../config.ts'
 import { formatDateTime, isoDateToEpoch } from '../format.ts'
-import { readDraft } from '../request-draft.ts'
+import { readDraft, writeDraft } from '../request-draft.ts'
 import { readSession, writeSession } from '../session.ts'
 import { EMPTY_DRAFT } from '../validation.ts'
 import type { LifecycleView } from '../useLifecycle.ts'
@@ -47,12 +47,17 @@ const NEWCOMER = makeRequest({
 
 type User = ReturnType<typeof userEvent.setup>
 
+const refuse = () => {
+  throw new Error('Accès au stockage refusé')
+}
+
 interface SetupOptions {
   readonly load?: () => Promise<LifecycleSnapshot>
   readonly userId?: string
+  readonly storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 }
 
-function setup({ load = () => Promise.resolve({ state: STATE, now: NOW }), userId }: SetupOptions = {}) {
+function setup({ load = () => Promise.resolve({ state: STATE, now: NOW }), userId, storage = sessionStorage }: SetupOptions = {}) {
   const listeners: Array<(snapshot: LifecycleSnapshot) => void> = []
   const client = {
     load: vi.fn<LifecycleClient['load']>(load),
@@ -70,9 +75,9 @@ function setup({ load = () => Promise.resolve({ state: STATE, now: NOW }), userI
   if (userId !== undefined) writeSession(sessionStorage, { userId })
   // delay: null: no setTimeout between keystrokes, so a CPU-starved CI worker cannot stretch the long flows past 5 s.
   const user = userEvent.setup({ delay: null })
-  render(<AccountLifecycle client={client} storage={sessionStorage} />)
+  const { unmount } = render(<AccountLifecycle client={client} storage={storage} />)
   const push = (snapshot: LifecycleSnapshot) => act(() => listeners.forEach((listener) => listener(snapshot)))
-  return { client, user, push }
+  return { client, user, push, unmount }
 }
 
 /** Le compte du nouveau venu arrive dans l'état publié. */
@@ -259,6 +264,45 @@ describe('AccountLifecycle', () => {
       draft: { ...EMPTY_DRAFT, fullName: NEWCOMER.fullName, email: NEWCOMER.email },
       step: 1,
     })
+  })
+
+  it('reopens the form at the same step with the same values after a reload', async () => {
+    const first = setup()
+    await first.user.click(await screen.findByRole('button', { name: 'Demander un accès' }))
+    await first.user.click(screen.getByLabelText(/^Nom complet/))
+    await first.user.keyboard(`${NEWCOMER.fullName}{Tab}${NEWCOMER.email}{Enter}`)
+    await first.user.selectOptions(screen.getByLabelText(/^Rôle/), NEWCOMER.expeditionRole)
+    await pasteInto(first.user, screen.getByLabelText(/^Début de mission/), NEWCOMER.missionStart)
+    await pasteInto(first.user, screen.getByLabelText(/^Fin de mission/), NEWCOMER.missionEnd)
+    await first.user.click(screen.getByRole('button', { name: 'Suivant' }))
+    first.unmount()
+
+    const { user } = setup()
+    expect(await screen.findByText('Étape 3 sur 3 : Équipement et motivation')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Précédent' }))
+    expect(screen.getByLabelText(/^Rôle/)).toHaveValue(NEWCOMER.expeditionRole)
+    expect(screen.getByLabelText(/^Fin de mission/)).toHaveValue(NEWCOMER.missionEnd)
+    await user.click(screen.getByRole('button', { name: 'Précédent' }))
+    expect(screen.getByLabelText(/^Nom complet/)).toHaveValue(NEWCOMER.fullName)
+  })
+
+  it('ignores an invalid draft and starts on the login screen', async () => {
+    sessionStorage.setItem('ndi2026.account-lifecycle.request-draft', '{"draft":1,"step":0}')
+    setup()
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
+  })
+
+  it('shows the session rather than the draft when someone is signed in', async () => {
+    writeDraft(sessionStorage, { draft: { ...EMPTY_DRAFT, fullName: 'Noa' }, step: 0 })
+    setup({ userId: ADMIN.id })
+    expect(await screen.findByRole('heading', { name: 'Espace QG' })).toBeInTheDocument()
+  })
+
+  it('still lets the visitor fill in the request when the tab storage refuses everything', async () => {
+    const { client, user } = setup({ storage: { getItem: refuse, setItem: refuse, removeItem: refuse } })
+    await user.click(await screen.findByRole('button', { name: 'Demander un accès' }))
+    await submitNewcomerRequest(user)
+    expect(client.submitRequest).toHaveBeenCalledWith(NEWCOMER)
   })
 
   it('clears the alert when the access request is cancelled', async () => {

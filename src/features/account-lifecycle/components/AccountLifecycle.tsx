@@ -3,7 +3,7 @@ import type { ReactNode, Ref } from 'react'
 import type { LifecycleClient } from '../client.ts'
 import { inboxFor } from '../engine.ts'
 import { epochToIsoDate } from '../format.ts'
-import { writeDraft } from '../request-draft.ts'
+import { readDraft, writeDraft } from '../request-draft.ts'
 import type { SavedDraft } from '../request-draft.ts'
 import { readSession, writeSession } from '../session.ts'
 import type { DemoSession } from '../session.ts'
@@ -45,12 +45,19 @@ interface ViewProps {
 }
 
 type GuestStep =
-  | { readonly kind: 'login' | 'request' }
+  | { readonly kind: 'login' }
+  | { readonly kind: 'request'; readonly initial?: SavedDraft }
   | { readonly kind: 'submitted'; readonly accountId: string; readonly fullName: string }
+
+/** Après un rechargement, un brouillon de demande enregistré dans l'onglet rouvre directement le formulaire. */
+function openingStep(storage: TabStorage): GuestStep {
+  const initial = readDraft(storage)
+  return initial === null ? { kind: 'login' } : { kind: 'request', initial }
+}
 
 /** Connexion → demande → confirmation. Le suivi s'ouvre dès que le compte créé arrive dans l'état. */
 function GuestFlow({ state, now, client, storage, run, busy, onSwitch, onNavigate, titleRef }: ViewProps) {
-  const [step, setStep] = useState<GuestStep>({ kind: 'login' })
+  const [step, setStep] = useState<GuestStep>(openingStep(storage))
   const show = (kind: 'login' | 'request') => {
     onNavigate()
     setStep({ kind })
@@ -67,7 +74,7 @@ function GuestFlow({ state, now, client, storage, run, busy, onSwitch, onNavigat
       })
     }
     return (
-      <RequestForm titleRef={titleRef} today={epochToIsoDate(now)} busy={busy} onSubmit={submit}
+      <RequestForm titleRef={titleRef} initial={step.initial} today={epochToIsoDate(now)} busy={busy} onSubmit={submit}
         onDraftChange={saveDraft} onCancel={() => show('login')} />
     )
   }
