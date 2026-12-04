@@ -77,7 +77,7 @@
 .facts > div:last-child { border-bottom: 0; }
 .facts dt { font-size: 13px; font-weight: 700; color: var(--cockpit-ink-soft); }
 .facts dd { margin: 0; font-size: 15px; line-height: 1.5; max-width: 52ch; }
-@media (min-width: 480px) { .facts > div { grid-template-columns: 9.5rem minmax(0, 1fr); } }
+@media (min-width: 480px) and (max-width: 719.98px), (min-width: 1100px) { .facts > div { grid-template-columns: 9.5rem minmax(0, 1fr); } }
 
 .primary, .secondary { appearance: none; min-height: 48px; padding: 10px 22px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; transition: transform 160ms var(--ease-out), background-color 150ms ease; }
 .primary { border: 2px solid var(--cockpit-teal); background-color: var(--cockpit-teal); color: var(--cockpit-night); }
