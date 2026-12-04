@@ -21,12 +21,13 @@
   left: 8px;
   z-index: 20;
   padding: 8px 14px;
-  background-color: var(--surface-hover);
-  color: var(--text);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-sm);
+  background-color: var(--cockpit-night);
+  color: var(--cockpit-on-dark);
+  border: 2px solid var(--cockpit-teal);
+  border-radius: var(--cockpit-radius);
+  font-family: var(--cockpit-font);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 700;
   text-decoration: none;
   transform: translateY(-200%);
   transition: transform 150ms var(--ease-out);
@@ -36,12 +37,29 @@
   transform: translateY(0);
 }
 
+/*
+ * Bandeau nuit du sujet 2018. Portée sombre : les actions posées dans l'en-tête par les pages
+ * lisent les jetons génériques, redéfinis ici depuis la palette cockpit.
+ */
 .header {
+  --text: var(--cockpit-on-dark);
+  --text-muted: var(--cockpit-sand);
+  --surface: var(--cockpit-night);
+  --surface-hover: var(--cockpit-night-soft);
+  --border: var(--cockpit-ink-soft);
+  --accent: var(--cockpit-teal);
+
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: var(--bg);
-  border-bottom: 1px solid var(--border);
+  /* Halo de lune discret centré sur la boussole (1200 px de contenu, 20 px de marge, icône de 24 px). */
+  background:
+    radial-gradient(circle at max(32px, calc(50% - 568px)) 32px, color-mix(in srgb, var(--cockpit-moon) 30%, transparent), transparent 80px),
+    linear-gradient(180deg, var(--cockpit-night) 40%, var(--cockpit-night-soft));
+  box-shadow: var(--cockpit-shadow);
+  color: var(--text);
+  color-scheme: dark;
+  font-family: var(--cockpit-font);
 }
 
 .headerInner {
@@ -49,12 +67,12 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 12px;
-  padding-block: 10px;
+  padding-block: 12px 4px;
 }
 
 .icon {
   flex-shrink: 0;
-  color: var(--accent);
+  color: var(--cockpit-moon);
 }
 
 .identity {
@@ -68,10 +86,9 @@
 }
 
 .name {
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   line-height: 1.2;
 }
 
@@ -83,6 +100,7 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -96,11 +114,29 @@
   outline: none;
 }
 
+/* Pied de page assorti : l'horizon des dunes au coucher du soleil, puis la nuit. */
 .footer {
-  border-top: 1px solid var(--border);
-  padding-block: 14px;
-  color: var(--text-muted);
-  font-size: 12px;
+  padding-block: 52px 16px;
+  background-color: var(--cockpit-night);
+  background-image: var(--cockpit-dunes);
+  background-position: top;
+  background-size: 100% 36px;
+  background-repeat: no-repeat;
+  color: var(--cockpit-sand);
+  font-family: var(--cockpit-font);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Sur téléphone, le bandeau replié sur plusieurs lignes défile avec la page au lieu de la masquer. */
+@media (max-width: 720px) {
+  .header {
+    position: static;
+  }
+
+  .actions {
+    flex-basis: 100%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

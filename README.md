@@ -146,7 +146,7 @@ src/
 ## Workflow de contribution (TPS)
 
 1. Créer une branche courte depuis `origin/main` (`feat/...`, `fix/...`, `test/...`, `refactor/...`).
-2. Découper toute tâche large en mini-PRs autonomes (< 300 lignes hors tests).
+2. Découper toute tâche large en PR autonomes, une responsabilité par PR.
 3. Implémenter la fonctionnalité et ses tests unitaires colocalisés (`*.test.ts(x)`).
 4. Vérifier via Docker avec `docker compose exec -T web npm run check`.
 5. Pousser la branche et ouvrir une Pull Request vers `main` (merger uniquement quand CI + Quality Gate SonarCloud sont verts).
