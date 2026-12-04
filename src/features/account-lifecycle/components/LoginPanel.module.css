@@ -28,6 +28,11 @@
   border-radius: 0;
 }
 
+/* Le cadre rogne ce qui dépasse : l'anneau de focus passe donc à l'intérieur du bouton. */
+.accounts button:focus-visible {
+  outline-offset: -3px;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .accounts button:hover {
     background-color: var(--surface-hover);
