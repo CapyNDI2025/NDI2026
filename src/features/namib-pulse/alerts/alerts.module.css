@@ -1,12 +1,15 @@
 .feed { display: flex; flex-direction: column; gap: 8px; }
 .announce { display: block; margin: 0; font-size: 14px; color: var(--cockpit-ink-soft); }
+/* Empty: a dashed slot where alerts will land. Once the list exists the sentence only repeats its first row, so it stays for screen readers alone. */
+.feed:not(:has(.list)) .announce { padding: 12px 14px; border: 1px dashed color-mix(in srgb, var(--cockpit-ink) 28%, transparent); border-radius: 6px; }
+.feed:has(.list) .announce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--cockpit-radius); border: 1px solid color-mix(in srgb, var(--cockpit-ink) 14%, transparent); border-left: 6px solid var(--namib-red); background-color: var(--namib-bg); color: var(--cockpit-ink); font-size: 14px; font-weight: 600; }
+.list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.item { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 10px; padding: 8px 12px; border-left: 3px solid var(--namib-red); border-radius: 0 6px 6px 0; background-color: var(--namib-bg); color: var(--cockpit-ink); font-size: 14px; font-weight: 600; }
 .time { font-family: var(--font-mono); font-size: 12px; color: var(--cockpit-ink-soft); font-variant-numeric: tabular-nums; }
-.tag { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--namib-amber-dark); background-color: var(--cockpit-cream, var(--namib-amber-bg)); color: var(--namib-amber-ink); font-size: 12px; font-weight: 700; }
+.tag { padding: 1px 6px; border-radius: 4px; border: 1px solid var(--namib-amber-dark); color: var(--namib-amber-ink); font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 
-/* The newest alert slides in and its red glow fades; never in calm mode nor with reduced motion. */
-.feed[data-motion='on'] .item:first-child { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), background-color 900ms ease; }
+/* The newest alert slides in and its red wash fades; never in calm mode nor with reduced motion. */
+.feed[data-motion='on'] .item:first-child { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), background-color 500ms ease; }
 @starting-style { .feed[data-motion='on'] .item:first-child { opacity: 0; transform: translateY(-6px); background-color: var(--namib-red-bg); } }
 @media (prefers-reduced-motion: reduce) { .feed[data-motion='on'] .item:first-child { transition: none; } }
