@@ -29,7 +29,7 @@ function Journey({ connection }: { readonly connection: Connection }) {
 }
 
 /**
- * Parcours « Jour 1 → Dernier jour » (`/acces`), entièrement sous le thème clair Namib Flow.
+ * Parcours « Jour 1 → Dernier jour » (`/acces`), entièrement sous le langage clair du cockpit.
  * `connect` n'est appelé qu'une fois (StrictMode compris) : le badge d'identité de l'en-tête réutilise cette connexion.
  */
 export function AccessPage({ connect }: { readonly connect: () => Promise<LifecycleClient> }) {
@@ -53,6 +53,7 @@ export function AccessPage({ connect }: { readonly connect: () => Promise<Lifecy
         <ComfortScope enabled={comfort.enabled}>
           <div className={styles.page}>
             <div className={styles.intro}>
+              <p className={styles.kicker}>Défi · cycle de vie des comptes</p>
               <h1 className={styles.title}>Jour 1 → Dernier jour</h1>
               <p className={`${shared.muted} ${styles.lead}`}>
                 Demandez votre accès à l'expédition, suivez sa validation par le QG, prenez en main le cockpit, puis programmez votre départ.
