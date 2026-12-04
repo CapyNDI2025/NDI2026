@@ -231,10 +231,10 @@ describe('credible sensor signals', () => {
     expect(effort.some((s) => s.activeAlert?.kind === 'stress')).toBe(false)
   })
 
-  it('reads the air of the Namibian hour: cold before dawn, scorching after lunch', () => {
+  it('reads the air of the Namibian hour: cool before dawn, scorching after lunch', () => {
     const calm = createInitialPulseState(NOW)
 
-    expect(tickWatchSimulation(calm, '2026-12-04T03:00:00.000Z').watch.ambientTempC).toBeLessThanOrEqual(18)
-    expect(tickWatchSimulation(calm, NOW).watch.ambientTempC).toBeGreaterThanOrEqual(41)
+    expect(tickWatchSimulation(calm, '2026-12-04T03:00:00.000Z').watch.ambientTempC).toBeLessThanOrEqual(25)
+    expect(tickWatchSimulation(calm, NOW).watch.ambientTempC).toBeGreaterThanOrEqual(44)
   })
 })
