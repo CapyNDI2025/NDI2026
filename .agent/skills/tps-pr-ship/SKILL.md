@@ -19,7 +19,7 @@ Standard operating procedure for every AI agent (Antigravity/Gemini, Claude Code
    ```
 3. **Hard prohibitions**:
    - NEVER commit or push directly to `main`.
-   - NEVER run `npm` or `node` directly on the host — always `docker compose exec -T web ...`.
+   - NEVER run `npm` or `node` directly on the host — always `docker compose exec -T web ...` (from a git worktree: `docker run --rm -v "$PWD:/src:ro" ndi2026-web sh -c 'cp -r /src/. /app/ && npm run check'`).
    - NEVER touch `.github/workflows/appeler-tps-challenge.yml`.
    - NEVER lower coverage thresholds or use `oxlint-disable`, `@ts-ignore`, `@ts-expect-error`, or `any`.
 
@@ -32,8 +32,8 @@ Verify every item **before** calling `./scripts/tps-ship.sh`:
   - No single-iteration `for ... { ...; break }` loops (`typescript:S1751`) — use `.keys().next()` or counted eviction without dead branches.
   - Keep functions ≤ 40 lines, nesting depth ≤ 3, cyclomatic complexity ≤ 12.
   - Zero `any`, non-null `!` (outside tests), empty `catch`, `Math.random()`, `TODO`/`FIXME`/`HACK`, or `console.log`.
-- **Duplication (`< 3 %`, target `0 %`)**: factorize shared helpers, SQL queries, and styles before pushing.
-- **Coverage (`≥ 90 %` target, `0` dead branches)**: every module in `src/` and `server/` needs a colocalized `*.test.ts(x)`.
+- **Duplication (`< 3 %` SonarCloud, `0` jscpd clone at 50 tokens, tests included)**: factorize shared helpers, SQL queries, and styles before pushing.
+- **Coverage (`100 %` lines, branches, functions and statements on every touched file, `0` dead branches)**: every module in `src/` and `server/` needs a colocalized `*.test.ts(x)`.
 - **Shell scripts & hooks**: always use `[[ ... ]]` instead of `[ ... ]` (`shell:S7688`).
 - **Dockerfiles**: explicit `COPY` only (never `COPY . .`), keep non-root `USER`, keep `Dockerfile.prod` in sync if adding new `tsconfig.*.json` or top-level source directories, and verify with `docker build -f Dockerfile.prod`.
 - **GitHub Actions**: pin third-party actions (`non-actions/*`) to full 40-char commit SHA (`githubactions:S7637`).
