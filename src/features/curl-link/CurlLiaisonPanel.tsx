@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import hq from '../namib-pulse/components/StarCommand.module.css'
 import { PHASE_LABELS, type BoardRow } from './board.ts'
 import styles from './CurlLiaisonPanel.module.css'
 import { useCurlBoard, type BoardStatus } from './useCurlBoard.ts'
@@ -56,11 +57,11 @@ export function CurlLiaisonPanel({ site = globalThis.location.origin, fetchFn = 
   const titleId = useId()
   const status = useCurlBoard(fetchFn, refreshMs)
   return (
-    <section className={styles.panel} aria-labelledby={titleId}>
-      <p className={styles.kicker}>Liaison satellite bas débit</p>
-      <h2 id={titleId} className={styles.title}>
+    <section className={hq.card} aria-labelledby={titleId}>
+      <h2 id={titleId} className={hq.cardTitle}>
         Le cockpit en terminal
       </h2>
+      <p className={styles.kicker}>Liaison satellite bas débit</p>
       <p className={styles.lead}>
         Au milieu du désert, un terminal suffit. Mêmes comptes, même QG Star Command :
       </p>

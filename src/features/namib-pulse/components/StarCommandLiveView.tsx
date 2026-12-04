@@ -6,10 +6,10 @@ import { HqWatchAlerts } from '../alerts/HqWatchAlerts.tsx'
 import { JOURNEY_STEPS } from '../defaults.ts'
 import { formatPercent } from '../format.ts'
 import { useNamibPulse } from '../useNamibPulse.ts'
-import styles from '../pulse.module.css'
 import { EcgWaveform } from './EcgWaveform.tsx'
 import { MetricIcon } from './IllustratedIcons.tsx'
 import { PulseShell } from './PulseShell.tsx'
+import styles from './StarCommand.module.css'
 
 interface StarCommandLiveViewProps {
   readonly onNavigate: (path: string) => void
@@ -34,18 +34,26 @@ export function StarCommandLiveView({ onNavigate, connect, liaison }: StarComman
 
   return (
     <PulseShell current="hq">
-      <div className={styles.widePage}>
-        <h1 className={styles.title}>Star Command — NamibPulse X1</h1>
+      <div className={styles.page}>
+        <div className={styles.inner}>
+          <header className={`${styles.header} ${styles.wide}`}>
+            <p className={styles.kicker}>Télé-assistance vie — Star Command</p>
+            <h1 className={styles.title}>Star Command — NamibPulse X1</h1>
+            <p className={styles.intro}>
+              Le QG suit Léa en direct : pouls, eau et énergie remontés par sa montre, alertes et SOS, équipe de l'expédition
+              et aventuriers en liaison terminal.
+            </p>
+          </header>
 
-        <div className={styles.hqGrid}>
-          <section className={styles.watchBezel} aria-label="Flux montre en direct">
+          <section className={styles.card} aria-labelledby="hq-telemetry">
+            <h2 id="hq-telemetry" className={styles.cardTitle}>Flux montre en direct</h2>
             <div className={styles.watchScreen}>
-              <div className={styles.sheetTop}>
+              <div className={styles.screenTop}>
                 <span className={styles.bigBpm}>{watch.bpm} BPM</span>
-                <span className={`${styles.hudPill} ${alertState === 'NOMINAL' ? styles.hudOk : styles.hudDanger}`}>{alertState}</span>
+                <span className={`${styles.state} ${alertState === 'NOMINAL' ? styles.stateOk : styles.stateDanger}`}>{alertState}</span>
               </div>
               <EcgWaveform bpm={watch.bpm} />
-              <div className={styles.gridTwo}>
+              <div className={styles.metrics}>
                 <span><MetricIcon kind="drop" /> Eau : {formatPercent(watch.hydrationPct)}</span>
                 <span><MetricIcon kind="bolt" /> Énergie : {formatPercent(watch.energyPct)}</span>
                 <span><MetricIcon kind="temp" /> Air : {watch.ambientTempC} °C</span>
@@ -54,30 +62,35 @@ export function StarCommandLiveView({ onNavigate, connect, liaison }: StarComman
             </div>
           </section>
 
-          <section className={styles.card} aria-label="Position et progression">
-            <strong>Progression arbre : {state.unlockedIndex + 1} / {JOURNEY_STEPS.length}</strong>
+          <section className={styles.card} aria-labelledby="hq-position">
+            <h2 id="hq-position" className={styles.cardTitle}>Position et progression</h2>
+            <strong className={styles.lead}>Progression arbre : {state.unlockedIndex + 1} / {JOURNEY_STEPS.length}</strong>
             <span>Étape active : {currentStep?.title ?? 'Hélisurface'}</span>
             <span>Cap : {state.headingLabel}</span>
             <span>GPS : {state.gpsCoords}</span>
           </section>
+
+          <HqWatchAlerts />
+
+          <section className={styles.card} aria-labelledby="hq-events">
+            <h2 id="hq-events" className={styles.cardTitle}>Journal temps réel</h2>
+            <ul className={styles.events}>
+              {state.events.slice(0, 8).map((evt) => (
+                <li key={evt.id}>{evt.message}</li>
+              ))}
+            </ul>
+          </section>
+
+          {connect ? (
+            <div className={styles.team}>
+              <ErrorBoundary label="Équipe de l'expédition">
+                <HqTeamRoster connect={connect} onNavigate={onNavigate} />
+              </ErrorBoundary>
+            </div>
+          ) : null}
+
+          <div className={styles.wide}>{liaison}</div>
         </div>
-
-        {connect ? (
-          <ErrorBoundary label="Équipe de l'expédition">
-            <HqTeamRoster connect={connect} onNavigate={onNavigate} />
-          </ErrorBoundary>
-        ) : null}
-
-        {liaison}
-
-        <HqWatchAlerts />
-
-        <section className={styles.card} aria-label="Journal temps réel">
-          <strong>Événements reçus de NamibPulse X1</strong>
-          {state.events.slice(0, 8).map((evt) => (
-            <span key={evt.id} className={styles.muted}>{evt.message}</span>
-          ))}
-        </section>
       </div>
     </PulseShell>
   )

@@ -1,3 +1,5 @@
+import { AppLink } from '../../../components/AppLink.tsx'
+import { navigateTo } from '../../../lib/navigation.ts'
 import { Avatar } from '../components/Avatar.tsx'
 import { STATUS_LABELS } from '../labels.ts'
 import type { AccountStatus } from '../types.ts'
@@ -24,7 +26,9 @@ function statusOf(user: SignedInUser): { readonly label: string; readonly tone: 
 /** Qui est connecté dans l'onglet : avatar, nom, rôle, statut et lien vers son compte ; sinon, un lien de connexion. */
 export function IdentityBadge({ account, loading }: Readonly<CurrentAccount>) {
   if (loading) return <span className={styles.loading}>Identification…</span>
-  if (account === null) return <a className={`${styles.link} ${styles.signIn}`} href={ACCOUNT_PATH}>Se connecter</a>
+  if (account === null) {
+    return <AppLink className={`${styles.link} ${styles.signIn}`} href={ACCOUNT_PATH} onNavigate={navigateTo}>Se connecter</AppLink>
+  }
   const visitor = toCockpitVisitor(account)
   const status = statusOf(account)
   return (
@@ -35,7 +39,7 @@ export function IdentityBadge({ account, loading }: Readonly<CurrentAccount>) {
         <span className={styles.role}>{visitor.roleLabel}</span>
       </span>
       <span className={styles.status} data-tone={status.tone}>{status.label}</span>
-      <a className={styles.link} href={ACCOUNT_PATH}>Mon compte</a>
+      <AppLink className={styles.link} href={ACCOUNT_PATH} onNavigate={navigateTo}>Mon compte</AppLink>
     </section>
   )
 }
