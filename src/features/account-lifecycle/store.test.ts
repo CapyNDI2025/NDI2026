@@ -1,12 +1,16 @@
-import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
+import type { MockInstance } from 'vitest'
 import { makeState } from '../../test/lifecycle-fixtures.ts'
 import { STORAGE_KEY } from './config.ts'
-import { createBrowserStore, createMemoryStore, type MessageChannelLike } from './store.ts'
+import { CORRUPT_KEY, createBrowserStore, createMemoryStore, type MessageChannelLike } from './store.ts'
 import type { LifecycleState } from './types.ts'
 
 const SEED = makeState()
 const STORED = makeState({ clockOffsetMs: 3_600_000 })
 const NEXT = makeState({ clockOffsetMs: 42 })
+
+const unreadable = (reason: string): string =>
+  `[lifecycle] état local illisible (${reason}) : remplacé par l'état de démonstration`
 
 function createMemoryStorage(): Storage {
   const items = new Map<string, string>()
@@ -72,14 +76,20 @@ describe('createMemoryStore', () => {
 
 describe('createBrowserStore', () => {
   let storage: Storage
+  let warn: MockInstance<typeof console.warn>
   const fallback = vi.fn<() => LifecycleState>()
 
   beforeEach(() => {
     storage = createMemoryStorage()
     fallback.mockReturnValue(SEED)
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   })
 
-  function openStore(channel: MessageChannelLike | null = null) {
+  afterEach(() => {
+    warn.mockRestore()
+  })
+
+  function openStore(channel: MessageChannelLike = createFakeChannel().channel) {
     return createBrowserStore({ storage, channel, fallback })
   }
 
@@ -98,16 +108,39 @@ describe('createBrowserStore', () => {
   })
 
   it.each([
-    ['absent', null],
-    ['corrupted JSON', '{"version": 1,'],
-    ['from an older version', JSON.stringify({ ...STORED, version: 0 })],
-  ])('falls back to the demo state when storage is %s', (_label, stored) => {
+    ['absent', null, []],
+    ['corrupted JSON', '{"version": 1,', [unreadable('JSON invalide')]],
+    ['from an older version', JSON.stringify({ ...STORED, version: 0 }), [unreadable('schéma refusé')]],
+  ])('falls back to the demo state when storage is %s, and sets an unreadable value aside', (_label, stored, logs) => {
     if (stored !== null) {
       storage.setItem(STORAGE_KEY, stored)
     }
 
-    expect(openStore().getState()).toBe(SEED)
+    const store = openStore()
+    expect(store.getState()).toBe(SEED)
     expect(fallback).toHaveBeenCalledOnce()
+    store.setState(NEXT)
+    expect(storage.getItem(CORRUPT_KEY)).toBe(stored)
+    expect(warn.mock.calls.flat()).toEqual(logs)
+  })
+
+  it('keeps an older copy of an unreadable state', () => {
+    storage.setItem(CORRUPT_KEY, 'older')
+    storage.setItem(STORAGE_KEY, '{broken')
+
+    expect(openStore().getState()).toBe(SEED)
+    expect(storage.getItem(CORRUPT_KEY)).toBe('older')
+  })
+
+  it('still opens, and warns, when the unreadable state cannot be copied', () => {
+    storage.setItem(STORAGE_KEY, '{broken')
+    const failure = new DOMException('quota', 'QuotaExceededError')
+    vi.spyOn(storage, 'setItem').mockImplementation(() => {
+      throw failure
+    })
+
+    expect(openStore().getState()).toBe(SEED)
+    expect(warn).toHaveBeenLastCalledWith("[lifecycle] copie de l'état illisible impossible", failure)
   })
 
   it('persists, notifies and broadcasts every new state', () => {
@@ -124,12 +157,19 @@ describe('createBrowserStore', () => {
     expect(channel.postMessage).toHaveBeenCalledExactlyOnceWith({ type: 'state-changed' })
   })
 
-  it('works without a channel', () => {
-    const store = openStore()
+  it('keeps the new state and warns when the broadcast fails', () => {
+    const { channel } = createFakeChannel()
+    const failure = new DOMException('closed', 'InvalidStateError')
+    channel.postMessage.mockImplementation(() => {
+      throw failure
+    })
+    const store = openStore(channel)
 
-    store.setState(NEXT)
+    expect(() => store.setState(NEXT)).not.toThrow()
 
-    expect(openStore().getState()).toEqual(NEXT)
+    expect(store.getState()).toBe(NEXT)
+    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? 'null')).toEqual(NEXT)
+    expect(warn).toHaveBeenCalledExactlyOnceWith('[lifecycle] diffusion aux autres onglets impossible', failure)
   })
 
   it('re-reads storage and notifies subscribers when another tab broadcasts a change', () => {

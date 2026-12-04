@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { TICK_INTERVAL_MS } from '../src/features/account-lifecycle/config.ts'
 import { readConfig } from './config.ts'
 
 afterEach(() => {
@@ -13,7 +14,9 @@ describe('readConfig', () => {
       host: '0.0.0.0',
       databasePath: 'data/ndi2026.sqlite',
       distDir: 'dist',
-      tickIntervalMs: 15000,
+      tickIntervalMs: TICK_INTERVAL_MS,
+      revision: 'dev',
+      trustProxy: false,
     })
   })
 
@@ -33,6 +36,8 @@ describe('readConfig', () => {
         DATABASE_PATH: '/var/lib/ndi/app.sqlite',
         DIST_DIR: 'build',
         TICK_INTERVAL_MS: '1000',
+        APP_REVISION: 'abc1234',
+        TRUST_PROXY: '1',
       }),
     ).toEqual({
       port: 3000,
@@ -40,6 +45,8 @@ describe('readConfig', () => {
       databasePath: '/var/lib/ndi/app.sqlite',
       distDir: 'build',
       tickIntervalMs: 1000,
+      revision: 'abc1234',
+      trustProxy: true,
     })
   })
 
@@ -49,9 +56,10 @@ describe('readConfig', () => {
   })
 
   it('trims surrounding whitespace from text values', () => {
-    expect(readConfig({ HOST: '  127.0.0.1 ', DIST_DIR: ' build ' })).toMatchObject({
+    expect(readConfig({ HOST: '  127.0.0.1 ', DIST_DIR: ' build ', APP_REVISION: ' abc ' })).toMatchObject({
       host: '127.0.0.1',
       distDir: 'build',
+      revision: 'abc',
     })
   })
 
@@ -89,5 +97,19 @@ describe('readConfig', () => {
 
   it('rejects an empty DATABASE_PATH', () => {
     expect(() => readConfig({ DATABASE_PATH: '' })).toThrow(/DATABASE_PATH must be a non-empty value/)
+  })
+
+  it.each([
+    [undefined, false],
+    ['1', true],
+    ['true', true],
+  ])('reads TRUST_PROXY=%j as %j', (value, expected) => {
+    expect(readConfig({ TRUST_PROXY: value }).trustProxy).toBe(expected)
+  })
+
+  it.each(['0', 'false', 'yes', 'TRUE', '', ' 1'])('rejects TRUST_PROXY=%j', (value) => {
+    expect(() => readConfig({ TRUST_PROXY: value })).toThrow(
+      `Invalid configuration: TRUST_PROXY must be 1 or true when set (received "${value}")`,
+    )
   })
 })

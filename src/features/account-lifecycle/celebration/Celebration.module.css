@@ -1,0 +1,47 @@
+/* Posé par l'intégration sur le récapitulatif : la pluie s'y découpe, sans défilement horizontal. */
+.host {
+  position: relative;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Point d'éclatement ; la position suit ensuite la physique, appliquée en transform et opacité seulement. */
+.confetti,
+.glitter {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  opacity: 0;
+  background-color: currentColor;
+}
+
+.confetti {
+  aspect-ratio: 2.2;
+  border-radius: 1px;
+}
+
+/* Paillette : étoile à quatre branches. */
+.glitter {
+  aspect-ratio: 1;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+/* Mouvement réduit : un badge statique étincelant, sable doré, à la place de la pluie. */
+.badge {
+  align-self: flex-start;
+  border-color: var(--namib-gold-dark);
+  background-color: var(--namib-gold-bg);
+  color: var(--namib-amber-ink);
+  font-weight: 600;
+}
+
+.star {
+  fill: var(--namib-gold);
+  color: var(--namib-gold-dark);
+}

@@ -1,0 +1,78 @@
+.opener {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.dialog {
+  max-width: min(480px, calc(100vw - 32px));
+  padding: 24px;
+  background-color: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: pop 200ms var(--ease-out);
+}
+
+.dialog::backdrop {
+  background-color: var(--text);
+  opacity: 0.45;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px 16px;
+  margin: 0;
+}
+
+.keys {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.label {
+  margin: 0;
+}
+
+.kbd {
+  min-width: 28px;
+  padding: 2px 8px;
+  background-color: var(--surface-hover);
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 3px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono, monospace);
+  font-size: 14px;
+  text-align: center;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open] {
+    animation: none;
+  }
+}

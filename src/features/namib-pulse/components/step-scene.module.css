@@ -1,0 +1,359 @@
+.svg {
+  width: min(280px, 92%);
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.pillShadow {
+  fill: var(--namib-surface-strong);
+}
+
+.checkBadge {
+  fill: var(--namib-green);
+}
+
+.checkTick {
+  fill: none;
+  stroke: var(--namib-bg);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.checkPop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: popIn 340ms var(--ease-out) both;
+}
+
+.panelStand {
+  fill: var(--namib-border-strong);
+}
+
+.panelRim {
+  fill: var(--namib-blue-dark);
+}
+
+.panelFace {
+  fill: var(--namib-blue);
+}
+
+.panelCell {
+  fill: var(--namib-blue-bg);
+  opacity: 0.92;
+}
+
+.panelGlint {
+  fill: var(--namib-bg);
+  opacity: 0.35;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: glintPulse 2.4s ease-in-out infinite;
+}
+
+.sunHalo {
+  fill: var(--namib-gold-bg);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sunPulse 3.4s ease-in-out infinite;
+}
+
+.sunCore {
+  fill: var(--namib-gold);
+}
+
+.towerBase {
+  fill: var(--namib-border-strong);
+}
+
+.towerBody {
+  fill: var(--namib-border);
+}
+
+.towerShade {
+  fill: var(--namib-surface-strong);
+}
+
+.blade {
+  fill: var(--namib-bg);
+}
+
+.bladeAccent {
+  fill: var(--pulse-oasis);
+}
+
+.rotorHub {
+  fill: var(--pulse-oasis-dark);
+}
+
+.rotorOrigin {
+  fill: transparent;
+}
+
+.rotorSlow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 8s linear infinite;
+}
+
+.rotorFast {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 1.6s linear infinite;
+}
+
+.beaconFoot {
+  fill: var(--pulse-dune-dark);
+}
+
+.beaconBody {
+  fill: var(--pulse-dune);
+}
+
+.beaconMast {
+  fill: var(--namib-border-strong);
+}
+
+.beaconIdle {
+  fill: var(--namib-amber);
+}
+
+.beaconActive {
+  fill: var(--namib-green);
+}
+
+.radarRing1,
+.radarRing2 {
+  fill: none;
+  stroke: var(--namib-green);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.radarRing1 {
+  animation: radarWave 1.8s var(--ease-out) infinite;
+}
+
+.radarRing2 {
+  animation: radarWave 1.8s var(--ease-out) 0.7s infinite;
+}
+
+.packBody {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transition: transform 280ms var(--ease-out);
+}
+
+.packReady {
+  animation: gentleBounce 2.2s ease-in-out infinite;
+}
+
+.packHeavy {
+  animation: wobbleWarn 1.2s ease-in-out infinite;
+}
+
+.packMain {
+  fill: var(--namib-blue);
+}
+
+.packDark {
+  fill: var(--namib-blue-dark);
+}
+
+.packWarnMain {
+  fill: var(--namib-red);
+}
+
+.packWarnDark {
+  fill: var(--namib-red-dark);
+}
+
+.packBuckle {
+  fill: var(--namib-gold);
+}
+
+.packPouch {
+  fill: var(--pulse-oasis);
+}
+
+.canteenShell {
+  fill: var(--namib-blue-bg);
+}
+
+.canteenNeck {
+  fill: var(--pulse-oasis);
+}
+
+.canteenCap {
+  fill: var(--pulse-oasis-dark);
+}
+
+.liquidOk {
+  fill: var(--namib-blue);
+}
+
+.liquidLow {
+  fill: var(--namib-red);
+}
+
+.liquidMove {
+  transition: transform 420ms var(--ease-out);
+}
+
+.bubble1 {
+  fill: var(--namib-bg);
+  opacity: 0.75;
+  animation: bubbleRise 1.2s ease-in infinite;
+}
+
+.bubble2 {
+  fill: var(--namib-bg);
+  opacity: 0.75;
+  animation: bubbleRise 1.2s ease-in 0.55s infinite;
+}
+
+.energyBase {
+  fill: var(--namib-gold-bg);
+}
+
+.energyLowBase {
+  fill: var(--namib-red-bg);
+}
+
+.energyBolt {
+  fill: var(--namib-gold);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.energyBoltLow {
+  fill: var(--namib-red);
+}
+
+.energyBoltActive {
+  animation: boltPulse 0.9s var(--ease-out) infinite;
+}
+
+.duneBack {
+  fill: var(--namib-amber);
+}
+
+.duneFront {
+  fill: var(--pulse-dune);
+}
+
+.compassRim {
+  fill: var(--namib-gold-dark);
+}
+
+.compassBezel {
+  fill: var(--namib-gold);
+}
+
+.compassFace {
+  fill: var(--namib-bg);
+}
+
+.compassTick {
+  fill: var(--namib-border-strong);
+}
+
+.needleGroup {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: compassSwing 3.4s ease-in-out infinite;
+}
+
+.needleNorth {
+  fill: var(--namib-red);
+}
+
+.needleSouth {
+  fill: var(--namib-blue);
+}
+
+.spark {
+  fill: var(--namib-gold);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkle 1.8s ease-in-out infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes sunPulse {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+
+@keyframes glintPulse {
+  0%, 100% { opacity: 0.2; transform: scale(0.96); }
+  50% { opacity: 0.55; transform: scale(1.02); }
+}
+
+@keyframes radarWave {
+  0% { transform: scale(0.5); opacity: 0.9; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+
+@keyframes popIn {
+  0% { transform: scale(0.75); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes gentleBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes wobbleWarn {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-3deg); }
+  70% { transform: rotate(3deg); }
+}
+
+@keyframes bubbleRise {
+  0% { transform: translateY(10px); opacity: 0; }
+  40% { opacity: 0.85; }
+  100% { transform: translateY(-16px); opacity: 0; }
+}
+
+@keyframes boltPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.16); }
+}
+
+@keyframes compassSwing {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(12deg); }
+}
+
+@keyframes twinkle {
+  0%, 100% { transform: scale(0.86); opacity: 0.65; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panelGlint,
+  .sunHalo,
+  .rotorSlow,
+  .rotorFast,
+  .radarRing1,
+  .radarRing2,
+  .checkPop,
+  .packReady,
+  .packHeavy,
+  .bubble1,
+  .bubble2,
+  .energyBoltActive,
+  .needleGroup,
+  .spark {
+    animation: none;
+  }
+}

@@ -1,27 +1,12 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { makeState, NOW } from '../../test/lifecycle-fixtures.ts'
+import { deferred } from '../../test/lifecycle-actions.ts'
 import { ClientError } from './client.ts'
 import type { LifecycleClient, LifecycleSnapshot } from './client.ts'
 import { errorMessage, useLifecycle } from './useLifecycle.ts'
 
 const snapshot = (now = NOW): LifecycleSnapshot => ({ state: makeState(), now })
-
-interface Deferred<T> {
-  readonly promise: Promise<T>
-  readonly resolve: (value: T) => void
-  readonly reject: (reason: unknown) => void
-}
-
-function deferred<T>(): Deferred<T> {
-  const settle: Array<(value: T) => void> = []
-  const fail: Array<(reason: unknown) => void> = []
-  const promise = new Promise<T>((resolve, reject) => {
-    settle.push(resolve)
-    fail.push(reject)
-  })
-  return { promise, resolve: (value) => settle.forEach((fn) => fn(value)), reject: (reason) => fail.forEach((fn) => fn(reason)) }
-}
 
 function fakeClient(load: () => Promise<LifecycleSnapshot>) {
   const listeners: Array<(value: LifecycleSnapshot) => void> = []
@@ -55,6 +40,33 @@ describe('useLifecycle', () => {
     await waitFor(() => expect(result.current.error).toBe("Vous n'avez pas le droit d'effectuer cette action."))
     act(() => result.current.clearError())
     expect(result.current.error).toBeNull()
+  })
+
+  it('clears the load error once a snapshot arrives', async () => {
+    const { client, emit } = fakeClient(() => Promise.reject(new ClientError(0, 'network_error')))
+    const { result } = renderHook(() => useLifecycle(client))
+    await waitFor(() => expect(result.current.error).not.toBeNull())
+
+    act(() => emit(snapshot()))
+    expect(result.current.snapshot).toEqual(snapshot())
+    expect(result.current.error).toBeNull()
+  })
+
+  it.each([
+    ['clears', 'a network failure', new ClientError(0, 'network_error'), null],
+    ['keeps', 'a business refusal', new ClientError(409, 'invalid_transition'), "Cette action n'est pas possible dans l'état actuel du dossier."],
+    ['keeps', 'an unexpected failure', new Error('boom'), 'Une erreur inattendue est survenue. Réessayez dans un instant.'],
+  ])('%s an action error caused by %s once a snapshot arrives', async (_verb, _cause, failure, expected) => {
+    const { client, emit } = fakeClient(() => Promise.resolve(snapshot()))
+    const { result } = renderHook(() => useLifecycle(client))
+    await act(async () => {
+      await result.current.perform(() => Promise.reject(failure))
+    })
+    expect(result.current.error).toBe(errorMessage(failure))
+
+    act(() => emit(snapshot(NOW + 1000)))
+    expect(result.current.snapshot?.now).toBe(NOW + 1000)
+    expect(result.current.error).toBe(expected)
   })
 
   it('unsubscribes on unmount and ignores late responses', async () => {

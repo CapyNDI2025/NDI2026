@@ -47,7 +47,8 @@
 .headerInner {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   padding-block: 10px;
 }
 
