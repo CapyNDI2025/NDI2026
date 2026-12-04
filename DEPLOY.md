@@ -13,6 +13,14 @@ Ce document explique comment déployer automatiquement l'application sur le VPS 
 - Migration depuis l'ancienne image nginx : recopier le nouveau `compose.prod.yaml` sur le VPS puis relancer une fois `docker compose -f compose.prod.yaml up -d`. Watchtower recrée le conteneur avec sa configuration existante : sans cette étape, le volume n'est pas monté (la base repart de zéro à chaque mise à jour) et `init: true` n'est pas appliqué (arrêt lent à chaque mise à jour).
 
 
+## Production : `https://ndi2026.picokeebs.fr`
+
+- VPS, dossier `~/ndi2026` : `compose.prod.yaml` et `.env` (`IMAGE_NAME=ghcr.io/capyndi2025/ndi2026:sha-<commit>`, `NPM_NETWORK=proxy`). Le paquet GHCR est public : aucun `docker login` n'est nécessaire, mais `~/.docker/config.json` doit exister (`{}` suffit), sinon Docker crée un dossier à sa place et Watchtower ne démarre pas.
+- Le réseau de Nginx Proxy Manager sur ce VPS s'appelle `proxy` (et non `nginx-proxy-manager_default`, qui y est vide).
+- Proxy Host NPM : `ndi2026.picokeebs.fr` → `http://ndi2026-web:8080`, certificat Let's Encrypt, Force SSL, HTTP/2, Block Common Exploits. L'animation du terminal (`?anime`) passe en direct grâce à l'en-tête `X-Accel-Buffering: no`.
+- Version figée sur un tag `sha-<commit>` : pour la changer, modifier `IMAGE_NAME` puis `docker compose -f compose.prod.yaml up -d`. Avec `:latest`, Watchtower déploie chaque fusion sur `main` en une minute, sans retour arrière automatique.
+- Vérifier : `curl -s https://ndi2026.picokeebs.fr/api/health` (champ `revision`).
+
 ## Instance de test aquarius (déploiement continu par tirage)
 
 - Serveur de l'école (dossier `~/ndi2026`, conteneur `ndi2026-test`, volume SQLite conservé entre versions).
