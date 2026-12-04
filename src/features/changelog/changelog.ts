@@ -62,13 +62,20 @@ function isChangeType(value: string): value is ChangeType {
   return Object.hasOwn(TYPE_LABELS, value)
 }
 
+export function isSha(value: unknown): value is string {
+  return typeof value === 'string' && SHA.test(value)
+}
+
+/** Champs d'un enregistrement brut de `git log` si son sha, sa date et son sujet sont valides, sinon `null`. */
+export function gitRecord(value: unknown): Readonly<Record<string, unknown>> | null {
+  if (typeof value !== 'object' || value === null) return null
+  const record = value as Record<string, unknown>
+  const { sha, date, subject } = record
+  return isSha(sha) && typeof date === 'string' && !Number.isNaN(Date.parse(date)) && typeof subject === 'string' ? record : null
+}
+
 function isRawMerge(value: unknown): value is RawMerge {
-  if (typeof value !== 'object' || value === null) return false
-  const { sha, date, subject, body } = value as Record<string, unknown>
-  return (
-    typeof sha === 'string' && SHA.test(sha) && typeof date === 'string' && !Number.isNaN(Date.parse(date)) &&
-    typeof subject === 'string' && typeof body === 'string'
-  )
+  return typeof gitRecord(value)?.body === 'string'
 }
 
 /** « Merge pull request #42 from Org/feat/x » → PR 42, branche `feat/x` ; tout autre sujet → `null`. */
