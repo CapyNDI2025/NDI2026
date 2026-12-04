@@ -2,6 +2,7 @@ import { RadioTower } from 'lucide-react'
 import { WatchAlertList } from '../alerts/WatchAlertList.tsx'
 import { formatPercent } from '../format.ts'
 import type { BreachScenario } from '../types.ts'
+import { useSoundPreference } from '../../account-lifecycle/feedback/soundPreference.ts'
 import { useNamibPulse } from '../useNamibPulse.ts'
 import { ALERT_THRESHOLDS, energyTone, hydrationTone, namibClock } from '../vitals.ts'
 import { MetricIcon } from './IllustratedIcons.tsx'
@@ -33,7 +34,8 @@ const SCENARIOS: readonly Scenario[] = [
 
 /** Digital twin of the NamibPulse X1 (Montre, in the shared cockpit shell): the watch face and its identity card, one-tap breach simulations, the alerts sent to Star Command and the wrist log. */
 export function WatchTwinView({ onNavigate }: WatchTwinViewProps) {
-  const { state, actions } = useNamibPulse()
+  // Alertes sonores et vibrations suivent le bouton « Sons » du bandeau commun.
+  const { state, actions } = useNamibPulse({ audible: useSoundPreference().enabled })
   const { watch, activeAlert } = state
 
   return (

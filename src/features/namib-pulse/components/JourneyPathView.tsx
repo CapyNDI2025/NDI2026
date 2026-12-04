@@ -3,6 +3,7 @@ import { CampEnvironmentPanel } from '../../environment/CampEnvironmentPanel.tsx
 import { JOURNEY_STEPS } from '../defaults.ts'
 import { getPulseMascot } from '../simulation.ts'
 import type { PathOffset } from '../types.ts'
+import { useSoundPreference } from '../../account-lifecycle/feedback/soundPreference.ts'
 import { useNamibPulse } from '../useNamibPulse.ts'
 import styles from '../pulse.module.css'
 import { QrX16Avatar, StepIllustration } from './IllustratedIcons.tsx'
@@ -23,7 +24,8 @@ interface JourneyPathViewProps {
 
 /** Main S-curve Duolingo journey screen (Voyage) driven in real time by NamibPulse X1, inside the shared cockpit shell. */
 export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
-  const { state, actions } = useNamibPulse()
+  // Alertes sonores et vibrations suivent le bouton « Sons » du bandeau commun.
+  const { state, actions } = useNamibPulse({ audible: useSoundPreference().enabled })
   const { activeAlert } = state
   const mascot = getPulseMascot(state)
 
