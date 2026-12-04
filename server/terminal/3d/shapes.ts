@@ -1,8 +1,6 @@
 import type { Tone } from '../ansi.ts'
 import type { Vec3 } from './math.ts'
-import { box, cylinder, prism, rotateMesh, sphere, translate, type Mesh } from './mesh.ts'
-
-type Point2 = readonly [number, number]
+import { box, cyc, cylinder, prism, rotateMesh, sphere, translate, type Mesh, type Point2 } from './mesh.ts'
 
 /** Raccourci de composition : la pièce `mesh` posée en `offset`. */
 export function at(mesh: Mesh, offset: Vec3): Mesh {
@@ -55,6 +53,16 @@ export function crescent(radius: number, depth: number, tone: Tone): Mesh {
 export function beads(path: readonly Vec3[], from: number, to: number, tones: readonly Tone[]): readonly Mesh[] {
   return path.map((point, i) => {
     const radius = from + ((to - from) * i) / Math.max(1, path.length - 1)
-    return ball(radius, point, tones.at(i % tones.length) as Tone)
+    return ball(radius, point, cyc(tones, i))
   })
+}
+
+/**
+ * Tour ou mât rayé rouge et blanc : `count` tronçons de hauteur `height` empilés à partir de `baseY`,
+ * chacun plus fin que le précédent de `taper`.
+ */
+export function stripedMast(count: number, radius: number, taper: number, height: number, segments: number, baseY: number): readonly Mesh[] {
+  return Array.from({ length: count }, (_, i) =>
+    at(cylinder(radius - i * taper, height, segments, i % 2 === 0 ? 'alert' : 'strong'), [0, baseY + i * height, 0]),
+  )
 }

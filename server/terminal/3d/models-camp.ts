@@ -1,6 +1,7 @@
 import type { Tone } from '../ansi.ts'
+import type { Vec3 } from './math.ts'
 import { box, cone, cylinder, prism, rotateMesh, scaleMesh, sphere, type Mesh } from './mesh.ts'
-import { arc, at, ball, block, lying } from './shapes.ts'
+import { arc, at, ball, block, lying, stripedMast } from './shapes.ts'
 
 /** Les modèles de la vie au camp. Repère : y vers le haut, la face avant tournée vers -z (vers le spectateur). */
 
@@ -33,7 +34,7 @@ export function buildRobot(): readonly Mesh[] {
   ]
 }
 
-function tent(size: readonly [number, number, number], offset: readonly [number, number, number], tone: Tone): readonly Mesh[] {
+function tent(size: Vec3, offset: Vec3, tone: Tone): readonly Mesh[] {
   const [width, height, length] = size
   const shape = prism([[-width / 2, 0], [width / 2, 0], [0, height]], length, tone)
   const door = prism([[-width / 5, 0], [width / 5, 0], [0, height * 0.6]], 0.05, 'muted')
@@ -136,12 +137,9 @@ export function buildBackpack(): readonly Mesh[] {
 
 /** Balise de sortie : tour rayée rouge et blanc, lanterne, toit, porte et bras d'antenne, sur un rocher. */
 export function buildBeacon(): readonly Mesh[] {
-  const stripes = [0, 1, 2, 3].map((i) =>
-    at(cylinder(0.55 - i * 0.06, 0.38, 10, i % 2 === 0 ? 'alert' : 'strong'), [0, -0.85 + i * 0.38, 0]),
-  )
   return [
     at(scaleMesh(sphere(1, 5, 9, 'muted'), [1.3, 0.3, 1.1]), [0, -1.1, 0]),
-    ...stripes,
+    ...stripedMast(4, 0.55, 0.06, 0.38, 10, -0.85),
     block([0.25, 0.35, 0.1], [0, -0.85, -0.55], 'muted'),
     at(cylinder(0.3, 0.35, 10, 'sun'), [0, 0.8, 0]),
     at(cone(0.45, 0.4, 10, 'alert'), [0, 1.17, 0]),

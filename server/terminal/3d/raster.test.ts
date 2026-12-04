@@ -8,13 +8,18 @@ const CAMERA: Camera = { distance: 6, tilt: 0.3, zoom: 3 }
 const ESC = String.fromCharCode(27, 91)
 const SIZE = { width: 36, height: 12 }
 
+/** Le cube de référence, vu sous un angle qui montre trois faces. */
+function cubeGrid(): readonly (readonly Cell[])[] {
+  return renderGrid([box([2, 2, 2], 'sun')], 0.5, CAMERA, SIZE)
+}
+
 function filled(grid: readonly (readonly Cell[])[]): number {
   return grid.flat().filter((cell) => cell.char !== ' ').length
 }
 
 describe('renderGrid', () => {
   it('returns a grid of the requested size', () => {
-    const grid = renderGrid([box([2, 2, 2], 'sun')], 0.5, CAMERA, SIZE)
+    const grid = cubeGrid()
 
     expect(grid).toHaveLength(12)
     expect(grid.every((row) => row.length === 36)).toBe(true)
@@ -28,8 +33,7 @@ describe('renderGrid', () => {
   })
 
   it('shades a box with ramp characters and its tone', () => {
-    const grid = renderGrid([box([2, 2, 2], 'sun')], 0.5, CAMERA, SIZE)
-    const drawn = grid.flat().filter((cell) => cell.char !== ' ')
+    const drawn = cubeGrid().flat().filter((cell) => cell.char !== ' ')
 
     expect(drawn.length).toBeGreaterThan(36 * 12 * 0.1)
     expect(drawn.every((cell) => cell.tone === 'sun' && RAMP.includes(cell.char))).toBe(true)
@@ -71,14 +75,14 @@ describe('renderGrid', () => {
 
 describe('gridToLines', () => {
   it('paints each run once and keeps blank rows free of escape codes', () => {
-    const grid = renderGrid([box([2, 2, 2], 'sun')], 0.5, CAMERA, SIZE)
+    const grid = cubeGrid()
     const lines = gridToLines(grid)
 
     expect(lines).toHaveLength(12)
     expect(lines.every((line) => visibleWidth(line) === 36)).toBe(true)
     const plain = gridToLines(renderGrid([], 0, CAMERA, SIZE))
     expect(plain.every((line) => line === ' '.repeat(36))).toBe(true)
-    expect(lines.some((line) => line.includes('\u001b['))).toBe(true)
+    expect(lines.some((line) => line.includes(ESC))).toBe(true)
   })
 
   it('merges neighbours of the same tone and splits on a tone change', () => {

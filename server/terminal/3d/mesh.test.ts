@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { cross, dot, sub, type Vec3 } from './math.ts'
-import { box, cone, cylinder, prism, rotateMesh, scaleMesh, sphere, translate, type Mesh, type Triangle } from './mesh.ts'
-
-function normalOf({ a, b, c }: Triangle): Vec3 {
-  return cross(sub(b, a), sub(c, a))
-}
+import { dot, sub, type Vec3 } from './math.ts'
+import { box, cone, cyc, cylinder, normalOf, prism, rotateMesh, scaleMesh, sphere, translate, type Mesh } from './mesh.ts'
 
 function centroid(mesh: Mesh): Vec3 {
   const points = mesh.triangles.flatMap(({ a, b, c }) => [a, b, c])
@@ -62,7 +58,7 @@ describe('prism', () => {
 
     expect(clockwise.triangles).toHaveLength(12)
     expect(concave.triangles).toHaveLength(4 * 2 + 6 * 2)
-    clockwise.triangles.forEach((t) => expect(Number.isFinite(dot(normalOf(t), [1, 1, 1]))).toBe(true))
+    expectOutward(clockwise)
     const front = concave.triangles.filter(({ a, b, c }) => a[2] > 0 && b[2] > 0 && c[2] > 0)
     expect(front.every((t) => normalOf(t)[2] > 0)).toBe(true)
   })
@@ -106,5 +102,20 @@ describe('transforms', () => {
     const xs = lying.triangles.map((t) => t.a[0])
 
     expect(Math.max(...xs)).toBeCloseTo(2, 9)
+  })
+})
+
+describe('helpers', () => {
+  it('reads a list cyclically past its end', () => {
+    expect([0, 1, 2, 3, 4].map((i) => cyc(['a', 'b', 'c'], i))).toEqual(['a', 'b', 'c', 'a', 'b'])
+  })
+
+  it('orients the normal by the winding of the triangle', () => {
+    const a: Vec3 = [0, 0, 0]
+    const b: Vec3 = [1, 0, 0]
+    const c: Vec3 = [0, 1, 0]
+
+    expect(normalOf({ a, b, c })).toEqual([0, 0, 1])
+    expect(normalOf({ a, b: c, c: b })).toEqual([0, 0, -1])
   })
 })

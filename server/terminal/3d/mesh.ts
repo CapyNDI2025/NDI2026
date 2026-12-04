@@ -14,14 +14,16 @@ export interface Mesh {
   readonly tone: Tone
 }
 
-type Point2 = readonly [number, number]
+/** Point d'un profil plan (x, y), avant extrusion. */
+export type Point2 = readonly [number, number]
 
 /** Élément `i` d'une liste lue en boucle (`i` peut dépasser la fin) ; la liste n'est jamais vide ici. */
-function cyc<T>(items: readonly T[], i: number): T {
+export function cyc<T>(items: readonly T[], i: number): T {
   return items[i % items.length] as T
 }
 
-function normalOf({ a, b, c }: Triangle): Vec3 {
+/** Normale non normalisée, orientée par le sens `a → b → c`. */
+export function normalOf({ a, b, c }: Triangle): Vec3 {
   return cross(sub(b, a), sub(c, a))
 }
 
@@ -116,7 +118,7 @@ function isEar(polygon: readonly Point2[], i: number): boolean {
   const corner = [cyc(polygon, i + polygon.length - 1), cyc(polygon, i), cyc(polygon, i + 1)] as const
   const [p, q, r] = corner
   if (turn(p, q, r) <= 0) return false
-  return polygon.every((point) => corner.includes(point) || !inside(point, [p, q, r]))
+  return polygon.every((point) => corner.includes(point) || !inside(point, corner))
 }
 
 /** Découpe en oreilles d'un polygone anti-horaire, même concave : renvoie des triplets d'indices. */

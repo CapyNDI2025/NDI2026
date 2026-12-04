@@ -1,6 +1,6 @@
 import type { Vec3 } from './math.ts'
 import { cone, cylinder, prism, rotateMesh, scaleMesh, sphere, type Mesh } from './mesh.ts'
-import { arc, at, ball, beads, block, crescent, lying } from './shapes.ts'
+import { arc, at, ball, beads, block, crescent, lying, stripedMast } from './shapes.ts'
 
 /** Les modèles du terrain : sorties, imprévus, nuit et fin de mission. Même repère que `models-camp.ts`. */
 
@@ -137,14 +137,11 @@ function waves(yaw: number): readonly Mesh[] {
 
 /** Antenne radio : cabane au pied, mât rayé rouge et blanc qui s'affine, feu au sommet et ondes en croix. */
 export function buildAntenna(): readonly Mesh[] {
-  const sections = [0, 1, 2, 3, 4].map((i) =>
-    at(cylinder(0.2 - i * 0.025, 0.42, 8, i % 2 === 0 ? 'alert' : 'strong'), [0, -0.9 + i * 0.42, 0]),
-  )
   return [
     block([2.0, 0.12, 1.2], [0, -1.2, 0], 'muted'),
     block([0.8, 0.6, 0.7], [-0.7, -0.85, -0.1], 'sand'),
     block([0.9, 0.08, 0.8], [-0.7, -0.52, -0.1], 'dune'),
-    ...sections,
+    ...stripedMast(5, 0.2, 0.025, 0.42, 8, -0.9),
     ball(0.16, [0, 1.05, 0], 'sun'),
     ...waves(0),
     ...waves(Math.PI / 2),

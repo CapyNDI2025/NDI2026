@@ -1,6 +1,6 @@
 import { paint, type Tone } from '../ansi.ts'
-import { cross, dot, normalize, rotateX, rotateY, sub, type Vec3 } from './math.ts'
-import type { Mesh, Triangle } from './mesh.ts'
+import { dot, normalize, rotateX, rotateY, sub, type Vec3 } from './math.ts'
+import { normalOf, type Mesh, type Triangle } from './mesh.ts'
 
 /** Une case de la grille : un caractère de la rampe et la teinte du maillage, ou du vide. */
 export interface Cell {
@@ -96,7 +96,7 @@ function fill(canvas: Canvas, points: Corners, cell: Cell): void {
 /** Élimine les faces arrière (vues de l'œil, en espace caméra), ombre puis remplit le triangle. */
 function drawTriangle(canvas: Canvas, triangle: Triangle, tone: Tone, camera: Camera): void {
   const { a, b, c } = triangle
-  const normal = cross(sub(b, a), sub(c, a))
+  const normal = normalOf(triangle)
   if (dot(normal, sub(a, [0, 0, -camera.distance])) >= 0) return
   const points: Corners = [project(a, camera, canvas.size), project(b, camera, canvas.size), project(c, camera, canvas.size)]
   if (points.some((point) => point.depth < NEAR)) return

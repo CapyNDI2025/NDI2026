@@ -32,22 +32,24 @@ interface Scene {
 }
 
 const CAMERA: Camera = { distance: 6, tilt: 0.3, zoom: 3 }
+/** Un peu plus plongeante, pour les scènes posées à plat (camp, véhicules). */
+const TILTED: Camera = { ...CAMERA, tilt: 0.35 }
 
 const SCENES: Readonly<Record<SceneId, Scene>> = {
   robot: { build: buildRobot, camera: CAMERA },
-  camp: { build: buildCamp, camera: { ...CAMERA, tilt: 0.35 } },
+  camp: { build: buildCamp, camera: TILTED },
   helmet: { build: buildHelmet, camera: { ...CAMERA, tilt: 0.4 } },
   dish: { build: buildDish, camera: CAMERA },
   flask: { build: buildFlask, camera: CAMERA },
   solar: { build: buildSolar, camera: CAMERA },
   backpack: { build: buildBackpack, camera: CAMERA },
   beacon: { build: buildBeacon, camera: CAMERA },
-  rover: { build: buildRover, camera: { ...CAMERA, tilt: 0.35 } },
-  snake: { build: buildSnake, camera: { ...CAMERA, tilt: 0.3 } },
+  rover: { build: buildRover, camera: TILTED },
+  snake: { build: buildSnake, camera: CAMERA },
   storm: { build: buildStorm, camera: CAMERA },
   sun: { build: buildSun, camera: CAMERA },
   'moon-tent': { build: buildMoonTent, camera: CAMERA },
-  helicopter: { build: buildHelicopter, camera: { ...CAMERA, tilt: 0.35 } },
+  helicopter: { build: buildHelicopter, camera: TILTED },
   antenna: { build: buildAntenna, camera: CAMERA },
 }
 

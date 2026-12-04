@@ -10,8 +10,13 @@ function filledRatio(frame: readonly string[]): number {
   return [...cells].filter((char) => char !== ' ').length / cells.length
 }
 
+/** Codes de couleur d'une ligne, sans le code de remise à zéro. */
+function toneCodes(line: string): readonly string[] {
+  return [...line.matchAll(TONE_CODE)].map((match) => match[1] ?? '').filter((code) => code !== '0')
+}
+
 function tones(frames: readonly (readonly string[])[]): Set<string> {
-  return new Set(frames.flatMap((frame) => frame.flatMap((line) => [...line.matchAll(TONE_CODE)].map((m) => m[1] ?? ''))).filter((code) => code !== '0'))
+  return new Set(frames.flat().flatMap(toneCodes))
 }
 
 describe('scenes', () => {
