@@ -1,6 +1,14 @@
 /* Ajouts « niveaux » de la fiche Decathlon : héritent des variables de .page (DecathlonPage.module.css). */
 .wide { margin-top: 16px; }
 
+.source {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .tableScroll {
   max-width: 100%;
   overflow-x: auto;
@@ -17,3 +25,9 @@
 .table th[scope='colgroup'] { text-align: center; font-family: var(--font-mono); font-size: 0.74rem; text-transform: uppercase; }
 .indicative { font-style: italic; color: var(--ink-muted); }
 .selected { background: color-mix(in srgb, var(--accent) 16%, transparent); font-weight: 700; }
+
+.lifeGrid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); margin-top: 12px; }
+.lifeGrid > li { display: grid; gap: 4px; align-content: start; }
+.lifeGrid p { margin: 0; }
+.lifeGrid > li[data-source='service'],
+.lifeGrid > li[data-source='conseil'] { border-inline-start: 3px solid var(--accent); }
