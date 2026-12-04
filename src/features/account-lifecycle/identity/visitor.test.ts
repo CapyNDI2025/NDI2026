@@ -17,8 +17,8 @@ describe('toCockpitVisitor', () => {
     ['paused', 'paused'],
     ['active', 'member'],
     ['closure_scheduled', 'member'],
-    ['rejected', 'member'],
-    ['closed', 'member'],
+    ['rejected', 'closed'],
+    ['closed', 'closed'],
   ])('turns an account %s into a %s visitor', (status, kind) => {
     expect(toCockpitVisitor(makeAccount({ status })).kind).toBe(kind)
   })

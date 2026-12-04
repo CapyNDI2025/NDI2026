@@ -1,6 +1,8 @@
-# NDI 2026 — Usine Logicielle TPS (Toyota Production System)
+# NamibPulse — Nuit de l'Info 2026
 
-Socle React + TypeScript + Vite conçu selon les principes du **Toyota Production System (TPS)** : **Sécurité, Qualité intégrée (*Jidoka*), zéro gaspillage (*Muda*) et amélioration continue (*Kaizen*)**.
+L'assistance numérique d'un explorateur en conditions extrêmes (sujet national 2018), par l'équipe **Capybariste X Carre VIP**. Le dépôt est construit selon les principes du **Toyota Production System (TPS)** : **Sécurité, Qualité intégrée (*Jidoka*), zéro gaspillage (*Muda*) et amélioration continue (*Kaizen*)**.
+
+> **Tester en ligne : <https://pixelpostmortem-hq.tail2479d8.ts.net:10000/>**, dans un navigateur ou avec `curl -sL --max-time 10 https://pixelpostmortem-hq.tail2479d8.ts.net:10000/`. Écrans, comptes de démo et parcours : [Tester l'application](#tester-lapplication). Pages de rendu de chaque défi : [Défis relevés](#défis-relevés).
 
 > [!CAUTION]
 > **NE PAS TOUCHER : alerte SonarCloud acceptée sur le fichier d'appel Toyota.**
@@ -20,17 +22,19 @@ NamibPulse accompagne un explorateur seul pendant 121 jours dans le désert du N
 |---|---|---|
 | 1. Check-lists, planification et suivi | Journée en 6 étapes : Camp, Sac 4x4, Dune Est, Cagnard, Cap Erg, Hélisurface. Check-list du camp (panneaux solaires, éolienne, périmètre) et du sac (gourdes, rations, connectique, secours), choix de la sortie (Recon 3 h ou Raid 4 j), batterie du matériel connecté. « VALIDER » refuse l'étape et dit ce qui manque. Bilan à l'arrivée : distance, pic de pouls, eau bue. | `/voyage` : `JourneyPathView`, `StepSheet`, `simulation.ts` (`canCompleteStep`) |
 | 2. Cockpit numérique portable | Bandeau permanent en haut de l'écran : pouls, eau, énergie, température, état d'alerte ; un appui ouvre la montre. Étape Cap Erg : cap, coordonnées GPS et température (valeurs simulées), boutons qui déclenchent une alerte orage ou vipère, avec la consigne en plein écran puis la confirmation de mise en sécurité. | `/voyage` : `WatchHudBar`, `StepSheet`, `simulation.ts` (`triggerEnvHazard`) |
-| 3. Télé-assistance vie | L'eau et l'énergie baissent chaque seconde, plus vite pendant l'effort. Au-delà d'un seuil (pouls > 130, eau < 30 %, énergie < 25 %), une alerte s'affiche ; respiration guidée, boire ou manger ramènent la constante dans le vert. Le scénario « Immobilité 15 s » ouvre « Tout va bien ? » : sans réponse en 15 s, l'écran affiche « SOS transmis au QG » avec la position. Le QG voit, dans un autre onglet du même navigateur, pouls, tracé ECG, constantes, progression et journal des événements. | `/montre` : `WatchTwinView` ; `/hq` : `StarCommandLiveView` ; `simulation.ts` (`tickWatchSimulation`) |
-| 4. Ergonomie en état de fatigue extrême | Une seule étape affichée à la fois, avec un seul bouton de validation. Boutons d'action d'au moins 52 px de haut, cases de check-list de 58 px, nœuds du chemin de 78 px. La mascotte QrX16 donne la prochaine action en une phrase. « Tout va bien ? » se confirme en glissant le doigt, pas d'un simple appui. Bip et vibration sur alerte, si l'appareil le permet. Palette claire et contrastée prévue pour le plein soleil ; avec `prefers-reduced-motion`, le tracé ECG et le battement du cœur s'arrêtent. Sur `/acces`, le bouton « Mode fatigue » agrandit l'interface, impose des cibles de 44 px, renforce le texte secondaire et coupe toutes les animations. | `pulse.module.css`, `simulation.ts` (`getPulseMascot`), `SlideToConfirm`, `namib-flow/feedback.ts`, `src/styles/tokens.css`, `src/features/comfort/` |
+| 3. Télé-assistance vie | L'eau et l'énergie baissent chaque seconde, plus vite pendant l'effort. Au-delà d'un seuil (pouls > 130, eau < 30 %, énergie < 25 %), une alerte s'affiche ; respiration guidée, boire ou manger ramènent la constante dans le vert. Le bouton « Plus de mouvement » (15 s sans bouger) ouvre « Tout va bien ? » : sans réponse en 15 s, l'écran affiche « SOS transmis au QG » avec la position. Le QG voit, dans un autre onglet du même navigateur, pouls, tracé ECG, constantes, progression, alertes transmises par la montre et journal des événements. | `/montre` : `WatchTwinView` ; `/hq` : `StarCommandLiveView` ; `simulation.ts` (`tickWatchSimulation`) |
+| 4. Ergonomie en état de fatigue extrême | Une seule étape affichée à la fois, avec un seul bouton de validation. Boutons d'action d'au moins 52 px de haut, cases de check-list de 58 px, nœuds du chemin de 78 px. La mascotte QrX16 donne la prochaine action en une phrase. « Tout va bien ? » se confirme en glissant le doigt, pas d'un simple appui. Bip et vibration sur alerte, si l'appareil le permet. Palette claire et contrastée prévue pour le plein soleil ; avec `prefers-reduced-motion`, le tracé ECG et le battement du cœur s'arrêtent. Dans l'en-tête de `/acces` et des écrans du cockpit (`/`, `/voyage`, `/montre`, `/hq`), le bouton « Mode fatigue » agrandit l'interface, impose des cibles de 44 px, renforce le texte secondaire et coupe toutes les animations. | `pulse.module.css`, `simulation.ts` (`getPulseMascot`), `SlideToConfirm`, `namib-flow/feedback.ts`, `src/styles/tokens.css`, `src/features/comfort/` |
 
 ### Les écrans
 
 - `/` : l'accueil du cockpit, qui s'adapte au compte connecté dans l'onglet (salut, rôle, appel à l'action, ordre des axes du sujet).
 - `/voyage` : le chemin de la journée, vu par l'explorateur sur son téléphone.
-- `/montre` : le jumeau numérique de la montre NamibPulse X1, avec le bouton « Simuler un dépassement » (stress, soif, faim, immobilité).
-- `/hq` : Star Command, la vue du QG, en lecture seule.
+- `/montre` : le jumeau numérique de la montre NamibPulse X1, avec le bouton « Simuler un dépassement » et un bouton par seuil (« Pouls qui s'emballe », « Gourde vide », « Coup de fatigue », « Plus de mouvement »).
+- `/hq` : Star Command, la vue du QG, en lecture seule : constantes de Léa, alertes transmises par la montre, équipe d'expédition.
 - `/acces` : le parcours « Jour 1 → Dernier jour » d'un membre d'expédition, de la demande d'accès à la fermeture programmée de son compte.
+- `/decathlon` : l'équipement du partenaire Decathlon, une fiche produit qui change de forme selon l'article.
 - `/log` : le journal des déploiements, ce que chaque merge sur `main` a mis en ligne, jour par jour : description de la PR, commits apportés avec leur heure, et version actuellement en ligne.
+- `curl -sL <site>` : la liaison satellite bas débit, le même cockpit en texte sur 80 colonnes pour un terminal.
 
 `/voyage`, `/montre` et `/hq` partagent le même état.
 
@@ -39,13 +43,26 @@ NamibPulse accompagne un explorateur seul pendant 121 jours dans le désert du N
 1. Ouvrir `/voyage` et `/hq` dans deux onglets du même navigateur.
 2. Sur `/voyage`, valider Camp puis Sac 4x4 : « VALIDER » refuse tant qu'une case reste vide.
 3. Ouvrir Dune Est : le pouls passe à 142 BPM et l'étape reste bloquée. « RESPIRER / SE CALMER » le ramène sous 100 BPM.
-4. Ouvrir la montre (bandeau du haut), choisir « Immobilité 15 s » puis « SIMULER UN DÉPASSEMENT ». Revenir au chemin et glisser pour confirmer, ou laisser le délai expirer et voir « SOS TRANSMIS » sur `/hq`.
+4. Ouvrir la montre (bandeau du haut) et, dans « Simuler un dépassement », appuyer sur « Plus de mouvement ». Glisser pour répondre à « Tout va bien ? », ou laisser le délai de 15 s expirer et voir « SOS TRANSMIS » sur `/hq`.
 
 ### Défis relevés
 
-- **Développez façon TPS (Toyota)** : le dépôt lui-même. Chaque push sur `main` appelle l'usine qualité du défi (`.github/workflows/appeler-tps-challenge.yml`, analyse SonarCloud) ; la chaîne locale est décrite plus bas. Classement : <https://haingue.github.io/nuitdelinfo2026/>.
-- **Jour 1 → Dernier jour (FläktGroup)** : `/acces`. Choix de conception, parcours couvert et scénario de la vidéo : [docs/defis/jour1-dernier-jour.md](docs/defis/jour1-dernier-jour.md). Comptes de test, sans mot de passe (on choisit son identité sur l'écran d'accueil) : QG Camille Durand, membre Léa Martin (`lea.martin`).
-- **Ctrl+Alt+Lab (myDiL)** : `/montre`. Jumeau numérique de la montre NamibPulse X1 : constantes recalculées chaque seconde par des courbes déterministes (aucun tirage aléatoire), alerte au franchissement d'un seuil, bouton « Simuler un dépassement ».
+Chaque défi a sa page de rendu dans [docs/defis/](docs/defis/). Tous partagent la même histoire, les mêmes comptes et la même URL publique.
+
+| Défi | Où le voir | Page de rendu |
+|---|---|---|
+| Sujet national 2018 : l'explorateur en conditions extrêmes | [`/`](https://pixelpostmortem-hq.tail2479d8.ts.net:10000/), `/voyage`, `/montre`, `/hq` | [docs/defis/sujet-national.md](docs/defis/sujet-national.md) |
+| Développez façon TPS (Toyota) | Le dépôt lui-même ; [classement](https://haingue.github.io/nuitdelinfo2026/) | [docs/defis/tps-toyota.md](docs/defis/tps-toyota.md) |
+| curl-moi ça (Othila Academy) | `curl -sL --max-time 10 https://pixelpostmortem-hq.tail2479d8.ts.net:10000/` | [docs/defis/curl-moi-ca.md](docs/defis/curl-moi-ca.md) |
+| Ctrl+Alt+Lab (myDiL) | [`/montre`](https://pixelpostmortem-hq.tail2479d8.ts.net:10000/montre) | [docs/defis/ctrl-alt-lab.md](docs/defis/ctrl-alt-lab.md) |
+| Description Produit Caméléon (Decathlon Digital) | [`/decathlon`](https://pixelpostmortem-hq.tail2479d8.ts.net:10000/decathlon) | [docs/defis/decathlon-cameleon.md](docs/defis/decathlon-cameleon.md) (le README détaillé du défi) |
+| Jour 1 → Dernier jour (FläktGroup) | [`/acces`](https://pixelpostmortem-hq.tail2479d8.ts.net:10000/acces) | [docs/defis/jour1-dernier-jour.md](docs/defis/jour1-dernier-jour.md) |
+
+- **Toyota** : chaque push sur `main` appelle l'usine qualité du défi (`.github/workflows/appeler-tps-challenge.yml`, jamais modifié) ; `main` est protégée par la CI et le Quality Gate SonarCloud, et les PR sont fusionnées en merge commit.
+- **curl-moi ça** : `curl` reçoit le même cockpit en texte sur 80 colonnes, sans HTML. Les écrans `/equipe`, `/qg` et `/aventurier/<n>` lisent les mêmes comptes que `/acces`, et `curl -d … /nouveau` crée un dossier qui apparaît aussitôt sur le site, dans `/acces` et dans le panneau « Liaison satellite bas débit » de `/hq`.
+- **Ctrl+Alt+Lab** : la montre NamibPulse X1, au poignet de Léa, recalcule chaque seconde pouls, eau, énergie et température de l'air (bruit à graine, cycle jour/nuit du Namib, aucun `Math.random`) ; au-delà d'un seuil, immobilité comprise, elle alerte et transmet l'alerte à Star Command (`/hq`). Le bouton « Simuler un dépassement » déclenche la réaction d'un appui, et un bouton par seuil rejoue chacun d'eux.
+- **Decathlon** : la fiche change de mise en page, de discours et de modules selon l'article (chaussettes, vélo gravel Van Rysel, casque, tente, montre, sac). Les chaussettes et le vélo reprennent les données du JSON fourni par Decathlon.
+- **Jour 1 → Dernier jour** : vidéo de démonstration de 1 min 33 s jointe au rendu ; demande en 3 étapes, validation par le QG (accepter, refuser, mettre en pause), suivi en temps réel, récapitulatif, fermeture programmée avec conservation au choix. Comptes de test, sans mot de passe : QG Camille Durand, membre Léa Martin (`lea.martin`).
 
 ### Architecture
 
@@ -56,22 +73,39 @@ NamibPulse accompagne un explorateur seul pendant 121 jours dans le désert du N
 
 ## Tester l'application
 
+### En ligne
+
+Adresse publique (Tailscale Funnel, en HTTPS) : **<https://pixelpostmortem-hq.tail2479d8.ts.net:10000/>**. Elle sert la dernière version de `main` déployée ; `GET /api/health` renvoie sa révision.
+
+| Écran | Lien | Ce qu'on y fait | Défi |
+|---|---|---|---|
+| `/` | <https://pixelpostmortem-hq.tail2479d8.ts.net:10000/> | Accueil du cockpit : il s'adapte au compte connecté dans l'onglet et mène aux autres écrans | Sujet national |
+| `/voyage` | <https://pixelpostmortem-hq.tail2479d8.ts.net:10000/voyage> | La journée de Léa en 6 étapes : check-lists, paquetage, sorties, constantes | Sujet national |
+| `/montre` | <https://pixelpostmortem-hq.tail2479d8.ts.net:10000/montre> | Le jumeau numérique de la montre NamibPulse X1 et « Simuler un dépassement » | Ctrl+Alt+Lab |
+| `/hq` | <https://pixelpostmortem-hq.tail2479d8.ts.net:10000/hq> | Star Command, le QG : constantes, alertes de la montre, équipe d'expédition | Sujet national |
+| `/acces` | <https://pixelpostmortem-hq.tail2479d8.ts.net:10000/acces> | Connexion, demande d'accès, validation par le QG, cycle de vie du compte | Jour 1 → Dernier jour |
+| `/decathlon` | <https://pixelpostmortem-hq.tail2479d8.ts.net:10000/decathlon> | La fiche produit Caméléon, d'un article à l'autre | Description Produit Caméléon |
+| `/log` | <https://pixelpostmortem-hq.tail2479d8.ts.net:10000/log> | Ce que chaque merge sur `main` a mis en ligne | Toyota (traçabilité) |
+| terminal | `curl -sL --max-time 10 https://pixelpostmortem-hq.tail2479d8.ts.net:10000/` | Le même cockpit en texte sur 80 colonnes ; l'accueil liste les commandes | curl-moi ça |
+
+`/voyage`, `/montre` et `/hq` partagent leur état entre les onglets d'un même navigateur : ouvrez-les côte à côte. Le compte choisi sur `/acces` vaut pour tout l'onglet (session propre à l'onglet) : la barre commune affiche qui est connecté.
+
 ### Lancer en local
 
 ```bash
 docker compose up
 ```
 
-L'application est servie sur <http://localhost:5173> (service `web`, qui attend que l'API soit saine). Les écrans `/`, `/voyage`, `/montre`, `/hq`, `/acces` et `/log` sont décrits dans [Les écrans](#les-écrans). L'image de production est publiée sur GHCR à chaque push sur `main` : voir [DEPLOY.md](DEPLOY.md). L'instance de test n'est joignable que depuis le tailnet de l'équipe.
+L'application est servie sur <http://localhost:5173> (service `web`, qui attend que l'API soit saine). Les écrans `/`, `/voyage`, `/montre`, `/hq`, `/acces` et `/log` sont décrits dans [Les écrans](#les-écrans). L'image de production est publiée sur GHCR à chaque push sur `main` : voir [DEPLOY.md](DEPLOY.md). La version en ligne est décrite [ci-dessus](#en-ligne).
 
-### Comptes de test de `/acces`
+### Comptes de démo
 
-Aucun mot de passe : on choisit son identité sur l'écran « Connexion ». Source : `src/features/account-lifecycle/seed.ts`.
+Aucun mot de passe : on choisit son identité sur l'écran « Connexion » de `/acces`, et elle vaut ensuite pour tout l'onglet. Source : `src/features/account-lifecycle/seed.ts`. Les mêmes comptes sont lus par le terminal (`curl …/equipe`).
 
 | Rôle | Compte | Identifiant | État de départ |
 |---|---|---|---|
 | QG : administration | Camille Durand | `staff-admin` | Valide, met en pause, refuse ; seule à voir l'horloge de démo |
-| Membre actif | Léa Martin | `lea.martin` | Compte actif |
+| Membre actif | Léa Martin | `lea.martin` (dossier `demo-member`) | Compte actif ; l'exploratrice de toute l'histoire, au jour 47 |
 | Chef de mission | Sacha Morel | `staff-lead` | Peut programmer ou annuler une fermeture |
 | Demande en attente | Noé Petit | `demo-pending` | Envoyée il y a 2 h |
 | Demande en pause | Inès Roux | `demo-paused` | Motif : « Balise GPS en rupture : commande lancée » |
@@ -88,6 +122,7 @@ Pour repartir de zéro : « Réinitialiser la démo », puis « Confirmer la ré
 
 ### Où lire la démarche qualité
 
+- [docs/defis/](docs/defis/) : une page de rendu par défi (voir [Défis relevés](#défis-relevés)) ; [docs/defis/tps-toyota.md](docs/defis/tps-toyota.md) pour l'usine logicielle.
 - [docs/defis/jour1-dernier-jour.md](docs/defis/jour1-dernier-jour.md) : choix de conception, parcours couvert, preuves de qualité.
 - [KAIZEN.md](KAIZEN.md) : le journal d'amélioration continue.
 - `/log` : ce que chaque merge sur `main` a mis en ligne. Le journal est généré au build de production ; en local, la page affiche « Journal indisponible pour cette version ».
@@ -99,7 +134,7 @@ Pour repartir de zéro : « Réinitialiser la démo », puis « Confirmer la ré
 - **Frontend** : React 19, TypeScript (`strict` + `noUncheckedIndexedAccess`), Vite 8, CSS Modules + design tokens (`src/styles/tokens.css`).
 - **Lint & Poka-Yoke** : Oxlint strict (`--deny-warnings`, plugins `react`, `typescript`, `oxc`, `jsx-a11y`, `unicorn`).
 - **Tests & Couverture** : Vitest + Testing Library + `@vitest/coverage-v8` avec génération LCOV (`coverage/lcov.info`) et seuils bloquants (85 % lignes/fonctions/statements, 80 % branches).
-- **Sécurité & Déploiement** : audit `npm audit` + scan Trivy (`vuln` + `secret` HIGH/CRITICAL), Dependabot, conteneur Node non-root (front, API et temps réel) avec en-têtes CSP/sécurité, endpoint `/healthz` et données dans un volume.
+- **Sécurité & Déploiement** : audit `npm audit` dans la CI, scan Trivy (`vuln` + `secret` HIGH/CRITICAL) par l'usine qualité du défi Toyota, Dependabot, conteneur Node non-root (front, API et temps réel) avec en-têtes CSP/sécurité, endpoint `/healthz` et données dans un volume.
 - **Quality Gate & Heijunka** : Analyse SonarCloud sur PR et sur `main` (via `.github/workflows/appeler-tps-challenge.yml`), avec un rythme de commits régulier toute la nuit.
 
 ## Démarrage rapide (équipe & agents IA — 100 % Docker)
