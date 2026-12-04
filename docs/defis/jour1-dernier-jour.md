@@ -86,6 +86,8 @@ Dans `notifications.ts`, la fonction `everyone` désigne le membre, tous les adm
 | Rappel avant fermeture définitive (2 jours avant) | Membre, QG et chef de mission |
 | Compte fermé, avec la date de suppression des données | Membre, QG et chef de mission |
 
+Le QG reçoit ces messages pour tous les comptes. Leur sujet nomme donc le compte : « Récapitulatif d'activation : Léa Martin », « Fermeture programmée : Léa Martin », « Fermeture annulée : Léa Martin », « Compte fermé : Léa Martin » et « Rappel : fermeture de Léa Martin le … » (`notifications.ts`, `toEveryone` et `reminderNotification`). Les messages adressés au membre seul gardent un sujet sans nom.
+
 Les autres messages ne concernent pas tout le monde. La nouvelle demande part aux admins seulement. L'accusé de réception, l'examen, la pause, la reprise et le refus partent au membre seul. L'annulation de fermeture part, elle, aux trois.
 
 Le chef de mission peut programmer ou annuler une fermeture, comme le QG (`machine.ts`). Seul le QG valide, met en pause ou refuse.
