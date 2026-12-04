@@ -1,4 +1,52 @@
-import type { DecathlonProduct } from './logic.ts'
+import type { DecathlonProduct, ProductModel, ProductSku } from './logic.ts'
+
+const SOCK_COMPOSITION = '79 % Coton, 18 % Polyester, 2 % Polyamide, 1 % Élasthanne'
+const HELMET_COMPOSITION = 'Coque Polycarbonate · Mousse 100 % EPS'
+
+function buildSkus(
+  prefix: string,
+  entries: readonly (readonly [string, number])[],
+  price: number,
+  online: boolean,
+  previousPrice?: number,
+): readonly ProductSku[] {
+  return entries.map(([size, stores]) => ({
+    id: `${prefix}-${size}`,
+    size,
+    price,
+    previousPrice,
+    online,
+    stores,
+  }))
+}
+
+function buildSockModel(
+  id: string,
+  colorLabel: string,
+  colorToken: ProductModel['colorToken'],
+  image: string,
+  price: number,
+  online: boolean,
+  stores: readonly [number, number, number],
+): ProductModel {
+  return {
+    id,
+    colorLabel,
+    colorToken,
+    composition: SOCK_COMPOSITION,
+    images: [image],
+    skus: buildSkus(
+      `s-${id}`,
+      [
+        ['35/38', stores[0]],
+        ['39/42', stores[1]],
+        ['43/46', stores[2]],
+      ],
+      price,
+      online,
+    ),
+  }
+}
 
 export const CATALOG_CORE: readonly DecathlonProduct[] = [
   {
@@ -50,42 +98,33 @@ export const CATALOG_CORE: readonly DecathlonProduct[] = [
       },
     ],
     models: [
-      {
-        id: '8795952',
-        colorLabel: 'blanc ultra',
-        colorToken: 'frost',
-        composition: '79 % Coton, 18 % Polyester, 2 % Polyamide, 1 % Élasthanne',
-        images: ['https://contents.mediadecathlon.com/p3061753/k$337c55202eef5213970d0dc3e895112f/picture.jpg'],
-        skus: [
-          { id: 's-bu-35', size: '35/38', price: 3.99, online: true, stores: 264 },
-          { id: 's-bu-39', size: '39/42', price: 3.99, online: true, stores: 264 },
-          { id: 's-bu-43', size: '43/46', price: 3.99, online: true, stores: 266 },
-        ],
-      },
-      {
-        id: '8795951',
-        colorLabel: 'noir fumé',
-        colorToken: 'smoke',
-        composition: '79 % Coton, 18 % Polyester, 2 % Polyamide, 1 % Élasthanne',
-        images: ['https://contents.mediadecathlon.com/p3061813/k$7a76e90bdc221cbf07d7ff142c671258/picture.jpg'],
-        skus: [
-          { id: 's-nf-35', size: '35/38', price: 3.99, online: true, stores: 8 },
-          { id: 's-nf-39', size: '39/42', price: 3.99, online: true, stores: 6 },
-          { id: 's-nf-43', size: '43/46', price: 3.99, online: true, stores: 10 },
-        ],
-      },
-      {
-        id: '962376',
-        colorLabel: 'noir',
-        colorToken: 'black',
-        composition: '79 % Coton, 18 % Polyester, 2 % Polyamide, 1 % Élasthanne',
-        images: ['https://contents.mediadecathlon.com/p1789916/k$72113458523d23bcc008f6c2f662d1d0/picture.jpg'],
-        skus: [
-          { id: 's-bk-35', size: '35/38', price: 3.0, online: false, stores: 0 },
-          { id: 's-bk-39', size: '39/42', price: 3.0, online: false, stores: 0 },
-          { id: 's-bk-43', size: '43/46', price: 3.0, online: false, stores: 0 },
-        ],
-      },
+      buildSockModel(
+        '8795952',
+        'blanc ultra',
+        'frost',
+        'https://contents.mediadecathlon.com/p3061753/k$337c55202eef5213970d0dc3e895112f/picture.jpg',
+        3.99,
+        true,
+        [264, 264, 266],
+      ),
+      buildSockModel(
+        '8795951',
+        'noir fumé',
+        'smoke',
+        'https://contents.mediadecathlon.com/p3061813/k$7a76e90bdc221cbf07d7ff142c671258/picture.jpg',
+        3.99,
+        true,
+        [8, 6, 10],
+      ),
+      buildSockModel(
+        '962376',
+        'noir',
+        'black',
+        'https://contents.mediadecathlon.com/p1789916/k$72113458523d23bcc008f6c2f662d1d0/picture.jpg',
+        3.0,
+        false,
+        [0, 0, 0],
+      ),
     ],
   },
   {
@@ -142,14 +181,20 @@ export const CATALOG_CORE: readonly DecathlonProduct[] = [
         composition: 'Cadre 100 % Aluminium 6061 · Fourche Carbone',
         sparePartsUrl: 'https://www.decathlon.fr/tous-les-sports/velo-route/pieces-detachees-velo',
         images: ['https://contents.mediadecathlon.com/p2833332/k$59cd136a58efffe050be170c2b7f0cf5/picture.jpg'],
-        skus: [
-          { id: 'v-xs', size: 'XS', price: 1149.99, previousPrice: 1349.99, online: true, stores: 2 },
-          { id: 'v-s', size: 'S', price: 1149.99, previousPrice: 1349.99, online: true, stores: 1 },
-          { id: 'v-m', size: 'M', price: 1149.99, previousPrice: 1349.99, online: true, stores: 6 },
-          { id: 'v-l', size: 'L', price: 1149.99, previousPrice: 1349.99, online: true, stores: 18 },
-          { id: 'v-xl', size: 'XL', price: 1149.99, previousPrice: 1349.99, online: true, stores: 6 },
-          { id: 'v-xxl', size: 'XXL', price: 1149.99, previousPrice: 1349.99, online: true, stores: 0 },
-        ],
+        skus: buildSkus(
+          'v',
+          [
+            ['XS', 2],
+            ['S', 1],
+            ['M', 6],
+            ['L', 18],
+            ['XL', 6],
+            ['XXL', 0],
+          ],
+          1149.99,
+          true,
+          1349.99,
+        ),
       },
     ],
   },
@@ -190,23 +235,17 @@ export const CATALOG_CORE: readonly DecathlonProduct[] = [
         id: '8529383',
         colorLabel: 'blanc ultra',
         colorToken: 'frost',
-        composition: 'Coque Polycarbonate · Mousse 100 % EPS',
+        composition: HELMET_COMPOSITION,
         images: [],
-        skus: [
-          { id: 'c-bu-m', size: 'M (55-59 cm)', price: 44.99, online: true, stores: 185 },
-          { id: 'c-bu-l', size: 'L (59-62 cm)', price: 44.99, online: true, stores: 162 },
-        ],
+        skus: buildSkus('c-bu', [['M (55-59 cm)', 185], ['L (59-62 cm)', 162]], 44.99, true),
       },
       {
         id: '8529384',
         colorLabel: 'jaune acide',
         colorToken: 'volt',
-        composition: 'Coque Polycarbonate · Mousse 100 % EPS',
+        composition: HELMET_COMPOSITION,
         images: [],
-        skus: [
-          { id: 'c-ja-m', size: 'M (55-59 cm)', price: 44.99, online: true, stores: 94 },
-          { id: 'c-ja-l', size: 'L (59-62 cm)', price: 44.99, online: true, stores: 78 },
-        ],
+        skus: buildSkus('c-ja', [['M (55-59 cm)', 94], ['L (59-62 cm)', 78]], 44.99, true),
       },
     ],
   },
