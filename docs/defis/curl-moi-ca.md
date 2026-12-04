@@ -52,16 +52,20 @@ Toutes les écritures passent par `server/terminal/post.ts`, puis par le même `
 
 | Commande | Effet | Côté web |
 |---|---|---|
-| `curl -sL -d "nom=Ada Lovelace&role=science&jours=7" …/nouveau` | Crée un perso : dépose une demande d'accès, la fait examiner puis valider au nom de l'administration du QG, et crée sa partie au jour 1. Réponse 201 : « Perso créé : aventurier n°N, validé par le QG. » | Le compte apparaît sur `/acces` sans recharger, et sur la carte « L'équipe de l'expédition » de `/hq` |
+| `curl -sL -d "nom=Ada Lovelace&role=science&jours=7" …/nouveau` | Crée un perso : dépose une demande d'accès, la fait examiner puis valider au nom de l'administration du QG, et crée sa partie au jour 1. Réponse 201 : « Perso créé : aventurier n°N, validé par le QG. » | Le compte apparaît sur `/acces` sans recharger ; sur `/hq`, il rejoint la carte « L'équipe de l'expédition » et le panneau « Liaison satellite bas débit » (« Aventuriers en liaison ») |
 | `curl -sL -d "action=valider" …/aventurier/<n>` | Décision du QG sur un dossier : `examiner`, `valider`, `pause`, `reprendre`, `refuser`. `pause` et `refuser` exigent `&motif=…`. Une décision impossible au statut actuel répond 409 | Le statut change sur `/acces`, côté membre comme côté QG |
-| `curl -sL -d "action=valider" …/aventurier/<n>/journee` | Joue la journée : la journée affiche les commandes possibles (`action=sante&fatigue=…&hydratation=…`, `action=cocher&objet=tout`, `action=sortie&profil=reco`, `action=avancer`, `action=dormir`…) | Le classement est servi au site par `GET /api/game/board` |
+| `curl -sL -d "action=valider" …/aventurier/<n>/journee` | Joue la journée : la journée affiche les commandes possibles (`action=sante&fatigue=…&hydratation=…`, `action=cocher&objet=tout`, `action=sortie&profil=reco`, `action=avancer`, `action=dormir`…) | Le jour, le score et l'imprévu en cours s'affichent sur `/hq`, dans « Aventuriers en liaison » (lu sur `GET /api/game/board`) |
 | `curl -sL -d "action=ravitailler&aventurier=1" …/qg` | Intervention du QG sur une partie (`ravitailler` ou `helico`) | Visible au terminal sur `/qg` |
 
 Paramètres de `/nouveau` : `role=exploration|medecine|logistique|science`, `jours=3` à `30` (7 par défaut). Le nom est nettoyé (caractères de contrôle, emoji et caractères à double largeur retirés) et limité à 40 caractères, pour ne jamais casser les 80 colonnes.
 
 Vérification faite le 4/12 vers 05 h sur un serveur local construit depuis `main` (avant #168) : après `POST /nouveau`, l'état partagé (`/api/lifecycle/state`) passe de 3 à 4 comptes, et le nouveau compte est actif. Nous n'avons volontairement fait aucune écriture sur l'instance publique avant le passage du jury.
 
-**Visibilité web, ce qui existe vraiment** : un dossier créé ou décidé en terminal est visible sur `/acces` et sur la carte d'équipe de `/hq` (cette carte arrive avec la fusion de `feat/cockpit-routes`). La PR #168 ajoute aussi le composant `CurlLiaisonPanel` (classement des parties jouées en curl, lu sur `GET /api/game/board`). Ce composant n'est monté sur aucun écran pour l'instant. L'accueil `/` du site montre la commande `curl` à copier, avec un bouton « Copier la commande curl » (tuile de la liaison satellite, fusion de `feat/cockpit-routes`).
+**Visibilité web** : ce que fait un POST se voit à la fois sur `/acces` et sur `/hq`.
+
+- **`/acces`** : le dossier créé ou décidé en terminal arrive sans recharger, par le flux SSE, côté membre comme côté QG.
+- **`/hq`** (Star Command) : la carte « L'équipe de l'expédition » liste le nouveau compte. Le panneau « Liaison satellite bas débit » (`CurlLiaisonPanel`, PR #175) affiche la commande pour créer son perso et la liste « Aventuriers en liaison » : jour, phase, score, rang et imprévu en cours de chaque partie jouée en curl. Le panneau relit `GET /api/game/board` toutes les 4 secondes. Sans partie, il affiche « Aucun aventurier en liaison pour l'instant : le premier curl -d apparaîtra ici. »
+- **`/`** : l'accueil montre la commande `curl` à copier, avec un bouton « Copier la commande curl ».
 
 ## Palier 4 : le panache
 
