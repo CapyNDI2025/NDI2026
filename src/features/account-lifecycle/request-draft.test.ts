@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { fakeStorage, throwingStorage } from '../../test/fake-storage.ts'
 import { clearDraft, hasInput, readDraft, writeDraft } from './request-draft.ts'
 import type { SavedDraft } from './request-draft.ts'
 import { EMPTY_DRAFT } from './validation.ts'
@@ -15,24 +16,6 @@ const FILLED: SavedDraft = {
     motivation: '',
   },
   step: 2,
-}
-
-function fakeStorage(initial: Readonly<Record<string, string>> = {}) {
-  const items = new Map<string, string>(Object.entries(initial))
-  return {
-    items,
-    getItem: vi.fn<(key: string) => string | null>((key) => items.get(key) ?? null),
-    setItem: vi.fn<(key: string, value: string) => void>((key, value) => {
-      items.set(key, value)
-    }),
-    removeItem: vi.fn<(key: string) => void>((key) => {
-      items.delete(key)
-    }),
-  }
-}
-
-const refuse = () => {
-  throw new Error('Accès au stockage refusé')
 }
 
 describe('request draft', () => {
@@ -89,10 +72,7 @@ describe('request draft', () => {
   })
 
   it('survives a storage that refuses every access', () => {
-    const storage = fakeStorage()
-    storage.getItem.mockImplementation(refuse)
-    storage.setItem.mockImplementation(refuse)
-    storage.removeItem.mockImplementation(refuse)
+    const storage = throwingStorage()
     expect(() => writeDraft(storage, FILLED)).not.toThrow()
     expect(() => clearDraft(storage)).not.toThrow()
     expect(readDraft(storage)).toBeNull()
