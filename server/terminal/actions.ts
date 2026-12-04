@@ -35,6 +35,12 @@ const ROLES: ReadonlyMap<string, ExpeditionRole> = new Map([
 ])
 
 const MAX_NAME = 40
+/**
+ * Caractères affichés sur deux colonnes (emoji, pictogrammes, idéogrammes) et leurs liants : le terminal
+ * compte une colonne par caractère, ils feraient déborder les 80 colonnes. Ni quantificateur ni groupe : pas de ReDoS.
+ */
+const WIDE_CHARS = /[\u{1100}-\u{115F}\u{2600}-\u{27BF}\u{2E80}-\u{A4CF}\u{AC00}-\u{D7A3}\u{F900}-\u{FAFF}\u{FF00}-\u{FF60}\u{FFE0}-\u{FFE6}\u{1F000}-\u{10FFFF}]/gu
+const JOINERS = /\u{200D}|\u{FE0E}|\u{FE0F}/gu
 const MIN_DAYS = 3
 const MAX_DAYS = 30
 const DEFAULT_DAYS = 7
@@ -94,7 +100,7 @@ export function requestFromForm(
 ): { readonly request: AccessRequest } | { readonly errors: readonly string[] } {
   const days = missionLength(form)
   if (days === null) return { errors: [`Durée invalide : jours=${MIN_DAYS} à ${MAX_DAYS} (${DEFAULT_DAYS} par défaut).`] }
-  const fullName = fit(clean(form.get('nom') ?? '').trim(), MAX_NAME)
+  const fullName = fit(clean(form.get('nom') ?? '').replaceAll(WIDE_CHARS, '').replaceAll(JOINERS, '').replaceAll(/\s+/g, ' ').trim(), MAX_NAME)
   const { request, errors } = validateRequest(
     {
       fullName,
