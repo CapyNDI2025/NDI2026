@@ -52,7 +52,7 @@ export function ShortcutsDialog({ open, onClose }: ShortcutsDialogProps) {
 
   return (
     <dialog ref={dialog} className={styles.dialog} aria-labelledby={titleId} onClose={handleClose}>
-      <h2 id={titleId} className={styles.title}>
+      <h2 id={titleId} className={shared.title}>
         Raccourcis clavier
       </h2>
       <dl className={styles.list}>

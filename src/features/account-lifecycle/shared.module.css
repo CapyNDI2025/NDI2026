@@ -87,13 +87,9 @@ h3.title {
   font-weight: 800;
 }
 
+/* Le survol ne touche que la bordure : les fonds posés par les modules (filtre actif, danger) restent lisibles. */
 @media (hover: hover) and (pointer: fine) {
   .button:hover:not(:disabled) {
-    background-color: var(--cockpit-cream);
-  }
-
-  .primary:hover:not(:disabled) {
-    background-color: var(--cockpit-teal);
     border-color: var(--cockpit-night);
   }
 }
@@ -141,6 +137,7 @@ h3.title {
 }
 
 .input {
+  min-height: 44px;
   background-color: var(--surface);
   color: var(--text);
   border: 1px solid var(--text-muted);
