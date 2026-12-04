@@ -50,7 +50,7 @@ const SECOND_LIFE: Partial<Readonly<Record<ProductId, SecondLifePlan>>> = {
     items: [
       { id: 'tests', source: 'fiche', title: 'Durabilité testée', body: 'Tests en laboratoire : résistance à l’abrasion, vieillissement accéléré, lavages répétés. Talon et pointe renforcés.' },
       { id: 'lavage', source: 'fiche', title: 'Entretien', body: 'Laver avant la première utilisation, puis en programme délicat. Ne pas nettoyer à sec.' },
-      { id: 'fin-de-vie', source: 'fiche', title: 'Fin de vie', body: '0,014 kg CO₂e sur les 1,45 kg du cycle de vie : l’impact se joue surtout à l’usage et au lavage.' },
+      { id: 'fin-de-vie', source: 'fiche', title: 'Fin de vie', body: '0,014 kg CO₂e, sur 1,45 kg CO₂e pour l’ensemble du cycle de vie (transport : 0,038 kg).' },
       { id: 'chiffon', source: 'conseil', title: 'Deuxième usage', body: 'Une paire trouée devient un chiffon pour lustrer la chaîne du gravel.' },
       { id: 'collecte', source: 'conseil', title: 'Recyclage', body: 'Textile usé : à déposer dans un point de collecte textile plutôt qu’à la poubelle.' },
     ],
