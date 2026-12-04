@@ -3,6 +3,8 @@ import { expect, onTestFinished } from 'vitest'
 import { seedState } from '../../src/features/account-lifecycle/seed.ts'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import { openDatabase } from '../db/database.ts'
+import { createRunRepository } from '../game/repository.ts'
+import { createGameService } from '../game/service.ts'
 import { createEventHub } from '../http/sse.ts'
 import { createLifecycleRepository } from '../lifecycle/repository.ts'
 import { createLifecycleService } from '../lifecycle/service.ts'
@@ -25,6 +27,13 @@ export function liveService() {
     ids: { next: () => `id-${(counter += 1)}` },
     realNow: () => TEST_NOW,
   })
+}
+
+/** Vrai service de jeu sur une base en mémoire, fermée en fin de test. */
+export function liveGame() {
+  const db = openDatabase(':memory:')
+  onTestFinished(() => db.close())
+  return createGameService(createRunRepository(db))
 }
 
 /** Règles du défi : texte brut sans balise HTML, chaque ligne sur 80 colonnes au plus. */

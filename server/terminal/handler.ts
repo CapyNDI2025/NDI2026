@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
+import type { GameService } from '../game/service.ts'
 import { sendText } from '../http/respond.ts'
 import { aventurierView } from './aventurier.ts'
 import { accountByNumber } from './dossiers.ts'
@@ -13,6 +14,7 @@ import { animationParts, stillText, type View } from './view.ts'
 
 export interface TerminalDeps {
   readonly service: WriteService
+  readonly game: GameService
   /** Délai entre deux images de la scène animée (raccourci dans les tests). */
   readonly frameDelayMs?: number
 }

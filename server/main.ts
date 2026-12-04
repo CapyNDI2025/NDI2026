@@ -1,9 +1,12 @@
 import { once } from 'node:events'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import type { LifecycleState } from '../src/features/account-lifecycle/types.ts'
 import { createApp } from './app.ts'
 import { type EnvironmentVariables, readConfig } from './config.ts'
 import { openDatabase } from './db/database.ts'
+import { createRunRepository } from './game/repository.ts'
+import { activeAccountIds, createGameService, type GameService } from './game/service.ts'
 import { clientKey, createRateLimiter } from './http/rate-limit.ts'
 import { sendError } from './http/respond.ts'
 import { createEventHub } from './http/sse.ts'
@@ -22,6 +25,15 @@ export interface RunningServer {
 
 /** Mutations par client : rafale de 30, puis une par seconde. */
 const MUTATION_LIMIT = { capacity: 30, refillPerSecond: 1 }
+
+/** Efface les parties des comptes fermés ou absents ; une erreur est journalisée, le tick suivant retente. */
+function pruneRuns(game: GameService, state: LifecycleState): void {
+  try {
+    game.prune(activeAccountIds(state))
+  } catch (error) {
+    console.error('[game] échec du nettoyage des parties, nouvel essai au prochain tick', error)
+  }
+}
 
 /** Écoute sur `host:port` (port 0 : port libre choisi par le système) et renvoie l'URL effective. */
 async function listen(server: Server, port: number, host: string): Promise<string> {
@@ -53,9 +65,11 @@ export async function start(env: EnvironmentVariables): Promise<RunningServer> {
     ids: createIdSource(),
     realNow: Date.now,
   })
+  const game = createGameService(createRunRepository(db))
+  pruneRuns(game, service.snapshot().state)
   const limiter = createRateLimiter(MUTATION_LIMIT)
   const app = createApp({
-    terminal: createTerminal({ service }),
+    terminal: createTerminal({ service, game }),
     distDir: config.distDir,
     revision: config.revision,
     registerRoutes: (router) => registerLifecycleRoutes(router, service, hub),
@@ -65,7 +79,10 @@ export async function start(env: EnvironmentVariables): Promise<RunningServer> {
     app(req, res).catch((error: unknown) => sendError(res, error))
   })
   const url = await listen(server, config.port, config.host)
-  const timer = setInterval(service.tick, config.tickIntervalMs)
+  const timer = setInterval(() => {
+    service.tick()
+    pruneRuns(game, service.snapshot().state)
+  }, config.tickIntervalMs)
   timer.unref()
   return {
     url,

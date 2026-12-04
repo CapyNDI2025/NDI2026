@@ -2,14 +2,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import { sendText } from '../http/respond.ts'
 import { startTestServer } from '../testing/http-server.ts'
-import { expectTerminalText, liveService } from '../testing/terminal.ts'
+import { expectTerminalText, liveGame, liveService } from '../testing/terminal.ts'
 import { createTerminal, type TerminalDeps } from './handler.ts'
 
 const CURL = { 'User-Agent': 'curl/8.5.0', Accept: '*/*' }
 
 /** Le terminal devant un faux site qui répond « site » à tout ce qu'il laisse passer. */
 async function start(service: TerminalDeps['service'] = liveService()): Promise<string> {
-  const terminal = createTerminal({ service, frameDelayMs: 1 })
+  const terminal = createTerminal({ service, game: liveGame(), frameDelayMs: 1 })
   const server = await startTestServer(async (req, res) => {
     if (!(await terminal(req, res))) sendText(res, 200, 'site')
   })
