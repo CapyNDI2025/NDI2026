@@ -59,6 +59,7 @@ export function MemberSpace({
         {isOnboarding && <OnboardingGuide account={account} busy={busy} onComplete={onCompleteStep} />}
         <ClosurePanel
           account={account}
+          now={now}
           earliestDate={earliestClosureDate(now)}
           countdown={closureCountdown(account, now)}
           canManage={status !== 'closed'}

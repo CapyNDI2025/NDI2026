@@ -96,7 +96,7 @@ export function LeadSpace({ titleRef, staffMember, accounts, now, inbox, busy, o
             return (
               <TeamRow key={account.id} member={member} open={open} onToggle={() => setOpenId(open ? null : account.id)}>
                 <ClosurePanel account={account} canManage={availableEvents(account, actor).length > 0} busy={busy}
-                  earliestDate={earliestClosureDate(now)} countdown={closureCountdown(account, now)}
+                  now={now} earliestDate={earliestClosureDate(now)} countdown={closureCountdown(account, now)}
                   onSchedule={(closeAt, retention) => onAction(account.id, { type: 'schedule_closure', closeAt, retention })}
                   onCancel={() => onAction(account.id, { type: 'cancel_closure' })} />
               </TeamRow>

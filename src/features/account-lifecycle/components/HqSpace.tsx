@@ -136,6 +136,7 @@ export function HqSpace({
               />
               <ClosurePanel
                 account={selected}
+                now={now}
                 canManage
                 busy={busy}
                 earliestDate={earliestClosureDate(now)}
