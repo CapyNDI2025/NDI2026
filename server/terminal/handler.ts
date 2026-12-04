@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { stripVTControlCharacters } from 'node:util'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import { sendText } from '../http/respond.ts'
 import { loadFrames, playAnimation } from './animation.ts'
@@ -57,6 +58,9 @@ const SCREEN_ROUTES: ReadonlyMap<string, Screen> = new Map(Object.entries({
 /** `true` si la requête a reçu sa version terminal, `false` pour laisser le site répondre. */
 export type TerminalHandler = (req: IncomingMessage, res: ServerResponse) => boolean | Promise<boolean>
 
+/** Équivalent HTTP de la variable `NO_COLOR` : `?nocolor` sur n'importe quel écran. */
+const NO_COLOR = /[?&]nocolor(?:[=&]|$)/
+
 function pathOf(req: IncomingMessage): string {
   return String(req.url).replace(/[?#].*$/, '')
 }
@@ -102,19 +106,21 @@ export function createTerminal({ service, frameDelayMs }: TerminalDeps): Termina
     if (!wantsTerminal(req.headers)) return false
     const site = siteUrl(req.headers)
     const segments = segmentsOf(path)
+    const plain = NO_COLOR.test(String(req.url))
     const written = req.method === 'POST' ? handlePost(req, segments, site, service) : null
     if (written === null && !isRead(req.method)) {
       res.setHeader('Allow', 'GET, HEAD')
       sendText(res, 405, 'Méthode non autorisée sur cet écran.\n')
       return true
     }
-    if (isAnimation(req.method, segments)) {
+    if (!plain && isAnimation(req.method, segments)) {
       const { state, now } = service.snapshot()
       await playAnimation(res, qrx16Parts(site, state, isoOf(now), FRAMES), frameDelayMs)
       return true
     }
     const { status, body } = (await written) ?? render(segments, { site, ...service.snapshot() })
-    sendText(res, status, body)
+    // Un seul point de sortie : sans couleurs, aucune séquence ANSI ne part, POST compris.
+    sendText(res, status, plain ? stripVTControlCharacters(body) : body)
     return true
   }
   // Comme le routeur de l'API : une erreur imprévue devient un 500, jamais un rejet non géré qui arrêterait Node.

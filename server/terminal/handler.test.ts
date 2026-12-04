@@ -71,6 +71,18 @@ describe('createTerminal', () => {
     expect((await fetch(`${url}/qrx16`, { method: 'HEAD', headers: CURL })).status).toBe(200)
   })
 
+  it.each(['/?nocolor', '/qrx16?nocolor', '/dossier/2?couleur=1&nocolor'])(
+    'serves %s without a single ANSI sequence (NO_COLOR)',
+    async (path) => {
+      const response = await fetch(`${await start()}${path}`, { headers: CURL })
+      const text = await response.text()
+
+      expect(response.status).toBe(200)
+      expect(text).toContain('NAMIBPULSE')
+      expect(text).not.toContain('\u001b')
+    },
+  )
+
   it.each(['/qrx16/1', '/dossier', '/dossier/99', '/dossier/abc', '/constructor', '/__proto__', '/equipe/1', '/mission/1'])(
     'answers %s with the terminal 404',
     async (path) => {
@@ -123,6 +135,15 @@ describe('terminal actions', () => {
     expect(applied.text).toContain('ADA LOVELACE · SCIENTIFIQUE')
     expect(applied.text).toContain('action=examiner')
     expect(await (await fetch(`${url}/equipe`, { headers: CURL })).text()).toContain('Ada Lovelace')
+  })
+
+  it('answers curl -d without colours too when asked', async () => {
+    const response = await fetch(`${await start()}/postuler?nocolor`, { method: 'POST', headers: FORM, body: 'nom=Grace Hopper&role=logistique' })
+    const text = await response.text()
+
+    expect(response.status).toBe(201)
+    expect(text).toContain('GRACE HOPPER')
+    expect(text).not.toContain('\u001b')
   })
 
   it('walks a dossier through the HQ decisions', async () => {

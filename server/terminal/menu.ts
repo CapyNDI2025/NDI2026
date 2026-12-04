@@ -14,22 +14,29 @@ export const SCREENS: readonly MenuEntry[] = [
   { label: "Registre de l'expédition, le même que sur /acces", path: '/equipe' },
   { label: 'Fiche et suivi du dossier n°2', path: '/dossier/2' },
   { label: 'QrX16, le robot de Léa, vous salue (animation 3 s)', path: '/qrx16' },
+  { label: 'Sans couleurs (NO_COLOR) : ajoutez ?nocolor à toute adresse', path: '/?nocolor' },
   { label: 'Accueil', path: '' },
 ]
 
 /** Marge des commandes dans un écran : deux espaces d'écran, deux de liste. */
 const COMMAND_MARGIN = 4
 
+/** URL à copier ; entre guillemets si elle a une query, que zsh prendrait pour un motif de fichiers. */
+function target(site: string, entry: MenuEntry): string {
+  const url = `${site}${entry.path}`
+  return url.includes('?') ? `"${url}"` : url
+}
+
 export function curlCommand(site: string, entry: MenuEntry): string {
   const data = entry.form === undefined ? '' : ` -d "${entry.form}"`
-  return `curl -sL${data} ${site}${entry.path}`
+  return `curl -sL${data} ${target(site, entry)}`
 }
 
 /** Commande sur une ligne, ou coupée avant l'URL par `\` si elle déborderait des 80 colonnes. */
 export function commandLines(site: string, entry: MenuEntry): readonly string[] {
   const command = curlCommand(site, entry)
   if (COMMAND_MARGIN + command.length <= WIDTH) return [command]
-  const url = `${site}${entry.path}`
+  const url = target(site, entry)
   return [`${command.slice(0, -url.length - 1)} \\`, `  ${url}`]
 }
 
