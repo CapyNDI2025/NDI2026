@@ -5,6 +5,7 @@ import { connectBrowserClient } from './features/account-lifecycle/create-client
 import { isAccessRoute } from './features/account-lifecycle/route.ts'
 import { ChangelogPage } from './features/changelog/components/ChangelogPage.tsx'
 import { CockpitRoute } from './features/cockpit/CockpitRoute.tsx'
+import { CurlLiaisonPanel } from './features/curl-link/CurlLiaisonPanel.tsx'
 import { DecathlonPage } from './features/decathlon/DecathlonPage.tsx'
 import { JourneyPathView } from './features/namib-pulse/components/JourneyPathView.tsx'
 import { StarCommandLiveView } from './features/namib-pulse/components/StarCommandLiveView.tsx'
@@ -61,7 +62,7 @@ function App() {
   if (isRoute(pathname, '/hq')) {
     return (
       <ErrorBoundary label="Star Command">
-        <StarCommandLiveView onNavigate={navigate} connect={connectBrowserClient} />
+        <StarCommandLiveView onNavigate={navigate} connect={connectBrowserClient} liaison={<CurlLiaisonPanel />} />
       </ErrorBoundary>
     )
   }

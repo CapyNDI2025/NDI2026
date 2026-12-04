@@ -8,18 +8,18 @@ export type SignedInUser = Account | StaffMember
 export interface CockpitVisitor {
   readonly displayName: string
   readonly roleLabel: string
-  readonly kind: 'member' | 'lead' | 'admin' | 'pending' | 'paused'
+  readonly kind: 'member' | 'lead' | 'admin' | 'pending' | 'paused' | 'closed'
 }
 
-/** Demande pas encore tranchée → `pending`, en pause → `paused` ; sinon le rôle, membre, même refusé ou fermé. */
+/** Demande pas encore tranchée → `pending`, en pause → `paused`, refusée ou fermée → `closed` ; sinon membre, même pendant le préavis de fermeture. */
 const ACCOUNT_KINDS: Readonly<Record<AccountStatus, CockpitVisitor['kind']>> = {
   submitted: 'pending',
   in_review: 'pending',
   paused: 'paused',
-  rejected: 'member',
+  rejected: 'closed',
   active: 'member',
   closure_scheduled: 'member',
-  closed: 'member',
+  closed: 'closed',
 }
 
 /** Comme l'écran d'accès : l'équipe du QG d'abord, puis les comptes. Identifiant inconnu → `null`. */

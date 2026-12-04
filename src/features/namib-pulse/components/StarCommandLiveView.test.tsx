@@ -32,6 +32,12 @@ describe('StarCommandLiveView', () => {
     expect(screen.queryByRole('region', { name: "L'équipe de l'expédition" })).not.toBeInTheDocument()
   })
 
+  it('places the satellite link it is given inside the page', () => {
+    render(<StarCommandLiveView onNavigate={vi.fn<(path: string) => void>()} liaison={<p>Liaison satellite</p>} />)
+
+    expect(within(screen.getByRole('main')).getByText('Liaison satellite')).toBeInTheDocument()
+  })
+
   it.each([
     [{ deadMan: { active: true, secondsRemaining: 0, sosDispatched: true } }, 'SOS TRANSMIS'],
     [{ deadMan: { active: true, secondsRemaining: 12, sosDispatched: false } }, 'VIE 12s'],
