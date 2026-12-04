@@ -22,4 +22,16 @@ describe('ComfortScope', () => {
     )
     expect(screen.getByText('Contenu').parentElement).not.toHaveAttribute('class')
   })
+
+  it.each([
+    [true, ['layout', String(styles.comfort)]],
+    [false, ['layout']],
+  ])('keeps the layout class given by the page (enabled: %s)', (enabled, classes) => {
+    render(
+      <ComfortScope enabled={enabled} className="layout">
+        <p>Contenu</p>
+      </ComfortScope>,
+    )
+    expect(screen.getByText('Contenu').parentElement).toHaveAttribute('class', classes.join(' '))
+  })
 })
