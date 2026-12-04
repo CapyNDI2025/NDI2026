@@ -13,6 +13,9 @@ import {
 } from './logic.ts'
 import styles from './DecathlonPage.module.css'
 
+/** Notes à la française : « 4,76/5 », pas « 4.76/5 ». */
+const RATING_FORMAT = new Intl.NumberFormat('fr-FR')
+
 export interface ResolvedSelection {
   readonly product: DecathlonProduct
   readonly model: ProductModel
@@ -86,7 +89,7 @@ export function ProductMainCard({
             <span className={styles.price}>{formatEuro(displayPrice)}</span>
             {sku.previousPrice ? <span className={styles.oldPrice}>{formatEuro(sku.previousPrice)}</span> : null}
             {discount > 0 ? <span className={styles.discount}>{`−${discount} %`}</span> : null}
-            <span className={styles.muted}>{`★ ${product.rating}/5 (${product.reviewCount} ${t('avis')})`}</span>
+            <span className={styles.muted}>{`★ ${RATING_FORMAT.format(product.rating)}/5 (${product.reviewCount} ${t('avis')})`}</span>
           </>
         )}
       </div>

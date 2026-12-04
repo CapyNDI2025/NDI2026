@@ -8,8 +8,8 @@ export function PartnerHeader(): ReactElement {
       <p className={styles.partnerKicker}>Équipement partenaire — Decathlon</p>
       <p className={styles.partnerTitle}>Le paquetage de l’explorateur</p>
       <p className={styles.partnerIntro}>
-        Chaque article a sa propre fiche : simple pour les chaussettes, technique pour le gravel. Tailles, entretien et
-        seconde vie suivent l’objet.
+        Ce que Léa emporte dans le Namib, article par article. Les chaussettes tiennent sur une fiche courte ; le gravel
+        a droit à sa géométrie complète, taille par taille.
       </p>
     </header>
   )

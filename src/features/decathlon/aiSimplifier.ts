@@ -3,9 +3,21 @@ export interface BrowserAISession {
   readonly destroy?: () => void
 }
 
+/** Langue d'entrée et de sortie annoncée au modèle du navigateur (Prompt API). */
+export interface BrowserAILanguages {
+  readonly expectedInputs: readonly { readonly type: 'text'; readonly languages: readonly string[] }[]
+  readonly expectedOutputs: readonly { readonly type: 'text'; readonly languages: readonly string[] }[]
+}
+
 export interface BrowserAIProvider {
-  readonly availability: () => Promise<string>
-  readonly create: (options?: { readonly systemPrompt?: string }) => Promise<BrowserAISession>
+  readonly availability: (options?: BrowserAILanguages) => Promise<string>
+  readonly create: (options?: BrowserAILanguages & { readonly systemPrompt?: string }) => Promise<BrowserAISession>
+}
+
+/** Fiches en français : sans langue annoncée, Chrome avertit dans la console et ne garantit pas la sortie. */
+export const FRENCH_TEXT: BrowserAILanguages = {
+  expectedInputs: [{ type: 'text', languages: ['fr'] }],
+  expectedOutputs: [{ type: 'text', languages: ['fr'] }],
 }
 
 export interface SimplificationResult {
@@ -16,7 +28,7 @@ export interface SimplificationResult {
 const TEEN_REPLACEMENTS: readonly (readonly [RegExp, string])[] = [
   [/tubeless-ready/gi, 'montables sans chambre à air'],
   [/freinage hydraulique(?:\s+à disques)?/gi, 'freins puissants même sous la pluie'],
-  [/sram apex(?: mécanique)? 1x12(?:\s+vitesses)?/gi, '12 vitesses simples sur un seul levier'],
+  [/sram apex(?: mécanique)? 1x12(?:v\b|\s+vitesses)?/gi, '12 vitesses simples sur un seul levier'],
   [/bikepacking/gi, 'voyage à vélo avec sacoches'],
   [/bouclette haute densité/gi, 'tissu épais et moelleux'],
   [/bouclette/gi, 'tissu épais et doux'],
@@ -69,15 +81,13 @@ function applyReplacements(text: string, pairs: readonly (readonly [RegExp, stri
 
 function toBabyTalk(text: string, step: number): string {
   const tokens = text.split(/\s+/).filter((token) => token.length > 0)
-  if (tokens.length === 0) return ''
-
   const translated = tokens.map((token, idx) => {
     const trailingPunct = /[.,!?;:]+$/.exec(token)?.[0] ?? ''
     if (idx === 0 || step >= 5) {
       return `gougougaga${trailingPunct}`
     }
-    const pick = BABY_SYLLABLES[(idx + step) % BABY_SYLLABLES.length] ?? 'gougougaga'
-    return `${pick}${trailingPunct}`
+    // Le modulo garde l'indice dans le tableau : la syllabe existe toujours.
+    return `${BABY_SYLLABLES[(idx + step) % BABY_SYLLABLES.length]}${trailingPunct}`
   })
 
   return translated.join(' ')
@@ -122,11 +132,12 @@ async function tryBrowserAI(
   rawText: string,
   step: number,
 ): Promise<string | null> {
-  const status = await provider.availability()
+  const status = await provider.availability(FRENCH_TEXT)
   if (status !== 'available' && status !== 'readily') {
     return null
   }
   const session = await provider.create({
+    ...FRENCH_TEXT,
     systemPrompt:
       'Réécris en français pour la tranche d’âge demandée sans supprimer les informations importantes.',
   })
