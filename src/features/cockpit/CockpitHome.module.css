@@ -1,0 +1,149 @@
+/* Alias à repli sur les jetons existants, puis coque AppShell repeinte localement aux couleurs du sujet 2018. */
+.theme {
+  --c-night: var(--cockpit-night, var(--namib-watch-screen));
+  --c-teal: var(--cockpit-teal, var(--namib-blue));
+  --c-moon: var(--cockpit-moon, var(--namib-gold-bg));
+  --c-radius: var(--cockpit-radius, var(--radius-md));
+  --bg: color-mix(in srgb, var(--cockpit-sand, var(--pulse-clay)) 30%, var(--namib-bg));
+  --surface: var(--namib-bg);
+  --surface-hover: var(--cockpit-cream, var(--pulse-clay));
+  --text: var(--cockpit-ink, var(--namib-ink));
+  --text-muted: var(--cockpit-ink-soft, var(--namib-ink-muted));
+  --accent: var(--cockpit-teal-ink, var(--pulse-oasis-dark));
+  --border: color-mix(in srgb, var(--text) 16%, transparent);
+  --font-body: var(--cockpit-font, ui-rounded, 'Nunito', system-ui, sans-serif);
+  --font-display: var(--font-body);
+  color-scheme: light;
+}
+
+.page,
+.hero,
+.welcome,
+.tiles {
+  display: grid;
+  gap: 28px;
+}
+
+.hero {
+  position: relative;
+  gap: 18px;
+  overflow: hidden;
+  padding: clamp(16px, 5vw, 44px);
+  border-radius: var(--cockpit-radius-lg, var(--radius-md));
+  background: radial-gradient(120% 90% at 85% 0%, var(--cockpit-night-soft, var(--namib-watch-bezel)), var(--c-night) 60%);
+  color: var(--cockpit-on-dark, var(--namib-bg));
+}
+
+.moon {
+  position: absolute;
+  inset: 20px clamp(16px, 5vw, 44px) auto auto;
+  width: clamp(40px, 9vw, 72px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--namib-bg), var(--c-moon) 60%);
+  box-shadow: 0 0 48px 8px color-mix(in srgb, var(--c-moon) 35%, transparent);
+}
+
+.kicker,
+.heading {
+  margin: 0;
+  padding-right: 64px;
+  color: var(--c-teal);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.heading {
+  color: var(--accent);
+}
+
+.title {
+  max-width: 21ch;
+  margin: 0;
+  padding: 16px 20px;
+  border-radius: var(--c-radius);
+  background: var(--c-teal);
+  color: var(--c-night);
+  font-size: clamp(24px, 5.2vw, 40px);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.welcome {
+  gap: 6px;
+  max-width: 62ch;
+}
+
+.welcome p {
+  margin: 0;
+}
+
+.greeting {
+  font-size: clamp(20px, 4vw, 26px);
+  font-weight: 700;
+}
+
+.cta {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: var(--c-moon);
+  color: var(--c-night);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.demo {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.tiles {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  height: 100%;
+  padding: 18px;
+  border-radius: var(--c-radius);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: var(--cockpit-shadow, var(--namib-shadow-card));
+}
+
+.tileIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--c-teal);
+  color: var(--c-night);
+}
+
+.tileText {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.cta:focus-visible,
+.tile:focus-visible {
+  outline: 3px solid var(--c-teal);
+  outline-offset: 3px;
+}
