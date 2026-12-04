@@ -6,6 +6,7 @@ import { focusTarget } from './features/account-lifecycle/keyboard/useShortcuts.
 import { isAccessRoute } from './features/account-lifecycle/route.ts'
 import { ChangelogPage } from './features/changelog/components/ChangelogPage.tsx'
 import { CockpitRoute } from './features/cockpit/CockpitRoute.tsx'
+import { VoyageGate } from './features/cockpit/VoyageGate.tsx'
 import { CurlLiaisonPanel } from './features/curl-link/CurlLiaisonPanel.tsx'
 import { DecathlonPage } from './features/decathlon/DecathlonPage.tsx'
 import { JourneyPathView } from './features/namib-pulse/components/JourneyPathView.tsx'
@@ -97,7 +98,9 @@ function App() {
   if (isRoute(pathname, '/voyage')) {
     return (
       <ErrorBoundary label="NamibPulse">
-        <JourneyPathView onNavigate={navigateTo} />
+        <VoyageGate>
+          <JourneyPathView onNavigate={navigateTo} />
+        </VoyageGate>
       </ErrorBoundary>
     )
   }
