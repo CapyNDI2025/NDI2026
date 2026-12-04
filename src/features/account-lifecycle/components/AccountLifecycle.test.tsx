@@ -293,6 +293,10 @@ describe('AccountLifecycle', () => {
     await user.paste('Noa')
     expect(readDraft(sessionStorage)).not.toBeNull()
     await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    await user.click(screen.getByRole('button', { name: 'Continuer la saisie' }))
+    expect(readDraft(sessionStorage)).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    await user.click(screen.getByRole('button', { name: 'Oui, abandonner' }))
     expect(readDraft(sessionStorage)).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Demander un accès' }))
@@ -329,6 +333,7 @@ describe('AccountLifecycle', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Les informations envoyées sont invalides.')
 
     await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    await user.click(screen.getByRole('button', { name: 'Oui, abandonner' }))
     expect(screen.getByRole('alert')).toBeEmptyDOMElement()
   })
 

@@ -165,10 +165,38 @@ describe('RequestForm', () => {
     expect(screen.getByRole('button', { name: 'Annuler' })).toBeEnabled()
   })
 
-  it('calls onCancel', async () => {
+  it('cancels straight away when nothing was typed', async () => {
     const { user, onCancel } = setup()
     await user.click(screen.getByRole('button', { name: 'Annuler' }))
     expect(onCancel).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('asks before abandoning typed input, focuses the confirmation and keeps typing on request', async () => {
+    const { user, onCancel } = setup()
+    await pasteInto(user, screen.getByLabelText(/^Nom complet/), 'Ada')
+    const cancel = screen.getByRole('button', { name: 'Annuler' })
+    await user.click(cancel)
+
+    expect(onCancel).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent('Abandonner la demande ?')
+    expect(screen.getByRole('button', { name: 'Oui, abandonner' })).toHaveFocus()
+    expect(cancel).toHaveAttribute('aria-expanded', 'true')
+
+    await user.click(screen.getByRole('button', { name: 'Continuer la saisie' }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(cancel).toHaveFocus()
+    expect(screen.getByLabelText(/^Nom complet/)).toHaveValue('Ada')
+    expect(onCancel).not.toHaveBeenCalled()
+  })
+
+  it('abandons the request once confirmed', async () => {
+    const { user, onCancel } = setup()
+    await pasteInto(user, screen.getByLabelText(/^Nom complet/), 'Ada')
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    await user.click(screen.getByRole('button', { name: 'Oui, abandonner' }))
+    expect(onCancel).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('marks every required field with a visible text and aria-required', async () => {
