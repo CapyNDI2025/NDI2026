@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AdminOnly } from './components/AdminOnly.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { AccessPage } from './features/account-lifecycle/components/AccessPage.tsx'
 import { connectBrowserClient } from './features/account-lifecycle/create-client.ts'
@@ -66,7 +67,9 @@ function App() {
   if (isRoute(pathname, '/log')) {
     return (
       <ErrorBoundary label="Journal des déploiements">
-        <ChangelogPage />
+        <AdminOnly current="log" title="Journal réservé à l'administration du QG">
+          <ChangelogPage />
+        </AdminOnly>
       </ErrorBoundary>
     )
   }
