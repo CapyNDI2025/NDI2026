@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { AppShell } from './AppShell.tsx'
+import styles from './AppShell.module.css'
 
 describe('AppShell', () => {
   it('exposes banner, main and contentinfo landmarks', () => {
@@ -33,6 +34,16 @@ describe('AppShell', () => {
 
     expect(screen.getByRole('banner')).toContainElement(screen.getByRole('button', { name: 'Action' }))
     expect(screen.getByRole('main')).toContainElement(screen.getByRole('heading', { name: 'Titre' }))
+  })
+
+  it.each([
+    [undefined, String(styles.main)],
+    ['page', String(styles.main)],
+    ['immersive', String(styles.immersive)],
+  ] as const)('lays the main content out as %s', (layout, className) => {
+    render(<AppShell layout={layout}>Contenu</AppShell>)
+
+    expect(screen.getByRole('main')).toHaveClass(className)
   })
 
   it('omits the actions area when none is given', () => {

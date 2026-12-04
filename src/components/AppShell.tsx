@@ -7,13 +7,15 @@ import { ShellNav, type ShellPage } from './ShellNav.tsx'
 
 interface AppShellProps {
   readonly children: ReactNode
+  /** `immersive` : la vue occupe toute la largeur et toute la hauteur entre le bandeau et le pied (parcours, montre, QG). */
+  readonly layout?: 'page' | 'immersive'
   readonly headerActions?: ReactNode
   readonly current?: ShellPage
   /** Qui est connecté. Par défaut, le compte de la session de l'onglet, qui ne se connecte au QG que si une session existe. */
   readonly identity?: ReactNode
 }
 
-export function AppShell({ children, headerActions, current, identity }: AppShellProps) {
+export function AppShell({ children, headerActions, current, identity, layout = 'page' }: AppShellProps) {
   return (
     <div className={styles.shell}>
       <a className={styles.skipLink} href="#contenu">
@@ -31,7 +33,7 @@ export function AppShell({ children, headerActions, current, identity }: AppShel
           <ErrorBoundary label="Identité">{identity ?? <CurrentIdentity />}</ErrorBoundary>
         </div>
       </header>
-      <main id="contenu" tabIndex={-1} className={`${styles.inner} ${styles.main}`}>
+      <main id="contenu" tabIndex={-1} className={layout === 'page' ? `${styles.inner} ${styles.main}` : styles.immersive}>
         {children}
       </main>
       <footer className={styles.footer}>
