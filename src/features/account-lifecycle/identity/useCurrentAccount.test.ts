@@ -5,10 +5,13 @@ import { ADMIN, makeAccount, makeState, NOW } from '../../../test/lifecycle-fixt
 import { ClientError } from '../client.ts'
 import type { LifecycleClient, LifecycleSnapshot } from '../client.ts'
 import { SESSION_KEY } from '../config.ts'
+import { connectBrowserClient } from '../create-client.ts'
 import { writeSession } from '../session.ts'
 import type { LifecycleState } from '../types.ts'
 import type { Connection } from '../useConnection.ts'
 import { useCurrentAccount } from './useCurrentAccount.ts'
+
+vi.mock('../create-client.ts', () => ({ connectBrowserClient: vi.fn<() => Promise<LifecycleClient>>() }))
 
 const LEA = makeAccount({ id: 'demo-member', status: 'active' })
 const STATE = makeState({ accounts: [LEA] })
@@ -79,9 +82,13 @@ describe('useCurrentAccount', () => {
     await waitFor(() => expect(result.current).toEqual({ account: null, loading: false }))
   })
 
-  it('reads the session of the browser tab by default', () => {
-    const { result } = renderHook(() => useCurrentAccount())
+  it('shares one browser client between every reader of the tab session by default', async () => {
+    vi.mocked(connectBrowserClient).mockResolvedValue(liveClient().client)
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ userId: LEA.id }))
+    const { result } = renderHook(() => [useCurrentAccount(), useCurrentAccount()])
 
-    expect(result.current).toEqual({ account: null, loading: false })
+    await waitFor(() => expect(result.current).toEqual([{ account: LEA, loading: false }, { account: LEA, loading: false }]))
+    expect(connectBrowserClient).toHaveBeenCalledOnce()
+    sessionStorage.clear()
   })
 })

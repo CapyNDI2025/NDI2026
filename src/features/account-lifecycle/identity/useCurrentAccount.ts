@@ -12,7 +12,7 @@ import type { SignedInUser } from './visitor.ts'
 export interface CurrentAccountOptions {
   /** Connexion déjà ouverte par la page, réutilisée telle quelle : aucun second client, aucun second flux. */
   readonly connection?: Connection
-  /** Sans `connection`, le hook se connecte lui-même, et seulement si une session existe (`connectBrowserClient` par défaut). */
+  /** Sans `connection`, le hook se connecte lui-même, seulement si une session existe (par défaut, client partagé par la page). */
   readonly connect?: () => Promise<LifecycleClient>
   /** Stockage de la session, le `sessionStorage` de l'onglet par défaut. */
   readonly storage?: Pick<Storage, 'getItem'>
@@ -27,8 +27,12 @@ export interface CurrentAccount {
 
 const SIGNED_OUT: CurrentAccount = { account: null, loading: false }
 
+/** Client par défaut, unique pour la page : le badge de l'en-tête et l'écran qui lit le compte ne font qu'un flux. */
+let sharedClient: Promise<LifecycleClient> | null = null
+const connectShared = (): Promise<LifecycleClient> => (sharedClient ??= connectBrowserClient())
+
 /** Compte connecté dans l'onglet, en direct : connexion et déconnexion de l'onglet, décisions du QG reçues par le client. */
-export function useCurrentAccount({ connection, connect = connectBrowserClient, storage = tabStorage }: CurrentAccountOptions = {}): CurrentAccount {
+export function useCurrentAccount({ connection, connect = connectShared, storage = tabStorage }: CurrentAccountOptions = {}): CurrentAccount {
   const userId = useSyncExternalStore(subscribeSession, () => readSession(storage)?.userId ?? null)
   const own = useConnection(connect, connection === undefined && userId !== null)
   const current = connection === undefined ? own : connection
