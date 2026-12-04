@@ -32,7 +32,7 @@ La page présélectionne l'article demandé (`?article=`, `gearLink.ts`). Un ban
 | Bracelet de rechange pour NamibPulse X1, 22 mm | « Ouvrir la NamibPulse X1 » (`/montre`) |
 | Gourde Jidoka 0,75 L, arrêt sur défaut | « Voir l’alerte « Gourde vide » de la montre » (`/montre`) |
 
-Depuis la vague J, la fiche va jusqu'aux bords de l'écran, sans feuille posée sur le fond de nuit, et l'article affiché reste dans l'adresse (`?article=`).
+La fiche va jusqu'aux bords de l'écran, sans feuille posée sur le fond de nuit, et l'article affiché reste dans l'adresse (`?article=`).
 
 La page garde son identité Decathlon : l'orange de la marque en couleur d'accent, et les photos officielles servies par `contents.mediadecathlon.com`.
 

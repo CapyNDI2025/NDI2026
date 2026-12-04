@@ -90,7 +90,7 @@ Miroir de secours, à n'utiliser que si la production ne répond pas : <https://
 | `/log` | <https://ndi2026.picokeebs.fr/log> | Ce que chaque merge sur `main` a mis en ligne. Réservé à l'administration du QG (Camille Durand) | Toyota (traçabilité) |
 | terminal | `curl -sL --max-time 10 https://ndi2026.picokeebs.fr/` | Le même cockpit en texte sur 80 colonnes ; l'accueil liste les commandes | curl-moi ça |
 
-L'interface de la vague J, écran par écran :
+L'interface, écran par écran :
 
 - **Bandeau commun** : un aplat nuit, sans halo. Le slogan est masqué sur téléphone.
 - **Accueil** : un héros sans plaque ni lueur, avec le titre et le registre des comptes de démo. Une carte à part donne la commande du terminal.
