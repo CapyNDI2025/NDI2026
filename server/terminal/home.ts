@@ -59,7 +59,7 @@ export function actionEntries(state: LifecycleState): readonly MenuEntry[] {
 
 export function homeScreen(site: string, state: LifecycleState): string {
   return screen([
-    banner('NAMIB FLOW', 'Station QG · version terminal'),
+    banner('Liaison satellite bas débit'),
     HORIZON.map(([line, tone]) => paint(line, tone)),
     [''],
     indent(PURPOSE),

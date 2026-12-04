@@ -7,18 +7,18 @@ const plain = (lines: readonly string[]) => lines.map((line) => stripVTControlCh
 
 describe('layout', () => {
   it('draws a full-width banner with the title left and the subtitle right', () => {
-    const [top, middle, bottom] = plain(banner('NAMIB FLOW', 'Station QG'))
+    const [top, middle, bottom] = plain(banner('Station QG'))
 
     expect(top).toBe(`╭${'─'.repeat(WIDTH - 2)}╮`)
-    expect(middle).toMatch(/^│ NAMIB FLOW +Station QG │$/)
+    expect(middle).toMatch(/^│ NAMIBPULSE +Station QG │$/)
     expect(middle).toHaveLength(WIDTH)
     expect(bottom).toBe(`╰${'─'.repeat(WIDTH - 2)}╯`)
   })
 
-  it('keeps at least one space between an oversized title and subtitle', () => {
-    const [, middle] = plain(banner('T'.repeat(60), 'S'.repeat(30)))
+  it('keeps at least one space between the brand and an oversized subtitle', () => {
+    const [, middle] = plain(banner('S'.repeat(70)))
 
-    expect(middle).toContain(`${'T'.repeat(60)} ${'S'.repeat(30)}`)
+    expect(middle).toContain(`NAMIBPULSE ${'S'.repeat(70)}`)
   })
 
   it('renders rules, headings and indented blocks', () => {

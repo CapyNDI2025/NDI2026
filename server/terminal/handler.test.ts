@@ -23,7 +23,7 @@ describe('createTerminal', () => {
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8')
     expect(response.headers.get('vary')).toBe('Accept, User-Agent')
-    expect(expectTerminalText(await response.text())).toContain('NAMIB FLOW')
+    expect(expectTerminalText(await response.text())).toContain('NAMIBPULSE')
   })
 
   it('leaves browsers, the API, health probes and files to the site', async () => {

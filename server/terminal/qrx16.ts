@@ -27,7 +27,7 @@ export function bubble(text: string): readonly string[] {
 export function qrx16Parts(site: string, state: LifecycleState, nowIso: string, frames: readonly string[]) {
   const guidance = getMascotGuidance(createInitialMissionState(nowIso)).message
   return {
-    head: screen([banner('NAMIB FLOW', 'QrX16 · compagnon de terrain')]),
+    head: screen([banner('QrX16 · robot-mule de Léa')]),
     frames,
     tail: screen([indent(bubble(`${INTRO} ${guidance}`)), [''], indent([liveSummary(state)]), commandsFooter(site)]),
   }

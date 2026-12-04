@@ -8,7 +8,7 @@ describe('homeScreen', () => {
   it('names the app, states its purpose in three lines and lists the commands', () => {
     const text = expectTerminalText(homeScreen('https://namib.example.org', demoState()))
 
-    expect(text).toContain('NAMIB FLOW')
+    expect(text).toContain('NAMIBPULSE')
     expect(text).toContain('121 jours seule dans le désert du Namib')
     expect(text).toContain('QG Star Command')
     expect(text).toContain('mêmes données que le site')

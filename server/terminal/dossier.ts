@@ -70,7 +70,7 @@ export function dossierScreen(
   const number = numberOf(state, account.id)
   const decisions = decisionEntries(state, account, number)
   return screen([
-    banner('NAMIB FLOW', `Dossier n°${number}`),
+    banner(`Dossier n°${number}`),
     [''],
     notice.length > 0 ? [...indent(notice), ''] : [],
     [heading(`${fit(clean(request.fullName), 40)} · ${EXPEDITION_ROLE_LABELS[request.expeditionRole]}`)],

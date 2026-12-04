@@ -49,7 +49,7 @@ export function missionScreen(site: string, nowIso: string): string {
   const state = createInitialMissionState(nowIso)
   const guidance = getMascotGuidance(state)
   return screen([
-    banner('NAMIB FLOW', `Cockpit de Léa · Jour ${state.dayNumber}/${MISSION_DAYS}`),
+    banner(`Cockpit de Léa · Jour ${state.dayNumber}/${MISSION_DAYS}`),
     [''],
     indent([`${paint('[o_o] QrX16', 'mint')}  ${gauge((state.dayNumber / MISSION_DAYS) * 100, 40, 'dune')}`]),
     indent(wrap(`« ${guidance.message} »`, 74).map((line) => paint(line, 'sand'))),

@@ -34,7 +34,7 @@ export function teamScreen(site: string, state: LifecycleState): string {
     ])
   })
   return screen([
-    banner('NAMIB FLOW', "Registre de l'expédition"),
+    banner("Registre de l'expédition"),
     [''],
     indent([liveSummary(state), '']),
     [heading("Membres de l'expédition")],

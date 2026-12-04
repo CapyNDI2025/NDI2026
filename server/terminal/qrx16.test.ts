@@ -21,7 +21,7 @@ describe('qrx16', () => {
   it('introduces the robot with its guidance of the day and the live register', () => {
     const { head, frames, tail } = qrx16Parts(SITE, demoState(), NOW, ['a'])
 
-    expect(expectTerminalText(head)).toContain('QrX16 · compagnon de terrain')
+    expect(expectTerminalText(head)).toContain('QrX16 · robot-mule de Léa')
     expect(frames).toEqual(['a'])
     expect(expectTerminalText(tail)).toMatch(/Je suis QrX16, le robot compagnon de Léa/)
     expect(stripVTControlCharacters(tail)).toContain('Reste concentré')
