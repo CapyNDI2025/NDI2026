@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import {
   Backpack,
   BookOpen,
@@ -251,20 +251,55 @@ interface ProductVisualProps extends TextHelper {
   readonly model: ProductModel
 }
 
+interface GalleryState {
+  readonly modelId: string
+  readonly index: number
+  readonly broken: boolean
+}
+
 export function ProductVisual({ product, model, t }: ProductVisualProps): ReactElement {
-  const firstImage = model.images[0]
-  if (firstImage) {
+  const [gallery, setGallery] = useState<GalleryState>({ modelId: model.id, index: 0, broken: false })
+  const isSameModel = gallery.modelId === model.id
+  const activeIndex = isSameModel && gallery.index < model.images.length ? gallery.index : 0
+  const isBroken = isSameModel && gallery.broken
+  const activeSrc = model.images[activeIndex]
+
+  if (!activeSrc || isBroken) {
     return (
-      <div className={styles.mediaBox}>
-        <img src={firstImage} alt={product.name} />
+      <div className={`${styles.mediaBox} ${styles.artworkBox}`}>
+        {renderArtworkIcon(product.kind)}
+        <span className={styles.artworkCaption}>{`${t(product.brand)} · ${t(model.colorLabel)}`}</span>
       </div>
     )
   }
 
   return (
-    <div className={`${styles.mediaBox} ${styles.artworkBox}`}>
-      {renderArtworkIcon(product.kind)}
-      <span className={styles.artworkCaption}>{`${t(product.brand)} · ${t(model.colorLabel)}`}</span>
+    <div className={styles.galleryWrap}>
+      <div className={styles.mediaBox}>
+        <img
+          src={activeSrc}
+          alt={`${product.name} — ${model.colorLabel} (${activeIndex + 1}/${model.images.length})`}
+          fetchPriority="high"
+          decoding="async"
+          onError={() => setGallery({ modelId: model.id, index: activeIndex, broken: true })}
+        />
+      </div>
+      {model.images.length > 1 ? (
+        <fieldset className={styles.thumbStrip} aria-label="Angles du produit">
+          {model.images.map((src, idx) => (
+            <button
+              key={src}
+              type="button"
+              className={styles.thumbBtn}
+              aria-pressed={idx === activeIndex}
+              aria-label={`Photo ${idx + 1} sur ${model.images.length}`}
+              onClick={() => setGallery({ modelId: model.id, index: idx, broken: false })}
+            >
+              <img src={src} alt="" fetchPriority="low" decoding="async" />
+            </button>
+          ))}
+        </fieldset>
+      ) : null}
     </div>
   )
 }

@@ -129,4 +129,23 @@ describe('DecathlonControls', () => {
     fireEvent.change(screen.getByRole('slider', { name: /Taille du cycliste/i }), { target: { value: '185' } })
     expect(onChangeHeight).toHaveBeenCalledWith(185)
   })
+
+  it('switches multi-angle photos in ProductVisual and falls back gracefully on image error', async () => {
+    const user = userEvent.setup()
+    const bike = DECATHLON_CATALOG[1]!
+
+    render(<ProductVisual product={bike} model={bike.models[0]!} t={identity} />)
+
+    const mainImg = screen.getByRole('img', { name: /Vélo gravel SRAM Apex/i })
+    expect(mainImg).toHaveAttribute('src', bike.models[0]!.images[0])
+    expect(mainImg).toHaveAttribute('fetchpriority', 'high')
+
+    const secondThumb = screen.getByRole('button', { name: /Photo 2 sur 4/i })
+    await user.click(secondThumb)
+    expect(secondThumb).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('img', { name: /Vélo gravel SRAM Apex/i })).toHaveAttribute('src', bike.models[0]!.images[1])
+
+    fireEvent.error(screen.getByRole('img', { name: /Vélo gravel SRAM Apex/i }))
+    expect(screen.getByText(/VAN RYSEL · beige crème/i)).toBeInTheDocument()
+  })
 })

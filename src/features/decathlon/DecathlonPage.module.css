@@ -236,7 +236,26 @@
 .page[data-wear-zone='head'] .mediaBox { aspect-ratio: 16 / 9; max-height: 220px; border-radius: 48px 48px 10px 10px; }
 .page[data-wear-zone='wrist'] .mediaBox { aspect-ratio: 1 / 1; max-width: 240px; margin: 0 auto; border-radius: 50%; border: 6px solid var(--line); }
 .page[data-wear-zone='back'] .mediaBox { aspect-ratio: 3 / 4; max-height: 360px; border-radius: 32px 32px 14px 14px; }
+.galleryWrap { display: flex; flex-direction: column; gap: 12px; }
 .mediaBox img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.thumbStrip { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; border: 0; margin: 0; padding: 0; }
+.thumbBtn {
+  width: 56px;
+  height: 56px;
+  padding: 4px;
+  background: var(--text);
+  border: 2px solid var(--line);
+  border-radius: var(--control-radius);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 160ms var(--ease-out), border-color 180ms ease, box-shadow 180ms ease;
+}
+.thumbBtn:active { transform: scale(0.95); }
+.thumbBtn[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.thumbBtn img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .artworkBox { flex-direction: column; gap: 10px; color: var(--ink); background: var(--pill-bg); }
 .artworkCaption { font-family: var(--font-mono); font-size: 0.82rem; color: var(--ink-muted); }
 
@@ -264,6 +283,6 @@
   .btn:hover:not([aria-pressed='true']):not([aria-selected='true']) { background: var(--pill-hover); color: var(--ink); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .page, .toolbar, .card, .btn { transition: opacity 160ms ease; }
-  .btn:active { transform: none; }
+  .page, .toolbar, .card, .btn, .thumbBtn { transition: opacity 160ms ease; }
+  .btn:active, .thumbBtn:active { transform: none; }
 }
