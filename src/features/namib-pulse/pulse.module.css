@@ -29,7 +29,8 @@
 .mascotBubble { flex: 1; background-color: var(--namib-bg); border: 2px solid var(--namib-border); border-radius: var(--radius-md); padding: 8px 12px; font-size: 14px; font-weight: 700; box-shadow: var(--namib-shadow-card); }
 
 .sheet { flex: 1; display: flex; flex-direction: column; justify-content: space-between; background-color: var(--namib-bg); overflow: clip; animation: sheetIn 220ms var(--ease-out); }
-.sheetBody { padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+.sheetBody { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+.stepScene { flex: 1; min-height: 148px; display: flex; align-items: center; justify-content: center; padding: 6px 0 2px; }
 .sheetTop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .card { background-color: var(--namib-bg); border: 2px solid var(--namib-border); border-radius: var(--radius-md); padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--namib-shadow-card); }
 .title { font-family: var(--font-display); font-size: 22px; font-weight: 700; margin: 0; color: var(--namib-ink); }

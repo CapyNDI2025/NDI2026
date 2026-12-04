@@ -1,12 +1,13 @@
 import { ArrowLeft, Check } from 'lucide-react'
 import { CROSSING_TICKS, JOURNEY_STEPS } from '../defaults.ts'
-import { PACK_LIMIT_KG, formatKg, packWeightKg } from '../pack.ts'
+import { PACK_LIMIT_KG, formatKg, isPackReady, packWeightKg } from '../pack.ts'
 import { describeStepGoal } from '../progress.ts'
 import type { ChecklistItem, ExpeditionMode, JourneyStepId, NamibPulseState, PackItem } from '../types.ts'
 import styles from '../pulse.module.css'
 import { HydrationEnergyStep, StressLockStep } from './BiometricSteps.tsx'
 import { MetricIcon, StepIllustration } from './IllustratedIcons.tsx'
 import { RaidVictory } from './RaidVictory.tsx'
+import { CampScene, CompassScene, PackScene } from './StepScene.tsx'
 
 export interface StepSheetProps {
   readonly state: NamibPulseState
@@ -63,7 +64,14 @@ function ChecklistTiles({
 function renderBody(props: StepSheetProps) {
   const { state, stepId } = props
   if (stepId === 'camp-check') {
-    return <ChecklistTiles items={state.campTasks} onToggle={props.onToggleCamp} />
+    return (
+      <>
+        <ChecklistTiles items={state.campTasks} onToggle={props.onToggleCamp} />
+        <div className={styles.stepScene}>
+          <CampScene tasks={state.campTasks} />
+        </div>
+      </>
+    )
   }
   if (stepId === 'pack-prep') {
     return (
@@ -89,6 +97,9 @@ function renderBody(props: StepSheetProps) {
         </div>
         <PackWeight items={state.packItems} />
         <ChecklistTiles items={state.packItems.map((i) => ({ ...i, label: `${i.label} (${formatKg(i.weightKg)})` }))} onToggle={props.onTogglePack} />
+        <div className={styles.stepScene}>
+          <PackScene weightKg={packWeightKg(state.packItems)} limitKg={PACK_LIMIT_KG} ready={isPackReady(state.packItems)} />
+        </div>
       </>
     )
   }
@@ -109,17 +120,22 @@ function renderBody(props: StepSheetProps) {
   }
   if (stepId === 'desert-nav') {
     return (
-      <div className={styles.card}>
-        <div className={styles.sheetTop}>
-          <span className={styles.hudPill}>{state.headingLabel}</span>
-          <span className={styles.hudPill}><MetricIcon kind="temp" /> {state.watch.ambientTempC} °C</span>
+      <>
+        <div className={styles.card}>
+          <div className={styles.sheetTop}>
+            <span className={styles.hudPill}>{state.headingLabel}</span>
+            <span className={styles.hudPill}><MetricIcon kind="temp" /> {state.watch.ambientTempC} °C</span>
+          </div>
+          <strong>GPS : {state.gpsCoords}</strong>
+          <div className={styles.gaugeTrack} aria-hidden="true">
+            <div className={`${styles.gaugeFill} ${styles.fillAmber}`} style={{ transform: `scaleX(${state.crossing.walkedTicks / CROSSING_TICKS})` }} />
+          </div>
+          <p className={styles.muted}>La montre vous guide vers la balise. Restez attentif au terrain.</p>
         </div>
-        <strong>GPS : {state.gpsCoords}</strong>
-        <div className={styles.gaugeTrack} aria-hidden="true">
-          <div className={`${styles.gaugeFill} ${styles.fillAmber}`} style={{ transform: `scaleX(${state.crossing.walkedTicks / CROSSING_TICKS})` }} />
+        <div className={styles.stepScene}>
+          <CompassScene walkedRatio={state.crossing.walkedTicks / CROSSING_TICKS} />
         </div>
-        <p className={styles.muted}>La montre vous guide vers la balise. Restez attentif au terrain.</p>
-      </div>
+      </>
     )
   }
   return <RaidVictory state={state} />
