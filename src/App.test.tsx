@@ -3,7 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.tsx'
 import type { LifecycleClient } from './features/account-lifecycle/client.ts'
+import { readSession, writeSession } from './features/account-lifecycle/session.ts'
 import { axisLink } from './test/cockpit.ts'
+
+/** Léa Martin connectée dans l'onglet : son compte se charge (le client ne répond jamais), le parcours reste affiché. */
+const signInAsLea = (): void => writeSession(sessionStorage, { userId: 'demo-member' })
 
 /** Connexion jamais établie : la page d'accès reste sur son statut de connexion. */
 const { connectBrowserClient } = vi.hoisted(() => ({
@@ -18,11 +22,13 @@ describe('App', () => {
   afterEach(() => {
     window.history.pushState({}, '', '/')
     window.localStorage.clear()
+    window.sessionStorage.clear()
     vi.unstubAllGlobals()
   })
 
   it('opens the cockpit home on / and goes on to the journey of /voyage', async () => {
     const user = userEvent.setup()
+    signInAsLea()
     render(<App />)
 
     expect(screen.getByRole('link', { name: 'Cockpit' })).toHaveAttribute('aria-current', 'page')
@@ -34,6 +40,7 @@ describe('App', () => {
 
   it('renders the NamibPulse S-curve journey on /voyage and navigates to /montre', async () => {
     const user = userEvent.setup()
+    signInAsLea()
     window.history.pushState({}, '', '/voyage')
     render(<App />)
 
@@ -42,6 +49,20 @@ describe('App', () => {
 
     await user.click(screen.getByRole('button', { name: 'Ouvrir la montre NamibPulse X1' }))
     expect(screen.getByRole('heading', { level: 1, name: 'NamibPulse X1' })).toBeInTheDocument()
+  })
+
+  it('asks for an expedition account on /voyage without a session, and opens the demo of Léa Martin', async () => {
+    const user = userEvent.setup()
+    window.history.pushState({}, '', '/voyage')
+    render(<App />)
+
+    expect(screen.getByRole('heading', { level: 1, name: "Un compte d'expédition pour partir" })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: "Créer mon compte d'expédition" })).toHaveAttribute('href', '/acces')
+    expect(screen.queryByRole('region', { name: 'Arbre du voyage' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Explorer en démo avec Léa Martin' }))
+    expect(readSession(sessionStorage)).toEqual({ userId: 'demo-member' })
+    expect(screen.getByRole('region', { name: 'Arbre du voyage' })).toBeInTheDocument()
   })
 
   it('renders Star Command on /hq, with the expedition team and the satellite link of the terminal', () => {
