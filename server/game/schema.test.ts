@@ -1,19 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { stored, truncated } from '../testing/game.ts'
 import { autoplay, clumsy, preferRaid, rescued, startRun } from '../testing/game-rules.ts'
 import { GAME_MIGRATIONS, isRunState, KEPT_EVENTS, MAX_RUNS, packRun, unpackRun } from './schema.ts'
-import type { RunState } from './types.ts'
-
-/** Ce que la base rend : la forme compacte, passée par JSON comme dans la colonne `data`. */
-function stored(run: RunState): unknown {
-  return JSON.parse(JSON.stringify(packRun(run)))
-}
-
-/** La partie telle qu'on l'attend après relecture : journal tronqué, identifiants raccourcis. */
-function truncated(run: RunState): RunState {
-  const events = run.mission.events.slice(0, KEPT_EVENTS).map((event) => ({ ...event, id: event.id.slice(0, 12) }))
-  return JSON.parse(JSON.stringify({ ...run, mission: { ...run.mission, events } }))
-}
 
 describe('GAME_MIGRATIONS', () => {
   it('creates one table of runs, apart from the lifecycle migrations', () => {

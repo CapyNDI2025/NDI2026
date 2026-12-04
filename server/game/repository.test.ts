@@ -3,20 +3,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { buildAlert } from '../../src/features/namib-flow/logic.ts'
 import { migrate } from '../db/database.ts'
 import { LIFECYCLE_MIGRATIONS } from '../lifecycle/repository.ts'
-import { lateRun, memoryRuns, RUN_ISO, runFor, storedRunCount } from '../testing/game.ts'
+import { lateRun, memoryRuns, RUN_ISO, runFor, stored, storedRunCount, truncated } from '../testing/game.ts'
 import { createRunRepository } from './repository.ts'
 import { GAME_MIGRATIONS, KEPT_EVENTS, MAX_RUNS, packRun, unpackRun } from './schema.ts'
-import type { RunState } from './types.ts'
 
 /** Écrit une ligne brute, sans passer par le dépôt (contenu illisible ou d'un autre compte). */
 function insertRaw({ db }: ReturnType<typeof memoryRuns>, accountId: string, data: string): void {
   db.prepare('INSERT INTO expedition_runs (account_id, day, updated_at, data) VALUES (?, 1, 2, ?)').run(accountId, data)
-}
-
-/** Ce que la base doit rendre : journal tronqué à 8 événements, identifiants raccourcis à 12 caractères. */
-function truncated(run: RunState): RunState {
-  const events = run.mission.events.slice(0, KEPT_EVENTS).map((event) => ({ ...event, id: event.id.slice(0, 12) }))
-  return { ...run, mission: { ...run.mission, events } }
 }
 
 describe('migrations de partie', () => {
@@ -138,7 +131,7 @@ describe('packRun et unpackRun', () => {
     const run = lateRun('a')
     const withAlert = { ...run, mission: { ...run.mission, activeAlert: buildAlert('storm', RUN_ISO) } }
 
-    expect(unpackRun(JSON.parse(JSON.stringify(packRun(withAlert))))).toEqual(truncated(withAlert))
+    expect(unpackRun(stored(withAlert))).toEqual(truncated(withAlert))
   })
 
   it('relit une alerte au type inconnu sans modèle, et une alerte absente ou illisible comme absente', () => {

@@ -6,6 +6,7 @@ import { makeAccount, makeRequest } from '../../src/test/lifecycle-fixtures.ts'
 import { openDatabase } from '../db/database.ts'
 import { morningMission, newRun } from '../game/day.ts'
 import { createRunRepository, type RunRepository } from '../game/repository.ts'
+import { KEPT_EVENTS, packRun } from '../game/schema.ts'
 import type { RunState } from '../game/types.ts'
 
 /** Instant des parties de test (les sauvegardes sont datées par l'appelant). */
@@ -52,4 +53,15 @@ export function lateRun(accountId: string, eventCount = 12): RunState {
     message: `Jour 30/30 : événement ${index}`,
   }))
   return { ...first, day: 30, mission: { ...mission, events } }
+}
+
+/** Ce que la base rend : la forme compacte, passée par JSON comme dans la colonne `data`. */
+export function stored(run: RunState): unknown {
+  return JSON.parse(JSON.stringify(packRun(run)))
+}
+
+/** La partie telle qu'on l'attend après relecture : journal tronqué à 8 événements, identifiants raccourcis à 12 caractères. */
+export function truncated(run: RunState): RunState {
+  const events = run.mission.events.slice(0, KEPT_EVENTS).map((event) => ({ ...event, id: event.id.slice(0, 12) }))
+  return JSON.parse(JSON.stringify({ ...run, mission: { ...run.mission, events } }))
 }
