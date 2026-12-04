@@ -22,9 +22,11 @@ describe('menu', () => {
     const footer = expectTerminalText(commandsFooter('https://namib.example.org').join('\n'))
 
     expect(footer).toContain('COMMANDES')
-    for (const entry of SCREENS.filter(({ path }) => !path.includes('?'))) {
-      expect(footer).toContain(`curl -sL https://namib.example.org${entry.path}\n`)
-    }
+    for (const entry of SCREENS) expect(footer).toContain(entry.label)
+    expect(footer).toContain('curl -sL https://namib.example.org/equipe\n')
+    expect(footer).toContain('curl -sL https://namib.example.org/qg\n')
+    expect(footer).toContain('curl -sL -d "nom=Ada Lovelace&role=science&jours=7" \\\n      https://namib.example.org/nouveau\n')
+    expect(footer).not.toContain('/aventurier/1')
     expect(footer).toContain('curl -sL "https://namib.example.org/?anime"\n')
     expect(footer).toContain('curl -sL "https://namib.example.org/?nocolor"\n')
   })

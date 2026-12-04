@@ -37,11 +37,19 @@ describe('createTerminal screens', () => {
     ['/aventurier/1?fixe', 'LÉA MARTIN'],
     ['/aventurier/2?fixe', 'Aventurier n°2'],
     ['/aventurier/2/?fixe', 'Aventurier n°2'],
+    ['/aventurier/1', 'Léa vit le jour 47 de sa traversée sur sa montre NamibPulse X1 (/montre).'],
+    ['/aventurier/1/journee', 'Ici, sa partie d’entraînement repart du jour 1.'],
   ])('serves %s from the shared data', async (path, title) => {
     const screen = await curlGet(`${(await startStation()).url}${path}`)
 
     expect(screen.status).toBe(200)
     expect(screen.text).toContain(title)
+  })
+
+  it('tells only Léa that her real crossing is at day 47', async () => {
+    const { url } = await startStation()
+
+    for (const path of ['/aventurier/2', '/aventurier/3/journee']) expect((await curlGet(url + path)).text).not.toContain('jour 47')
   })
 
   it('serves the still screen by default, ?fixe alike, and animates only on GET ?anime', async () => {

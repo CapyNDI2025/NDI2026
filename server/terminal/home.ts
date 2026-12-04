@@ -3,7 +3,7 @@ import type { LifecycleState } from '../../src/features/account-lifecycle/types.
 import { clean, padVisible, paint } from './ansi.ts'
 import { numberedAccounts } from './dossiers.ts'
 import { BRAND, fit, heading, indent } from './layout.ts'
-import { commandsFooter, menuLines, type MenuEntry } from './menu.ts'
+import { commandsFooter, menuLines, NEW_CHARACTER } from './menu.ts'
 import type { View } from './view.ts'
 
 /** L'histoire du site en quatre lignes de 40 colonnes au plus, pour tenir dans l'encart. */
@@ -49,12 +49,6 @@ const HOW_TO_PLAY: readonly string[] = [
   'Le soir, dormez : chaque aventurier vit son propre jour, à son rythme.',
   'Découvertes et imprévus maîtrisés font votre score. Le QG veille sur /qg.',
 ]
-
-const NEW_CHARACTER: MenuEntry = {
-  label: 'Créer son perso (role=exploration|medecine|logistique|science, jours=3 à 30)',
-  path: '/nouveau',
-  form: 'nom=Ada Lovelace&role=science&jours=7',
-}
 
 /** Prénoms des comptes, QG puis expédition : ceux que le site propose à la connexion sur `/acces`. */
 function accountNames(state: LifecycleState): string {

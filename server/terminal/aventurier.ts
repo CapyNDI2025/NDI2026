@@ -8,6 +8,7 @@ import { clean, padVisible, paint, type Tone } from './ansi.ts'
 import { decisionEntries } from './actions.ts'
 import { actorName, numberOf, panelName, shortDate, STATUS_SHORT, statusBadge } from './dossiers.ts'
 import { fit, heading, indent, noticeBlock, wrap } from './layout.ts'
+import { storyNotice } from './journee.ts'
 import { commandsFooter, menuLines } from './menu.ts'
 import { canPlay, scoreLine, stepShort } from './progress.ts'
 import type { View } from './view.ts'
@@ -100,7 +101,7 @@ export function aventurierView(
     panel: card(account, number),
     scene: 'helmet',
     body: [
-      ...noticeBlock(notice),
+      ...noticeBlock([...storyNotice(account), ...notice]),
       ...game(site, account, number, run),
       heading('Dossier'),
       ...indent(profile(account)),

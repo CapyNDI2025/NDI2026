@@ -9,11 +9,17 @@ export interface MenuEntry {
   readonly form?: string
 }
 
+/** Créer son perso : la réponse est déjà sa journée au jour 1, avec ses commandes (`/aventurier/N/journee`). */
+export const NEW_CHARACTER: MenuEntry = {
+  label: 'Créer son perso (role=exploration|medecine|logistique|science, jours=3 à 30)',
+  path: '/nouveau',
+  form: 'nom=Ada Lovelace&role=science&jours=7',
+}
+
 export const SCREENS: readonly MenuEntry[] = [
   { label: "Registre de l'expédition", path: '/equipe' },
   { label: 'Salle du QG', path: '/qg' },
-  { label: "Fiche de l'aventurier n°1", path: '/aventurier/1' },
-  { label: "Journée de l'aventurier n°1", path: '/aventurier/1/journee' },
+  { ...NEW_CHARACTER, label: 'Votre perso (n°N), puis sa journée sur /aventurier/N/journee' },
   { label: 'Scène 3D animée : ajoutez ?anime à toute adresse', path: '/?anime' },
   { label: 'Sans couleurs (NO_COLOR) : ajoutez ?nocolor à toute adresse', path: '/?nocolor' },
   { label: 'Accueil', path: '' },
