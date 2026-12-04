@@ -25,6 +25,7 @@ export const EXPEDITION_LINKS: Partial<Readonly<Record<ProductId, ExpeditionLink
   toyota: { href: '/hq', label: 'Voir le tableau andon du QG' },
   housse: { href: '/voyage', label: 'Retrouver QrX16 sur le voyage' },
   bracelet: { href: '/montre', label: 'Ouvrir la NamibPulse X1' },
+  gourde: { href: '/montre', label: 'Voir l’alerte « Gourde vide » de la montre' },
 }
 
 export const CATALOG_EXPEDITION: readonly DecathlonProduct[] = [
@@ -72,5 +73,20 @@ export const CATALOG_EXPEDITION: readonly DecathlonProduct[] = [
     accessories: ['Pompes à ressort de rechange (×2)'],
     reviews: [['bracelet-exp', 'expert', 'Le médecin du QG', UNRATED, 'Le pouls remonte mieux quand le bracelet est serré d’un cran. Celui-ci a des crans.'], ['bracelet-deb', 'debutant', 'Léa · Namib, jour 3', UNRATED, 'L’ancien était noir. Il est devenu beige. Celui-ci est noir.']],
     models: [expeditionModel('x1-bracelet', 'noir', 'black', 'Silicone · Boucle acier inoxydable', '22 mm')],
+  }),
+  createProduct({
+    imaginary: true,
+    meta: ['gourde', 'backpack', 'ATELIER DE L’EXPÉDITION', 'Gourde Jidoka 0,75 L, arrêt sur défaut', 0, 0, IMAGINARY_NOTICE],
+    copy: [
+      'Verse normalement tant que l’eau est propre. Dès qu’un grain de sable passe dans le goulot, elle se ferme et attend qu’on la rince.',
+      'Capteur optique dans le goulot, clapet à fermeture immédiate, réarmement manuel après rinçage. Le défaut est arrêté à la source : on ne boit pas le sable pour le signaler ensuite.',
+      'Gourde qui se ferme toute seule quand il y a du sable dans l’eau. On la rince, puis elle verse de nouveau.',
+    ],
+    jargon: [['Jidoka', 'Arrêter dès qu’un défaut apparaît, plutôt que de le laisser passer et de corriger plus tard.'], ['Réarmement manuel', 'Elle ne repart pas toute seule : on rince le goulot, puis on appuie sur le bouton.']],
+    benefits: [['arret', 'Arrêt sur défaut', 'Clapet fermé au premier grain de sable.'], ['rincage', 'Réarmement après rinçage', 'Bouton sous le bouchon.']],
+    specs: [['goulot', 'Goulot à capteur', 'Capteur optique et clapet inox. Le sirop de menthe n’est pas considéré comme un défaut.']],
+    accessories: ['Brosse de goulot', 'Bouchon de rechange'],
+    reviews: [['gourde-exp', 'expert', 'Le responsable qualité · QG', UNRATED, 'Quatre arrêts sur une étape de dunes. Quatre fois, il y avait du sable.'], ['gourde-deb', 'debutant', 'Léa · Namib, jour 2', UNRATED, 'Elle s’est fermée au moment où j’avais soif. Après rinçage, l’eau était meilleure.']],
+    models: [expeditionModel('jidoka-gourde', 'inox brossé', 'frost', 'Acier inoxydable 18/8 · Clapet et capteur dans le goulot', '0,75 L')],
   }),
 ]

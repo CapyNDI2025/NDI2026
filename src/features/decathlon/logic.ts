@@ -1,4 +1,4 @@
-export type ProductId = 'chaussettes' | 'velo' | 'casque' | 'tente' | 'montre' | 'sac' | 'toyota' | 'housse' | 'bracelet'
+export type ProductId = 'chaussettes' | 'velo' | 'casque' | 'tente' | 'montre' | 'sac' | 'toyota' | 'housse' | 'bracelet' | 'gourde'
 export type ProductKind = 'essential' | 'technical' | 'headgear' | 'shelter' | 'wearable' | 'backpack'
 export type ExpertiseLevel = 'debutant' | 'expert'
 export type ReadingMode = 'standard' | 'easy'

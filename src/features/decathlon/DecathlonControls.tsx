@@ -31,6 +31,7 @@ const PRODUCT_LABELS: Readonly<Record<ProductId, string>> = {
   toyota: 'Land Cruiser du QG',
   housse: 'Housse QrX16',
   bracelet: 'Bracelet NamibPulse X1',
+  gourde: 'Gourde Jidoka',
 }
 
 export interface TextHelper {
