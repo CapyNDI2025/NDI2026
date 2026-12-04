@@ -25,7 +25,7 @@ L'évaluation est continue et automatique : chaque push sur `main` déclenche l'
 
 ## Les protections de `main`
 
-- Personne ne pousse sur `main` : tout passe par une Pull Request. L'historique le montre : sur la ligne principale de `main` (`git log --first-parent`), les 160 commits de fusion viennent tous de PR, et les 2 seuls commits directs sont la mise en place initiale du dépôt.
+- Personne ne pousse sur `main` : tout passe par une Pull Request. L'historique le montre : au commit `f58f2bf` (PR #167), la ligne principale de `main` (`git log --first-parent`) comptait 160 commits de fusion, tous venus de PR, et seulement 2 commits directs, ceux de la mise en place initiale du dépôt. Le fichier d'appel Toyota n'a qu'un commit dans l'historique : sa création (`8a11bde`).
 - La fusion exige la CI (`check`) et le Quality Gate SonarCloud de la PR (`SonarCloud Quality Gate (PR)`), deux jobs de `.github/workflows/ci.yml`. Cette règle de protection est réglée dans les paramètres GitHub du dépôt, donc absente des fichiers : elle est décrite dans [KAIZEN.md](../../KAIZEN.md) (itération #4, « `main` protégée »).
 - Avant une série de fusions, les PR en attente sont fusionnées ensemble en local, et `npm run check` passe sur la combinaison (KAIZEN.md, itération #5, « Jidoka des merges en série »).
 
