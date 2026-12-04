@@ -82,7 +82,7 @@ export function StarCommandLiveView({ onNavigate, connect, liaison }: StarComman
           </section>
 
           {connect ? (
-            <div className={styles.wide}>
+            <div className={styles.team}>
               <ErrorBoundary label="Équipe de l'expédition">
                 <HqTeamRoster connect={connect} onNavigate={onNavigate} />
               </ErrorBoundary>

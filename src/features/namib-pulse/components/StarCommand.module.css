@@ -9,14 +9,17 @@
   padding: clamp(16px, 4vw, 32px) 16px 40px;
   background-color: color-mix(in srgb, var(--cockpit-sand) 30%, var(--namib-bg));
   color: var(--cockpit-ink);
-  font-family: var(--cockpit-font);
+  --font-body: var(--cockpit-font);
+  --font-display: var(--cockpit-font);
+  font-family: var(--font-body);
 }
 
+/* Une grille : 1 colonne sur téléphone, 2 sur tablette, 3 sur PC, plafonnée à une largeur lisible. */
 .inner {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-  max-width: 1040px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(16px, 2vw, 24px);
+  max-width: 1280px;
   margin: 0 auto;
 }
 
@@ -24,7 +27,8 @@
   min-width: 0;
 }
 
-.wide {
+.wide,
+.team {
   grid-column: 1 / -1;
 }
 
@@ -32,9 +36,19 @@
   display: none;
 }
 
-@media (max-width: 720px) {
+@media (min-width: 720px) {
   .inner {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .inner {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .team {
+    grid-column: span 2;
   }
 }
 
