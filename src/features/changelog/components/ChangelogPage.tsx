@@ -49,7 +49,7 @@ function Deploy({ entry, journal }: { readonly entry: DeployEntry; readonly jour
       <p className={styles.title}>{entry.title}</p>
       {description === undefined ? null : <p className={shared.muted}>{description}</p>}
       {commits.length === 0 ? null : (
-        <details>
+        <details className={styles.commits}>
           <summary>{commits.length > 1 ? `${commits.length} commits` : '1 commit'}</summary>
           <ol className={shared.list}>
             {commits.map((commit) => (
@@ -64,7 +64,7 @@ function Deploy({ entry, journal }: { readonly entry: DeployEntry; readonly jour
       )}
       <div className={`${shared.row} ${shared.muted}`}>
         {entry.pr === null ? null : (
-          <a href={`${PULL_URL}${entry.pr}`} target="_blank" rel="noopener noreferrer">
+          <a className={styles.link} href={`${PULL_URL}${entry.pr}`} target="_blank" rel="noopener noreferrer">
             PR #{entry.pr} <span className={shared.srOnly}>(nouvel onglet)</span>
           </a>
         )}
