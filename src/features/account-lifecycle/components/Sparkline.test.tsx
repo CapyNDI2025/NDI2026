@@ -16,14 +16,14 @@ describe('Sparkline', () => {
   it('scales the points to the largest value and marks the last one', () => {
     const { line, area, dot } = drawing([0, 2, 4])
 
-    expect(line).toBe('4,44 100,24 196,4')
-    expect(area).toBe('4,44 4,44 100,24 196,4 196,44')
+    expect(line).toBe('4,28 100,16 196,4')
+    expect(area).toBe('4,28 4,28 100,16 196,4 196,28')
     expect(dot).toHaveAttribute('cx', '196')
     expect(dot).toHaveAttribute('cy', '4')
   })
 
   it('keeps a series of zeros flat on the baseline', () => {
-    expect(drawing([0, 0]).line).toBe('4,44 196,44')
+    expect(drawing([0, 0]).line).toBe('4,28 196,28')
   })
 
   it('draws nothing but its label without data', () => {

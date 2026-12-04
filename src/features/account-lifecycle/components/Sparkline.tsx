@@ -7,7 +7,7 @@ interface SparklineProps {
 }
 
 const WIDTH = 200
-const HEIGHT = 48
+const HEIGHT = 32
 const INSET = 4
 const BASELINE = HEIGHT - INSET
 
