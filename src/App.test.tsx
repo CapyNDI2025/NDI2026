@@ -67,7 +67,7 @@ describe('App', () => {
     window.history.replaceState({}, '', '/')
     const entries = window.history.length
 
-    await user.click(screen.getByRole('button', { name: 'Retour au voyage' }))
+    await user.click(screen.getByRole('button', { name: 'Retour au parcours' }))
     expect(window.history.length).toBe(entries)
   })
 })
