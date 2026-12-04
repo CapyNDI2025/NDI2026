@@ -5,7 +5,7 @@ import styles from './HqWatchAlerts.module.css'
 /** Star Command panel: the alerts of Léa's watch, live, and her watch twin one click away in another tab. */
 export function HqWatchAlerts() {
   return (
-    <section className={`${hq.card} ${styles.panel}`} aria-labelledby="hq-watch-alerts">
+    <section className={hq.card} aria-labelledby="hq-watch-alerts">
       <div className={styles.head}>
         <h2 id="hq-watch-alerts" className={hq.cardTitle}>Alertes de Léa</h2>
         <a className={styles.link} href="/montre" target="_blank" rel="noopener noreferrer">

@@ -1,4 +1,4 @@
-/* Contenu de la carte crème de Star Command (StarCommand.module.css) ; les commandes gardent l'écran nuit du terminal. */
+/* Contenu du relevé à plat de Star Command (StarCommand.module.css) ; les commandes gardent l'écran nuit du terminal. */
 .kicker {
   margin: 0;
   color: var(--cockpit-ink-soft);
@@ -14,7 +14,11 @@
 
 .subtitle {
   margin-top: 8px;
-  font-size: 16px;
+  color: var(--cockpit-ink-soft);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .note {
@@ -24,7 +28,7 @@
 .command {
   display: block;
   padding: 10px 14px;
-  border-radius: var(--cockpit-radius);
+  border-radius: 8px;
   background: var(--cockpit-night-soft);
   color: var(--cockpit-sand);
   font-family: var(--font-mono);
@@ -35,26 +39,28 @@
 
 .list {
   display: grid;
-  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
+  border-top: 1px solid color-mix(in srgb, var(--cockpit-ink) 12%, transparent);
+  font-variant-numeric: tabular-nums;
 }
 
+/* Une ligne par aventurier, comme le classement de curl /qg : numéro, nom, jour, score aligné à droite. */
 .row {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
   align-items: baseline;
-  padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, var(--cockpit-ink) 12%, transparent);
-  border-left: 4px solid var(--cockpit-teal);
-  border-radius: var(--cockpit-radius);
-  background: var(--namib-bg);
+  padding: 8px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--cockpit-ink) 12%, transparent);
+  border-left: 3px solid transparent;
 }
 
 .number {
+  min-width: 4ch;
   color: var(--cockpit-teal-ink);
+  font-family: var(--font-mono);
   font-weight: 700;
 }
 
@@ -68,6 +74,7 @@
 
 .score {
   margin-left: auto;
+  font-family: var(--font-mono);
   font-weight: 700;
 }
 

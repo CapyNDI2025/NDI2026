@@ -32,11 +32,8 @@ function MissionPulse({ onNavigate }: Navigation) {
   return (
     <div className={styles.mission}>
       <p className={styles.journal}>En mission — jour {state.dayNumber}</p>
-      <p className={styles.vital}>
-        <span className={styles.beat} aria-hidden="true" />
-        Signe de vie : {state.watch.bpm} BPM
-      </p>
-      <AppLink className={styles.link} href="/montre" onNavigate={onNavigate}>Voir sa montre NamibPulse X1</AppLink>
+      <p className={styles.vital}>Signe de vie : {state.watch.bpm} BPM</p>
+      <AppLink className={styles.secondary} href="/montre" onNavigate={onNavigate}>Voir sa montre NamibPulse X1</AppLink>
     </div>
   )
 }
