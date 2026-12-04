@@ -15,10 +15,11 @@ import {
   toggleCampTask,
   togglePackItem,
   triggerBreach,
+  triggerEnvHazard,
 } from './simulation.ts'
 import { openStep, tickJourney } from './journey.ts'
 import { pulseStore } from './store.ts'
-import type { BreachScenario, ExpeditionMode, JourneyStepId, NamibPulseState } from './types.ts'
+import type { BreachScenario, EnvHazard, ExpeditionMode, JourneyStepId, NamibPulseState } from './types.ts'
 
 type PulseReducer = (state: NamibPulseState, nowIso: string) => NamibPulseState
 
@@ -32,6 +33,8 @@ export interface NamibPulseActions {
   readonly drink: () => void
   readonly eat: () => void
   readonly breach: (scenario: BreachScenario) => void
+  /** A camp sensor (CH2019 snake detector, storm forecast) raises a hazard on the watch. */
+  readonly hazard: (hazard: EnvHazard) => void
   readonly ackHazard: () => void
   readonly confirmAlive: () => void
   readonly reset: () => void
@@ -108,6 +111,7 @@ export function useNamibPulse(
       drink: () => apply(startDrinking),
       eat: () => apply(startEating),
       breach: (scenario) => apply((s, now) => triggerBreach(s, scenario, now), true),
+      hazard: (hazard) => apply((s, now) => triggerEnvHazard(s, hazard, now), true),
       ackHazard: () => apply(acknowledgeEnvHazard),
       confirmAlive: () => apply(confirmAlive),
       reset: () => apply((_s, now) => resetJourney(now)),
