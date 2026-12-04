@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WATCH_ALERT_CHANNEL, publishWatchAlert, readRecentWatchAlerts, subscribeWatchAlerts, type WatchAlert } from './channel.ts'
 
 const ALERT: WatchAlert = { id: 'al-1', metric: 'bpm', value: 144, threshold: 130, at: 1_765_000_000_000, simulated: true }
+const IMMOBILITY: WatchAlert = { id: 'immobility-1', metric: 'immobility', countdownSec: 15, at: 1_765_000_000_000, simulated: true }
 
 describe('watch alert channel', () => {
   afterEach(() => {
@@ -38,12 +39,13 @@ describe('watch alert channel', () => {
     const unsubscribe = subscribeWatchAlerts(listener)
     const otherTab = new BroadcastChannel(WATCH_ALERT_CHANNEL)
 
-    for (const message of [null, 'alerte', { ...ALERT, metric: 'ambientTempC' }, { ...ALERT, at: 'hier' }, ALERT]) {
+    const noise = [null, 'alerte', { ...ALERT, metric: 'ambientTempC' }, { ...ALERT, at: 'hier' }, { ...ALERT, threshold: '130' }, { ...IMMOBILITY, countdownSec: 'bientôt' }]
+    for (const message of [...noise, ALERT, IMMOBILITY]) {
       Reflect.apply(otherTab.postMessage, otherTab, [message])
     }
 
-    await vi.waitFor(() => expect(listener).toHaveBeenCalledWith(ALERT))
-    expect(listener).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(listener).toHaveBeenCalledWith(IMMOBILITY))
+    expect(listener.mock.calls).toEqual([[ALERT], [IMMOBILITY]])
     otherTab.close()
     unsubscribe()
   })
