@@ -5,6 +5,7 @@ import { ComfortToggle } from '../comfort/ComfortToggle.tsx'
 import { useComfortMode } from '../comfort/useComfortMode.ts'
 import styles from './CockpitHome.module.css'
 import { CockpitLink } from './CockpitLink.tsx'
+import { SatelliteTile, TileBody } from './CockpitTiles.tsx'
 import type { CockpitVisitor } from './types.ts'
 import { DEMO_ACCOUNTS, TILES, welcomeFor } from './welcome.ts'
 
@@ -61,18 +62,17 @@ export function CockpitHome({ visitor, onNavigate }: CockpitHomeProps) {
             <section aria-labelledby="cockpit-axes">
               <h2 id="cockpit-axes" className={styles.heading}>Les axes du sujet</h2>
               <ul className={styles.tiles}>
-                {welcome.tiles.map((id, index) => {
-                  const tile = TILES[id]
-                  return (
-                    <li key={id} style={{ animationDelay: `${240 + index * 60}ms` }}>
-                      <CockpitLink className={styles.tile} href={tile.href} onNavigate={onNavigate}>
-                        <span className={styles.tileIcon}><tile.icon size={22} strokeWidth={1.75} aria-hidden="true" /></span>
-                        <strong>{tile.title}</strong>
-                        <span className={styles.tileText}>{tile.text}</span>
+                {welcome.tiles.map((id, index) => (
+                  <li key={id} style={{ animationDelay: `${240 + index * 60}ms` }}>
+                    {id === 'terminal' ? (
+                      <SatelliteTile />
+                    ) : (
+                      <CockpitLink className={styles.tile} href={TILES[id].href} onNavigate={onNavigate}>
+                        <TileBody tile={TILES[id]} />
                       </CockpitLink>
-                    </li>
-                  )
-                })}
+                    )}
+                  </li>
+                ))}
               </ul>
             </section>
           </div>

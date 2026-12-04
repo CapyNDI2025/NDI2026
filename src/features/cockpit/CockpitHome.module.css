@@ -185,7 +185,49 @@
   font-size: 14px;
 }
 
+.command {
+  display: flex;
+  gap: 8px;
+}
+
+.commandField {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--c-night);
+  color: var(--cockpit-on-dark, var(--namib-bg));
+  font: 13px var(--font-mono);
+}
+
+.copy {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--cockpit-on-dark, var(--namib-bg));
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+
+.copyStatus {
+  min-height: 1.4em;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .cta:focus-visible,
+.copy:focus-visible,
+.commandField:focus-visible,
 .tile:focus-visible {
   outline: 3px solid var(--c-teal);
   outline-offset: 3px;
@@ -212,13 +254,14 @@
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .tile:hover {
+  a.tile:hover {
     transform: translateY(-3px);
   }
 }
 
 .cta:active,
-.tile:active {
+.copy:active,
+a.tile:active {
   transform: scale(0.97);
 }
 

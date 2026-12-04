@@ -17,7 +17,7 @@ describe('welcomeFor', () => {
 
     expect(welcome.cta).toEqual({ label, href })
     expect(welcome.tiles[0]).toBe(first)
-    expect(welcome.tiles.toSorted()).toEqual(Object.keys(TILES).toSorted())
+    expect(welcome.tiles.toSorted()).toEqual([...Object.keys(TILES), 'terminal'].toSorted())
   })
 
   it('salue le visiteur connecté par son nom et accueille un visiteur anonyme', () => {
