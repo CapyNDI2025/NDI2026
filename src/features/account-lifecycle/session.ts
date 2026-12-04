@@ -14,20 +14,26 @@ export function readSession(storage: Pick<Storage, 'getItem'>): DemoSession | nu
   return parseSession(raw)
 }
 
-/** Écrit la session, ou la supprime si `session` vaut `null`. Une erreur de stockage est ignorée. */
+const sessionListeners = new Set<() => void>()
+
+/** Prévient l'onglet de chaque écriture de session (l'événement `storage` ne vise que les autres documents). */
+export function subscribeSession(listener: () => void): () => void {
+  sessionListeners.add(listener)
+  return () => {
+    sessionListeners.delete(listener)
+  }
+}
+
+/** Écrit la session, ou la supprime si `session` vaut `null`, puis prévient l'onglet. Une erreur de stockage est ignorée. */
 export function writeSession(
   storage: Pick<Storage, 'setItem' | 'removeItem'>,
   session: DemoSession | null,
 ): void {
-  if (session === null) {
-    attemptWrite(() => {
-      storage.removeItem(SESSION_KEY)
-    })
-    return
-  }
   attemptWrite(() => {
-    storage.setItem(SESSION_KEY, JSON.stringify({ userId: session.userId }))
+    if (session === null) storage.removeItem(SESSION_KEY)
+    else storage.setItem(SESSION_KEY, JSON.stringify({ userId: session.userId }))
   })
+  sessionListeners.forEach((listener) => listener())
 }
 
 function parseSession(raw: string): DemoSession | null {

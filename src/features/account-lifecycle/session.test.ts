@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fakeStorage, throwingStorage } from '../../test/fake-storage.ts'
 import { SESSION_KEY } from './config.ts'
-import { readSession, writeSession } from './session.ts'
+import { readSession, subscribeSession, writeSession } from './session.ts'
 
 describe('readSession', () => {
   it('returns the stored session', () => {
@@ -86,5 +86,21 @@ describe('writeSession', () => {
       writeSession(storage, null)
     }).not.toThrow()
     expect(storage.removeItem).toHaveBeenCalledOnce()
+  })
+})
+
+describe('subscribeSession', () => {
+  it('notifies the same tab of every sign-in and sign-out until unsubscribed', () => {
+    const storage = fakeStorage()
+    const listener = vi.fn<() => void>()
+    const unsubscribe = subscribeSession(listener)
+
+    writeSession(storage, { userId: 'member-1' })
+    writeSession(storage, null)
+    expect(listener).toHaveBeenCalledTimes(2)
+
+    unsubscribe()
+    writeSession(storage, { userId: 'member-1' })
+    expect(listener).toHaveBeenCalledTimes(2)
   })
 })
