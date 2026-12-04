@@ -7,7 +7,7 @@ import { STATUS_BY_ERROR } from './api-errors.ts'
 import type { ApiErrorCode } from './api-errors.ts'
 import { ClientError } from './client.ts'
 import type { LifecycleClient, LifecycleSnapshot } from './client.ts'
-import { DAY_MS } from './config.ts'
+import { DAY_MS, TICK_INTERVAL_MS } from './config.ts'
 import * as engine from './engine.ts'
 import type { EngineResult, IdSource } from './engine.ts'
 import { epochToIsoDate } from './format.ts'
@@ -19,18 +19,58 @@ export interface LocalClientOptions {
   readonly ids: IdSource
   /** Heure réelle ; la démo y ajoute le décalage de l'horloge voyageuse. */
   readonly realNow: () => number
+  /** Programme `run` toutes les `periodMs` ms et renvoie la fonction qui l'arrête ; injectable pour les tests. */
+  readonly schedule?: (run: () => void, periodMs: number) => () => void
+}
+
+const intervalSchedule = (run: () => void, periodMs: number): (() => void) => {
+  const id = setInterval(run, periodMs)
+  return () => {
+    clearInterval(id)
+  }
 }
 
 const MAX_ADVANCE_MS = 30 * DAY_MS
 
 const refuse = (error: ApiErrorCode): ClientError => new ClientError(STATUS_BY_ERROR[error], error)
 
-export function createLocalClient({ store, ids, realNow }: LocalClientOptions): LifecycleClient {
+export function createLocalClient({
+  store,
+  ids,
+  realNow,
+  schedule = intervalSchedule,
+}: LocalClientOptions): LifecycleClient {
   const snapshotOf = (state: LifecycleState): LifecycleSnapshot => ({ state, now: engine.currentTime(state, realNow()) })
 
   /** Enregistre l'état, après les échéances dues à l'heure (éventuellement décalée) de la démo. */
   const commit = (next: LifecycleState): void => {
     store.setState(engine.tick(next, ids, snapshotOf(next).now))
+  }
+
+  /** Traite les échéances dues ; ne touche ni au store ni aux abonnés quand rien n'est dû. */
+  const processDue = (): LifecycleState => {
+    const state = store.getState()
+    const due = engine.tick(state, ids, snapshotOf(state).now)
+    if (due !== state) store.setState(due)
+    return due
+  }
+
+  /** Le tick tourne tant qu'un abonné écoute : démarré au premier, arrêté au dernier. */
+  let subscribers = 0
+  const stops: (() => void)[] = []
+  const retain = (): void => {
+    subscribers += 1
+    if (subscribers === 1) {
+      stops.push(
+        schedule(() => {
+          processDue()
+        }, TICK_INTERVAL_MS),
+      )
+    }
+  }
+  const release = (): void => {
+    subscribers -= 1
+    if (subscribers === 0) stops.splice(0).forEach((stop) => stop())
   }
 
   const apply = (result: EngineResult): void => {
@@ -49,12 +89,19 @@ export function createLocalClient({ store, ids, realNow }: LocalClientOptions): 
   return {
     /** Comme le tick périodique du serveur : une échéance passée (page rouverte plus tard) est traitée au chargement. */
     load: () => {
-      const state = store.getState()
-      const due = engine.tick(state, ids, snapshotOf(state).now)
-      if (due !== state) store.setState(due)
-      return Promise.resolve(snapshotOf(due))
+      return Promise.resolve(snapshotOf(processDue()))
     },
-    subscribe: (listener) => store.subscribe((state) => listener(snapshotOf(state))),
+    subscribe: (listener) => {
+      const unsubscribe = store.subscribe((state) => listener(snapshotOf(state)))
+      retain()
+      let active = true
+      return () => {
+        if (!active) return
+        active = false
+        unsubscribe()
+        release()
+      }
+    },
     submitRequest: async (request) => {
       const state = store.getState()
       const { now } = snapshotOf(state)
