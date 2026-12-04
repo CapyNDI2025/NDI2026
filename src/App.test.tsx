@@ -44,11 +44,12 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'NamibPulse X1' })).toBeInTheDocument()
   })
 
-  it('renders the lightweight Star Command view on /hq', () => {
+  it('renders Star Command on /hq, with the expedition team connected through the browser client', () => {
     window.history.pushState({}, '', '/hq')
     render(<App />)
 
     expect(screen.getByRole('heading', { level: 1, name: /Star Command — NamibPulse X1/ })).toBeInTheDocument()
+    expect(connectBrowserClient).toHaveBeenCalledOnce()
   })
 
   it('renders the access journey on /acces, connected through the browser client', () => {

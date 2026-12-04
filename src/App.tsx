@@ -61,7 +61,7 @@ function App() {
   if (isRoute(pathname, '/hq')) {
     return (
       <ErrorBoundary label="Star Command">
-        <StarCommandLiveView onNavigate={navigate} />
+        <StarCommandLiveView onNavigate={navigate} connect={connectBrowserClient} />
       </ErrorBoundary>
     )
   }
