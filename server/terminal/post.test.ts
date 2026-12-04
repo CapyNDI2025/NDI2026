@@ -86,7 +86,7 @@ describe('playing a day on /aventurier/<n>/journee', () => {
     expect(onlyRun(game)).toBe(finished)
   })
 
-  it('refuses a repair without a system with 400 and the right example, and an unknown system with 409', async () => {
+  it('refuses a repair without a system or with an unknown one with 400 and the right example', async () => {
     const { url } = await startStation()
 
     const missing = await curlPost(`${url}/aventurier/1/journee`, 'action=reparer')
@@ -94,8 +94,8 @@ describe('playing a day on /aventurier/<n>/journee', () => {
 
     expect(missing.status).toBe(400)
     expect(missing.text).toContain('Commande inconnue. Exemple : action=reparer&systeme=solar')
-    expect(unknown.status).toBe(409)
-    expect(unknown.text).toContain('Système inconnu : lune. Systèmes : solar, wind, qrx16, ch2019.')
+    expect(unknown.status).toBe(400)
+    expect(unknown.text).toContain('Commande inconnue. Exemple : action=reparer&systeme=solar')
   })
 
   it('refuses an unknown action with 400 and creates no run', async () => {

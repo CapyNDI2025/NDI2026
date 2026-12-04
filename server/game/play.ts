@@ -9,6 +9,7 @@ import type {
 } from '../../src/features/namib-flow/types.ts'
 import { clean } from '../terminal/ansi.ts'
 import { applyCardAction } from './cards.ts'
+import { CAMP_IDS } from './day.ts'
 import type { HqAction } from './hq.ts'
 import { INCIDENT_LABELS } from './labels.ts'
 import { restart, sleep } from './night.ts'
@@ -39,7 +40,8 @@ const HQ_ACTIONS: ReadonlyMap<string, HqAction> = new Map([['ravitailler', 'ravi
 const SIMPLE: ReadonlyMap<string, GameAction> = new Map(
   (['valider', 'reporter', 'avancer', 'acquitter', 'vivant', 'dormir', 'recommencer'] as const).map((kind) => [kind, { kind }]),
 )
-const MAX_SYSTEM = 40
+/** Systèmes réparables : un `Set`, pour qu'aucune clé héritée ne passe pour un système. */
+const SYSTEMS: ReadonlySet<string> = new Set(CAMP_IDS)
 
 /** Valeur française d'une valeur interne : les tables ci-dessus sont bijectives, un seul mot correspond. */
 function french<T>(table: ReadonlyMap<string, T>, value: T): string {
@@ -64,8 +66,8 @@ function parseSante(form: URLSearchParams): Parsed {
 }
 
 function parseReparer(form: URLSearchParams): Parsed {
-  const system = clean(form.get('systeme') ?? '').trim().slice(0, MAX_SYSTEM)
-  return system === '' ? { error: 'action=reparer&systeme=solar (ou wind, qrx16, ch2019)' } : { kind: 'reparer', system }
+  const system = clean(form.get('systeme') ?? '').trim()
+  return SYSTEMS.has(system) ? { kind: 'reparer', system } : { error: 'action=reparer&systeme=solar (ou wind, qrx16, ch2019)' }
 }
 
 const PARSERS: ReadonlyMap<string, (form: URLSearchParams) => Parsed> = new Map([

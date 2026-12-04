@@ -68,6 +68,8 @@ describe('parseGameAction', () => {
   it.each([
     ['action=reparer', 'systeme='],
     ['action=reparer&systeme=%20%20', 'systeme='],
+    ['action=reparer&systeme=lune', 'systeme=solar (ou wind, qrx16, ch2019)'],
+    ['action=reparer&systeme=constructor', 'systeme='],
     ['action=sante&fatigue=frais', 'hydratation='],
     ['action=sante&hydratation=bonne', 'fatigue='],
     ['action=sante&fatigue=reveille&hydratation=bonne', 'fatigue='],
@@ -84,9 +86,10 @@ describe('parseGameAction', () => {
     expect(parse(form)).toEqual({ error: expect.stringContaining(example) })
   })
 
-  it('cleans, trims and shortens the system name', () => {
-    expect(parse(`action=reparer&systeme=${encodeURIComponent('  \u001b[31msolar\u0007  ')}`)).toEqual({ kind: 'reparer', system: '[31msolar' })
-    expect(parse(`action=reparer&systeme=${'x'.repeat(60)}`)).toEqual({ kind: 'reparer', system: 'x'.repeat(40) })
+  it('cleans and trims the system name before checking it against the camp', () => {
+    expect(parse(`action=reparer&systeme=${encodeURIComponent('  so\u0007lar  ')}`)).toEqual({ kind: 'reparer', system: 'solar' })
+    expect(parse(`action=reparer&systeme=${encodeURIComponent('\u001b[31msolar')}`)).toEqual({ error: expect.stringContaining('systeme=') })
+    for (const system of ['solar', 'wind', 'qrx16', 'ch2019']) expect(parse(`action=reparer&systeme=${system}`)).toEqual({ kind: 'reparer', system })
   })
 })
 

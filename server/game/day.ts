@@ -39,7 +39,8 @@ const CAMP_TEXTS = {
   ch2019: { ok: 'Périmètre camp actif · aucune intrusion', anomaly: 'Capteur Est muet · périmètre partiel', action: 'Relancer la sentinelle' },
 } as const satisfies Readonly<Record<string, { readonly ok: string; readonly anomaly: string; readonly action: string }>>
 type CampId = keyof typeof CAMP_TEXTS
-const CAMP_IDS = Object.keys(CAMP_TEXTS)
+/** Identifiants des systèmes du camp, dans l'ordre de `createInitialMissionState`. */
+export const CAMP_IDS: readonly string[] = Object.keys(CAMP_TEXTS)
 
 function isKnownCamp(system: CampSystem): system is CampSystem & { readonly id: CampId } {
   return Object.hasOwn(CAMP_TEXTS, system.id)

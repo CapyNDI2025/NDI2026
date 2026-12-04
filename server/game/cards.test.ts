@@ -134,7 +134,7 @@ describe('applyCardAction: camp maintenance', () => {
   })
 
   it('refuses an unknown system or one already nominal', () => {
-    expect(act(broken, 'action=reparer&systeme=moteur')).toMatchObject({
+    expect(applyCardAction(broken, { kind: 'reparer', system: 'moteur' }, GAME_NOW)).toMatchObject({
       accepted: false, message: 'Système inconnu : moteur. Systèmes : solar, wind, qrx16, ch2019.',
     })
     expect(act(broken, 'action=reparer&systeme=solar')).toMatchObject({ accepted: false, message: 'Panneaux solaires : déjà nominal.' })
