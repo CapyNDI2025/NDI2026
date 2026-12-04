@@ -25,8 +25,8 @@ export function CockpitHome({ visitor, onNavigate }: CockpitHomeProps) {
             <section className={styles.hero} aria-labelledby="cockpit-title">
               <span className={styles.moon} aria-hidden="true" />
               <p className={styles.kicker}>Nuit de l'Info 2026 · sujet national</p>
-              <h1 id="cockpit-title" className={styles.title}>L'assistance numérique de l'explorateur en conditions extrêmes</h1>
-              <div className={styles.welcome}>
+              <h1 id="cockpit-title" className={styles.title} style={{ animationDelay: '60ms' }}>L'assistance numérique de l'explorateur en conditions extrêmes</h1>
+              <div className={styles.welcome} style={{ animationDelay: '120ms' }}>
                 <p className={styles.greeting}>{welcome.greeting}</p>
                 {visitor && <p className={styles.kicker}>{visitor.roleLabel}</p>}
                 <p>{welcome.message}</p>
@@ -43,14 +43,28 @@ export function CockpitHome({ visitor, onNavigate }: CockpitHomeProps) {
                   </ul>
                 )}
               </div>
+              <div className={styles.horizon} aria-hidden="true">
+                <span className={styles.dune} />
+                <span className={styles.dune} />
+              </div>
+            </section>
+            <section className={styles.journal} aria-labelledby="cockpit-journal" style={{ animationDelay: '180ms' }}>
+              <h2 id="cockpit-journal" className={styles.heading}>Journal de bord</h2>
+              <blockquote>
+                « Jour 47. Le vent a redessiné les crêtes autour du camp pendant la nuit, et le sable brûle déjà au lever du soleil. Ma montre
+                NamibPulse X1 vibre une fois : pouls calme, gourdes à remplir avant midi. QrX16, mon robot-mule, a fait le plein sur le
+                panneau solaire et attend le sac au pied de la dune Est. Si je faiblis, la montre préviendra Star Command avant même que je
+                m'en rende compte. Check-list cochée, une gorgée d'eau : en route. »
+              </blockquote>
+              <p>Léa Martin, traversée du Namib</p>
             </section>
             <section aria-labelledby="cockpit-axes">
               <h2 id="cockpit-axes" className={styles.heading}>Les axes du sujet</h2>
               <ul className={styles.tiles}>
-                {welcome.tiles.map((id) => {
+                {welcome.tiles.map((id, index) => {
                   const tile = TILES[id]
                   return (
-                    <li key={id}>
+                    <li key={id} style={{ animationDelay: `${240 + index * 60}ms` }}>
                       <CockpitLink className={styles.tile} href={tile.href} onNavigate={onNavigate}>
                         <span className={styles.tileIcon}><tile.icon size={22} strokeWidth={1.75} aria-hidden="true" /></span>
                         <strong>{tile.title}</strong>

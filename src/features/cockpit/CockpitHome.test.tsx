@@ -28,6 +28,15 @@ describe('CockpitHome', () => {
     expect(tileTargets()).toEqual(['/acces', '/voyage', '/montre', '/hq', '/decathlon'])
   })
 
+  it("raconte le jour 47 de Léa dans le journal de bord, en vrai texte pour les lecteurs d'écran", () => {
+    render(<CockpitHome visitor={null} onNavigate={vi.fn<(path: string) => void>()} />)
+
+    const journal = screen.getByRole('region', { name: 'Journal de bord' })
+    expect(journal).toHaveTextContent('Jour 47')
+    expect(journal).toHaveTextContent('NamibPulse X1')
+    expect(journal).toHaveTextContent('QrX16')
+  })
+
   it("adapte le salut, le rôle, l'appel à l'action et l'ordre des tuiles au compte connecté", () => {
     const onNavigate = vi.fn<(path: string) => void>()
     render(<CockpitHome visitor={ADMIN} onNavigate={onNavigate} />)

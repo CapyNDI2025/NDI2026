@@ -28,7 +28,7 @@
   position: relative;
   gap: 18px;
   overflow: hidden;
-  padding: clamp(16px, 5vw, 44px);
+  padding: clamp(16px, 5vw, 44px) clamp(16px, 5vw, 44px) 0;
   border-radius: var(--cockpit-radius-lg, var(--radius-md));
   background: radial-gradient(120% 90% at 85% 0%, var(--cockpit-night-soft, var(--namib-watch-bezel)), var(--c-night) 60%);
   color: var(--cockpit-on-dark, var(--namib-bg));
@@ -98,6 +98,7 @@
   color: var(--c-night);
   font-weight: 700;
   text-decoration: none;
+  transition: transform 160ms var(--ease-out);
 }
 
 .demo {
@@ -105,6 +106,47 @@
   padding-left: 20px;
   font-size: 14px;
   overflow-wrap: anywhere;
+}
+
+/* Le décor --cockpit-dunes, puis deux rangées de crêtes plus larges que l'horizon qui glissent en sens contraires. */
+.horizon {
+  position: relative;
+  height: clamp(72px, 14vw, 120px);
+  margin-inline: calc(-1 * clamp(16px, 5vw, 44px));
+  background: var(--cockpit-dunes, linear-gradient(var(--c-moon), var(--pulse-dune)));
+  mask-image: linear-gradient(transparent, var(--c-night) 40%);
+}
+
+.dune {
+  position: absolute;
+  inset: 40% -30% 0;
+  background: radial-gradient(50% 100% at 50% 100%, var(--cockpit-sand, var(--pulse-locked)) 99%, transparent) 0 100% / 320px 100% repeat-x;
+  animation: drift 28s ease-in-out infinite alternate;
+}
+
+.dune + .dune {
+  top: 65%;
+  background-image: radial-gradient(50% 100% at 50% 100%, var(--cockpit-dune, var(--pulse-dune)) 99%, transparent);
+  background-size: 240px 100%;
+  animation-duration: 19s;
+  animation-direction: alternate-reverse;
+}
+
+.journal {
+  display: grid;
+  gap: 12px;
+  padding: clamp(18px, 4vw, 28px);
+  border-left: 6px solid var(--cockpit-dune, var(--pulse-dune));
+  border-radius: var(--c-radius);
+  background: var(--cockpit-cream, var(--pulse-clay));
+  color: var(--pulse-dune-dark);
+  font-size: clamp(16px, 2.4vw, 18px);
+  font-style: italic;
+  line-height: 1.65;
+}
+
+.journal > * {
+  margin: 0;
 }
 
 .tiles {
@@ -125,6 +167,7 @@
   color: var(--text);
   text-decoration: none;
   box-shadow: var(--cockpit-shadow, var(--namib-shadow-card));
+  transition: transform 200ms var(--ease-out);
 }
 
 .tileIcon {
@@ -146,4 +189,42 @@
 .tile:focus-visible {
   outline: 3px solid var(--c-teal);
   outline-offset: 3px;
+}
+
+/* Entrée échelonnée « depuis » seulement : sans animation (mode fatigue, mouvement réduit), tout reste à sa place. */
+.hero > *,
+.journal,
+.tiles > li {
+  animation: rise 520ms var(--ease-out) backwards;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(-12%);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .tile:hover {
+    transform: translateY(-3px);
+  }
+}
+
+.cta:active,
+.tile:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page * {
+    animation: none;
+    transition: none;
+  }
 }
