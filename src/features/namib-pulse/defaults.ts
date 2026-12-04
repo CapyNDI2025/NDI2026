@@ -9,6 +9,9 @@ export const JOURNEY_STEPS: readonly JourneyStepMeta[] = [
   { id: 'helipad-finish', title: 'Hélisurface', badge: 'Bilan', offset: 'center' },
 ]
 
+/** Seconds of walking needed to reach the Cap Erg beacon. */
+export const CROSSING_TICKS = 8
+
 let fallbackSeq = 0
 
 /** Generates a unique event identifier without using Math.random. */
@@ -47,15 +50,18 @@ export function createInitialPulseState(nowIso = new Date().toISOString()): Nami
       { id: 'rover', label: 'Robot 4x4 QrX16', batteryPct: 94 },
     ],
     packItems: [
-      { id: 'water', label: 'Gourdes', checked: false },
-      { id: 'rations', label: 'Rations', checked: false },
-      { id: 'cables', label: 'Connectique', checked: false },
-      { id: 'kit', label: 'Secours', checked: false },
+      { id: 'water', label: 'Gourdes', checked: false, weightKg: 4, essential: true },
+      { id: 'rations', label: 'Rations', checked: false, weightKg: 2, essential: true },
+      { id: 'cables', label: 'Connectique', checked: false, weightKg: 1, essential: true },
+      { id: 'kit', label: 'Secours', checked: false, weightKg: 1.5, essential: true },
+      { id: 'chair', label: 'Chaise pliante', checked: false, weightKg: 3, essential: false },
+      { id: 'drone', label: 'Drone photo', checked: false, weightKg: 2, essential: false },
     ],
     activeAlert: null,
     envHazard: null,
     deadMan: { active: false, secondsRemaining: 15, sosDispatched: false },
     feedback: null,
+    crossing: { walkedTicks: 0, hazardAtTick: null, hazard: 'storm' },
     stats: { distanceKm: 0, peakBpm: 74, waterConsumedMl: 0 },
     headingLabel: '045° NE',
     gpsCoords: '24.75°S · 15.28°E',

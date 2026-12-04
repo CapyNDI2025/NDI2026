@@ -1,0 +1,5 @@
+/* Action destructrice, séparée des réglages de l'horloge. */
+.zone {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}

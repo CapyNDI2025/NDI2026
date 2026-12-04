@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MockInstance } from 'vitest'
-import { makeRequest, makeState } from '../../test/lifecycle-fixtures.ts'
+import { makeAccount, makeRequest, makeState } from '../../test/lifecycle-fixtures.ts'
 import { DAY_MS } from './config.ts'
+import { exportDocumentOf } from './export.ts'
 import { ClientError, createHttpClient, parseSnapshot } from './client.ts'
 import type { EventSourceLike, LifecycleClient, HttpClientOptions, LifecycleSnapshot } from './client.ts'
 
@@ -19,6 +20,7 @@ const USER_MUTATIONS: Mutation[] = [
   ['completeOnboarding', (client) => client.completeOnboarding('demo-user', 'acc-1', 'profile')],
   ['advanceClock', (client) => client.advanceClock('demo-user', 1)],
   ['resetClock', (client) => client.resetClock('demo-user')],
+  ['resetDemo', (client) => client.resetDemo('demo-user')],
 ]
 
 class FakeSource implements EventSourceLike {
@@ -189,6 +191,15 @@ describe('mutations', () => {
     expect(JSON.parse(String(init.body))).toEqual({ reset: true })
   })
 
+  it('resets the demo', async () => {
+    const { client, fetchFn } = setup()
+    await client.resetDemo('staff-admin')
+    const { url, init } = lastCall(fetchFn)
+    expect(url).toBe(`${BASE}/api/lifecycle/reset`)
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(String(init.body))).toEqual({})
+  })
+
   it.each(USER_MUTATIONS)('sends the demo user header on %s', async (_label, run) => {
     const { client, fetchFn } = setup()
     await run(client)
@@ -217,6 +228,23 @@ describe('mutations', () => {
   it('propagates server errors', async () => {
     const { client } = setup(reply(403, { error: 'forbidden' }))
     await expect(client.advanceClock('u', 1)).rejects.toMatchObject({ status: 403, code: 'forbidden' })
+  })
+})
+
+describe('exportMyData', () => {
+  it('GETs the export of the demo user, who asks for their own account', async () => {
+    const document = exportDocumentOf(makeAccount(), [], 1_000)
+    const { client, fetchFn } = setup(reply(200, document))
+    await expect(client.exportMyData('a/b')).resolves.toEqual(document)
+    expect(lastCall(fetchFn)).toEqual({
+      url: `${BASE}/api/lifecycle/accounts/a%2Fb/export`,
+      init: { method: 'GET', headers: { 'X-Demo-User': 'a/b' } },
+    })
+  })
+
+  it('rejects a body that is not an export document with 502', async () => {
+    const { client } = setup(reply(200, SNAPSHOT))
+    await expect(client.exportMyData('acc-1')).rejects.toMatchObject({ status: 502, code: 'invalid_response' })
   })
 })
 

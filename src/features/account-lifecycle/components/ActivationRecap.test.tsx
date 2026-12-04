@@ -1,9 +1,17 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { makeAccount, makeRequest } from '../../../test/lifecycle-fixtures.ts'
 import { ActivationRecap } from './ActivationRecap.tsx'
 
+const CELEBRATION = "Compte activé, bienvenue dans l'expédition !"
+/** L'annonce arrive en différé : sans célébration, la région polie elle-même est absente. */
+const celebrationOf = (root: HTMLElement) => root.querySelector('[aria-live="polite"]')
+
 describe('ActivationRecap', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+  })
+
   it('renders nothing before activation', () => {
     const { container } = render(<ActivationRecap account={makeAccount({ login: null })} />)
 
@@ -17,9 +25,29 @@ describe('ActivationRecap', () => {
   })
 
   it('still shows the recap while a closure is scheduled', () => {
-    render(<ActivationRecap account={makeAccount({ status: 'closure_scheduled', login: 'lea.martin' })} />)
+    const { container } = render(<ActivationRecap account={makeAccount({ status: 'closure_scheduled', login: 'lea.martin' })} />)
 
     expect(screen.getByText('lea.martin')).toBeInTheDocument()
+    expect(celebrationOf(container)).toBeNull()
+  })
+
+  it('celebrates a freshly activated account over the recap, once per tab', async () => {
+    const account = makeAccount({ status: 'active', login: 'lea.martin' })
+    const first = render(<ActivationRecap account={account} />)
+
+    expect(await within(screen.getByRole('region')).findByText(CELEBRATION)).toBeInTheDocument()
+    expect(first.container.querySelector('section > [aria-hidden="true"]')).toBeInTheDocument()
+
+    first.unmount()
+    expect(celebrationOf(render(<ActivationRecap account={account} />).container)).toBeNull()
+  })
+
+  it('does not celebrate once the onboarding has started', () => {
+    const account = makeAccount({ status: 'active', login: 'lea.martin', onboardingDone: ['profile'] })
+    const { container } = render(<ActivationRecap account={account} />)
+
+    expect(screen.getByText('lea.martin')).toBeInTheDocument()
+    expect(celebrationOf(container)).toBeNull()
   })
 
   it('shows login, role, access, equipment and next steps', () => {

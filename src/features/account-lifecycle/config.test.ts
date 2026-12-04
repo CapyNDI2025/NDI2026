@@ -10,6 +10,7 @@ import {
   RETENTION_DAYS,
   SESSION_KEY,
   STORAGE_KEY,
+  TICK_INTERVAL_MS,
 } from './config.ts'
 
 describe('config', () => {
@@ -17,6 +18,10 @@ describe('config', () => {
     expect(MINUTE_MS).toBe(60_000)
     expect(HOUR_MS).toBe(60 * MINUTE_MS)
     expect(DAY_MS).toBe(24 * HOUR_MS)
+  })
+
+  it('ticks every 15 seconds, like the server default', () => {
+    expect(TICK_INTERVAL_MS).toBe(15 * 1000)
   })
 
   it('always leaves room for the reminder before a closure', () => {

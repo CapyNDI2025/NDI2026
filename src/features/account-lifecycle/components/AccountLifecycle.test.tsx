@@ -1,13 +1,15 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ADMIN, makeAccount, makeRequest, makeState, NOW } from '../../../test/lifecycle-fixtures.ts'
-import { confirmWithReason, deferred } from '../../../test/lifecycle-actions.ts'
+import { ADMIN, LEAD, makeAccount, makeRequest, makeState, NOW } from '../../../test/lifecycle-fixtures.ts'
+import { confirmWithReason, deferred, pasteInto } from '../../../test/lifecycle-actions.ts'
 import { ClientError } from '../client.ts'
 import type { LifecycleClient, LifecycleSnapshot } from '../client.ts'
 import { DAY_MS } from '../config.ts'
 import { formatDateTime, isoDateToEpoch } from '../format.ts'
+import { readDraft, writeDraft } from '../request-draft.ts'
 import { readSession, writeSession } from '../session.ts'
+import { EMPTY_DRAFT } from '../validation.ts'
 import type { LifecycleView } from '../useLifecycle.ts'
 import { AccountLifecycle } from './AccountLifecycle.tsx'
 
@@ -45,12 +47,17 @@ const NEWCOMER = makeRequest({
 
 type User = ReturnType<typeof userEvent.setup>
 
+const refuse = () => {
+  throw new Error('Accès au stockage refusé')
+}
+
 interface SetupOptions {
   readonly load?: () => Promise<LifecycleSnapshot>
   readonly userId?: string
+  readonly storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 }
 
-function setup({ load = () => Promise.resolve({ state: STATE, now: NOW }), userId }: SetupOptions = {}) {
+function setup({ load = () => Promise.resolve({ state: STATE, now: NOW }), userId, storage = sessionStorage }: SetupOptions = {}) {
   const listeners: Array<(snapshot: LifecycleSnapshot) => void> = []
   const client = {
     load: vi.fn<LifecycleClient['load']>(load),
@@ -63,12 +70,15 @@ function setup({ load = () => Promise.resolve({ state: STATE, now: NOW }), userI
     completeOnboarding: vi.fn<LifecycleClient['completeOnboarding']>(() => Promise.resolve()),
     advanceClock: vi.fn<LifecycleClient['advanceClock']>(() => Promise.resolve()),
     resetClock: vi.fn<LifecycleClient['resetClock']>(() => Promise.resolve()),
+    resetDemo: vi.fn<LifecycleClient['resetDemo']>(() => Promise.resolve()),
+    exportMyData: vi.fn<LifecycleClient['exportMyData']>(),
   } satisfies LifecycleClient
   if (userId !== undefined) writeSession(sessionStorage, { userId })
-  const user = userEvent.setup()
-  render(<AccountLifecycle client={client} storage={sessionStorage} />)
+  // delay: null: no setTimeout between keystrokes, so a CPU-starved CI worker cannot stretch the long flows past 5 s.
+  const user = userEvent.setup({ delay: null })
+  const { unmount } = render(<AccountLifecycle client={client} storage={storage} />)
   const push = (snapshot: LifecycleSnapshot) => act(() => listeners.forEach((listener) => listener(snapshot)))
-  return { client, user, push }
+  return { client, user, push, unmount }
 }
 
 /** Le compte du nouveau venu arrive dans l'état publié. */
@@ -80,10 +90,10 @@ async function submitNewcomerRequest(user: User) {
   await user.click(screen.getByLabelText(/^Nom complet/))
   await user.keyboard(`${NEWCOMER.fullName}{Tab}${NEWCOMER.email}{Enter}`)
   await user.selectOptions(screen.getByLabelText(/^Rôle/), NEWCOMER.expeditionRole)
-  await user.type(screen.getByLabelText(/^Début de mission/), NEWCOMER.missionStart)
-  await user.type(screen.getByLabelText(/^Fin de mission/), NEWCOMER.missionEnd)
+  await pasteInto(user, screen.getByLabelText(/^Début de mission/), NEWCOMER.missionStart)
+  await pasteInto(user, screen.getByLabelText(/^Fin de mission/), NEWCOMER.missionEnd)
   await user.click(screen.getByRole('button', { name: 'Suivant' }))
-  await user.type(screen.getByLabelText(/^Motivation/), NEWCOMER.motivation)
+  await pasteInto(user, screen.getByLabelText(/^Motivation/), NEWCOMER.motivation)
   await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }))
 }
 
@@ -117,13 +127,40 @@ describe('AccountLifecycle', () => {
     expect(client.resetClock).toHaveBeenCalledWith(ADMIN.id)
   })
 
+  it('opens the lead space for a mission lead, title focused, and sends their closure actions', async () => {
+    const { client, user } = setup()
+    await user.click(await screen.findByRole('button', { name: /Sacha Morel/ }))
+    expect(screen.getByRole('heading', { name: 'Espace de mission' })).toHaveFocus()
+    expect(screen.queryByRole('heading', { name: 'Espace QG' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Gérer le départ (Iris Blanc)' }))
+    await user.click(screen.getByRole('button', { name: 'Annuler la fermeture' }))
+    expect(client.dispatch).toHaveBeenCalledWith(LEAD.id, LEAVING.id, { type: 'cancel_closure' })
+  })
+
+  it('resets the demo once confirmed, keeping the confirmation open after a refusal, then focuses the clock title', async () => {
+    const { client, user } = setup({ userId: ADMIN.id })
+    client.resetDemo.mockRejectedValueOnce(new ClientError(403, 'forbidden'))
+    await user.click(await screen.findByRole('button', { name: 'Réinitialiser la démo' }))
+    const confirm = screen.getByRole('button', { name: 'Confirmer la réinitialisation' })
+
+    await user.click(confirm)
+    expect(await screen.findByText("Vous n'avez pas le droit d'effectuer cette action.")).toBeInTheDocument()
+    expect(confirm).toHaveFocus()
+
+    await user.click(confirm)
+    expect(client.resetDemo).toHaveBeenNthCalledWith(2, ADMIN.id)
+    expect(screen.getByRole('heading', { name: 'Horloge de démonstration' })).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Confirmer la réinitialisation' })).not.toBeInTheDocument()
+  })
+
   it('lets a member complete an onboarding step and schedule the closure', async () => {
     const { client, user } = setup()
     await user.click(await screen.findByRole('button', { name: /Léa Martin/ }))
     expect(screen.getByRole('heading', { name: 'Bonjour Léa' })).toHaveFocus()
 
     await user.click(screen.getByRole('button', { name: 'Marquer « Compléter mon profil » comme fait' }))
-    await user.type(screen.getByLabelText('Date de fermeture'), '2026-12-20')
+    await pasteInto(user, screen.getByLabelText('Date de fermeture'), '2026-12-20')
     await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
     expect(client.completeOnboarding).toHaveBeenCalledWith(ACTIVE.id, ACTIVE.id, 'profile')
     expect(client.dispatch).toHaveBeenCalledWith(ACTIVE.id, ACTIVE.id, {
@@ -230,6 +267,76 @@ describe('AccountLifecycle', () => {
     expect(button).toBeEnabled()
   })
 
+  it('keeps the fields and the step in the tab while the request is being filled in', async () => {
+    const { user } = setup()
+    await user.click(await screen.findByRole('button', { name: 'Demander un accès' }))
+    await user.click(screen.getByLabelText(/^Nom complet/))
+    await user.keyboard(`${NEWCOMER.fullName}{Tab}${NEWCOMER.email}{Enter}`)
+    expect(readDraft(sessionStorage)).toEqual({
+      draft: { ...EMPTY_DRAFT, fullName: NEWCOMER.fullName, email: NEWCOMER.email },
+      step: 1,
+    })
+  })
+
+  it('reopens the form at the same step with the same values after a reload', async () => {
+    const first = setup()
+    await first.user.click(await screen.findByRole('button', { name: 'Demander un accès' }))
+    await first.user.click(screen.getByLabelText(/^Nom complet/))
+    await first.user.keyboard(`${NEWCOMER.fullName}{Tab}${NEWCOMER.email}{Enter}`)
+    await first.user.selectOptions(screen.getByLabelText(/^Rôle/), NEWCOMER.expeditionRole)
+    await pasteInto(first.user, screen.getByLabelText(/^Début de mission/), NEWCOMER.missionStart)
+    await pasteInto(first.user, screen.getByLabelText(/^Fin de mission/), NEWCOMER.missionEnd)
+    await first.user.click(screen.getByRole('button', { name: 'Suivant' }))
+    first.unmount()
+
+    const { user } = setup()
+    expect(await screen.findByText('Étape 3 sur 3 : Équipement et motivation')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Précédent' }))
+    expect(screen.getByLabelText(/^Rôle/)).toHaveValue(NEWCOMER.expeditionRole)
+    expect(screen.getByLabelText(/^Fin de mission/)).toHaveValue(NEWCOMER.missionEnd)
+    await user.click(screen.getByRole('button', { name: 'Précédent' }))
+    expect(screen.getByLabelText(/^Nom complet/)).toHaveValue(NEWCOMER.fullName)
+  })
+
+  it('forgets the draft once the request is sent, and when it is cancelled', async () => {
+    const { user } = setup()
+    await user.click(await screen.findByRole('button', { name: 'Demander un accès' }))
+    await user.click(screen.getByLabelText(/^Nom complet/))
+    await user.paste('Noa')
+    expect(readDraft(sessionStorage)).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    await user.click(screen.getByRole('button', { name: 'Continuer la saisie' }))
+    expect(readDraft(sessionStorage)).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    await user.click(screen.getByRole('button', { name: 'Oui, abandonner' }))
+    expect(readDraft(sessionStorage)).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Demander un accès' }))
+    expect(screen.getByLabelText(/^Nom complet/)).toHaveValue('')
+    await submitNewcomerRequest(user)
+    expect(await screen.findByRole('heading', { name: 'Demande envoyée, Noa !' })).toBeInTheDocument()
+    expect(readDraft(sessionStorage)).toBeNull()
+  })
+
+  it('ignores an invalid draft and starts on the login screen', async () => {
+    sessionStorage.setItem('ndi2026.account-lifecycle.request-draft', '{"draft":1,"step":0}')
+    setup()
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
+  })
+
+  it('shows the session rather than the draft when someone is signed in', async () => {
+    writeDraft(sessionStorage, { draft: { ...EMPTY_DRAFT, fullName: 'Noa' }, step: 0 })
+    setup({ userId: ADMIN.id })
+    expect(await screen.findByRole('heading', { name: 'Espace QG' })).toBeInTheDocument()
+  })
+
+  it('still lets the visitor fill in the request when the tab storage refuses everything', async () => {
+    const { client, user } = setup({ storage: { getItem: refuse, setItem: refuse, removeItem: refuse } })
+    await user.click(await screen.findByRole('button', { name: 'Demander un accès' }))
+    await submitNewcomerRequest(user)
+    expect(client.submitRequest).toHaveBeenCalledWith(NEWCOMER)
+  })
+
   it('clears the alert when the access request is cancelled', async () => {
     const { client, user } = setup()
     client.submitRequest.mockRejectedValueOnce(new ClientError(400, 'invalid_request'))
@@ -238,6 +345,7 @@ describe('AccountLifecycle', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Les informations envoyées sont invalides.')
 
     await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    await user.click(screen.getByRole('button', { name: 'Oui, abandonner' }))
     expect(screen.getByRole('alert')).toBeEmptyDOMElement()
   })
 

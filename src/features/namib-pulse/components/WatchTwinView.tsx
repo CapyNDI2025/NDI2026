@@ -1,89 +1,91 @@
-import { useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
+import { formatPercent } from '../format.ts'
 import type { BreachScenario } from '../types.ts'
 import { useNamibPulse } from '../useNamibPulse.ts'
-import styles from '../pulse.module.css'
-import { EcgWaveform } from './EcgWaveform.tsx'
+import { energyTone, hydrationTone, namibClock } from '../vitals.ts'
+import pulse from '../pulse.module.css'
 import { MetricIcon } from './IllustratedIcons.tsx'
+import { LifeAlerts } from './LifeAlerts.tsx'
+import { WatchFace } from './WatchFace.tsx'
+import styles from './watch.module.css'
 
 interface WatchTwinViewProps {
   readonly onNavigate: (path: string) => void
 }
 
-const SCENARIOS: ReadonlyArray<{ readonly id: BreachScenario; readonly label: string }> = [
-  { id: 'stress', label: 'Stress > 130 BPM' },
-  { id: 'thirst', label: 'Soif < 30 %' },
-  { id: 'hunger', label: 'Faim < 25 %' },
-  { id: 'immobility', label: 'Immobilité 15 s' },
+interface Scenario {
+  readonly id: BreachScenario
+  readonly label: string
+  readonly threshold: string
+  readonly icon: 'heart' | 'drop' | 'bolt' | 'watch'
+}
+
+const SCENARIOS: readonly Scenario[] = [
+  { id: 'stress', label: 'Pouls qui s’emballe', threshold: 'au-dessus de 130 BPM', icon: 'heart' },
+  { id: 'thirst', label: 'Gourde vide', threshold: 'eau sous 30 %', icon: 'drop' },
+  { id: 'hunger', label: 'Coup de fatigue', threshold: 'énergie sous 25 %', icon: 'bolt' },
+  { id: 'immobility', label: 'Plus de mouvement', threshold: '15 s sans bouger', icon: 'watch' },
 ]
 
-/** Real-time digital twin page (/montre) for the NamibPulse X1 rugged expedition smartwatch. */
+/** Digital twin of the NamibPulse X1 (/montre): the watch face, one-tap alert tests and the wrist log. */
 export function WatchTwinView({ onNavigate }: WatchTwinViewProps) {
   const { state, actions } = useNamibPulse()
-  const [scenario, setScenario] = useState<BreachScenario>('stress')
-  const { watch } = state
+  const { watch, activeAlert } = state
 
   return (
-    <main className={styles.page}>
-      <div className={styles.sheetBody}>
-        <div className={styles.sheetTop}>
-          <button type="button" className={`${styles.btn} ${styles.fit}`} onClick={() => onNavigate('/')} aria-label="Retour au voyage">
+    <main className={pulse.page}>
+      <div className={styles.screen}>
+        <header className={styles.header}>
+          <button type="button" className={styles.back} onClick={() => onNavigate('/')} aria-label="Retour au parcours">
             <ArrowLeft size={18} aria-hidden="true" />
-            <span>Voyage</span>
           </button>
-          <span className={`${styles.hudPill} ${styles.hudOk}`}>JUMEAU TEMPS RÉEL</span>
-        </div>
-
-        <section className={styles.card} aria-label="Identité NamibPulse X1">
-          <div className={styles.sheetTop}>
+          <div>
             <h1 className={styles.title}>NamibPulse X1</h1>
-            <MetricIcon kind="watch" />
+            <p className={styles.subtitle}>Au poignet de Léa, jour {state.dayNumber}</p>
           </div>
-          <p className={styles.muted}>Poignet explorateur · Surveillance vitale 121 jours Namib</p>
-        </section>
+        </header>
 
-        <section className={styles.watchBezel} aria-label="Cadran NamibPulse X1">
-          <div className={styles.watchScreen}>
-            <div className={styles.sheetTop}>
-              <span className={styles.bigBpm}>{watch.bpm} BPM</span>
-              <span>{watch.ambientTempC} °C</span>
-            </div>
-            <EcgWaveform bpm={watch.bpm} />
-            <div className={styles.gridTwo}>
-              <span>Eau : {watch.hydrationPct} %</span>
-              <span>Énergie : {watch.energyPct} %</span>
-              <span>Vigilance : {watch.vigilancePct} %</span>
-              <span>Cap : {state.headingLabel}</span>
-            </div>
-          </div>
-        </section>
+        <WatchFace watch={watch} heading={state.headingLabel} />
 
-        <section className={styles.card} aria-label="Simuler un dépassement">
-          <div className={styles.gridTwo}>
-            {SCENARIOS.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                className={`${styles.tile} ${scenario === opt.id ? styles.tileDone : ''}`}
-                aria-pressed={scenario === opt.id}
-                onClick={() => setScenario(opt.id)}
-              >
-                <span>{opt.label}</span>
+        {activeAlert && !state.envHazard && (
+          <p className={styles.alert} role="alert">
+            <strong>{activeAlert.title}</strong> {activeAlert.instruction}
+          </p>
+        )}
+
+        <dl className={styles.legend}>
+          <div data-kind="water"><dt>Eau</dt><dd data-tone={hydrationTone(watch.hydrationPct)}>{formatPercent(watch.hydrationPct)}</dd></div>
+          <div data-kind="energy"><dt>Énergie</dt><dd data-tone={energyTone(watch.energyPct)}>{formatPercent(watch.energyPct)}</dd></div>
+          <div><dt>Vigilance</dt><dd>{formatPercent(watch.vigilancePct)}</dd></div>
+        </dl>
+
+        <section className={styles.panel} aria-labelledby="watch-tests">
+          <h2 id="watch-tests" className={styles.panelTitle}>Tester une alerte</h2>
+          <p className={styles.hint}>Un appui suffit : la montre réagit comme sur le terrain.</p>
+          <div className={styles.scenarios}>
+            {SCENARIOS.map((scenario) => (
+              <button key={scenario.id} type="button" className={styles.scenario} onClick={() => actions.breach(scenario.id)}>
+                <MetricIcon kind={scenario.icon} />
+                <span className={styles.scenarioLabel}>{scenario.label}</span>
+                <span className={styles.scenarioThreshold}>{scenario.threshold}</span>
               </button>
             ))}
           </div>
-          <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={() => actions.breach(scenario)}>
-            SIMULER UN DÉPASSEMENT
-          </button>
         </section>
 
-        <section className={styles.card} aria-label="Journal montre">
-          <strong>Journal en direct</strong>
-          {state.events.slice(0, 5).map((evt) => (
-            <span key={evt.id} className={styles.muted}>{evt.message}</span>
-          ))}
+        <section className={styles.panel} aria-labelledby="watch-log">
+          <h2 id="watch-log" className={styles.panelTitle}>Journal de la montre</h2>
+          <ol className={styles.log}>
+            {state.events.slice(0, 6).map((event) => (
+              <li key={event.id} className={styles.logItem} data-severity={event.severity}>
+                <time dateTime={event.timestamp} className={styles.logTime}>{namibClock(event.timestamp)}</time>
+                <span>{event.message}</span>
+              </li>
+            ))}
+          </ol>
         </section>
       </div>
+      <LifeAlerts state={state} onConfirmAlive={actions.confirmAlive} onAckHazard={actions.ackHazard} />
     </main>
   )
 }

@@ -2,6 +2,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { STATUS_BY_ERROR } from '../../src/features/account-lifecycle/api-errors.ts'
 import type { ApiErrorCode } from '../../src/features/account-lifecycle/api-errors.ts'
 import { DAY_MS, ONBOARDING_STEP_IDS } from '../../src/features/account-lifecycle/config.ts'
+import { exportFileName, exportJson } from '../../src/features/account-lifecycle/export.ts'
+import type { ExportOutcome } from '../../src/features/account-lifecycle/export.ts'
 import { epochToIsoDate } from '../../src/features/account-lifecycle/format.ts'
 import { isAccessRequest, isLifecycleEvent } from '../../src/features/account-lifecycle/state-schema.ts'
 import type {
@@ -11,7 +13,7 @@ import type {
   OnboardingStepId,
 } from '../../src/features/account-lifecycle/types.ts'
 import { validateRequest } from '../../src/features/account-lifecycle/validation.ts'
-import { HttpError, readJsonBody, sendJson } from '../http/respond.ts'
+import { HttpError, readJsonBody, sendJson, sendText } from '../http/respond.ts'
 import type { RouteHandler, RouteParams, Router } from '../http/router.ts'
 import type { EventHub } from '../http/sse.ts'
 
@@ -25,6 +27,9 @@ export interface LifecycleService {
   readonly completeOnboarding: (accountId: string, stepId: OnboardingStepId, userId: string) => ServiceResult
   readonly advanceClock: (userId: string, ms: number) => ServiceResult
   readonly resetClock: (userId: string) => ServiceResult
+  readonly resetDemo: (userId: string) => ServiceResult
+  /** Droit d'accès et de portabilité (RGPD) : lecture seule, réservée au titulaire du compte. */
+  readonly exportData: (accountId: string, userId: string) => ExportOutcome
 }
 
 const BASE = '/api/lifecycle'
@@ -63,13 +68,17 @@ function respondSnapshot(res: ServerResponse, service: LifecycleService, status:
   sendJson(res, status, { ...service.snapshot(), ...extra })
 }
 
+function sendServiceError(res: ServerResponse, error: ServiceError): void {
+  sendJson(res, STATUS_BY_ERROR[error], { error })
+}
+
 /** Répond 200 avec l'état frais, ou l'erreur métier convertie en statut HTTP. */
 function respondResult(res: ServerResponse, service: LifecycleService, result: ServiceResult): void {
   if (result.ok) {
     respondSnapshot(res, service, 200)
     return
   }
-  sendJson(res, STATUS_BY_ERROR[result.error], { error: result.error })
+  sendServiceError(res, result.error)
 }
 
 function isStepId(value: unknown): value is OnboardingStepId {
@@ -125,12 +134,33 @@ function clockHandler(service: LifecycleService): RouteHandler {
   }
 }
 
+/** Remise à zéro de la démo (corps ignoré) : réservée à l'administrateur, 403 pour tout autre rôle. */
+function resetHandler(service: LifecycleService): RouteHandler {
+  return (req, res) => respondResult(res, service, service.resetDemo(demoUser(req)))
+}
+
+/** « Télécharger mes données » : pièce jointe JSON indentée, jamais mise en cache, pour le seul titulaire. */
+function exportHandler(service: LifecycleService): RouteHandler {
+  return (req, res, params) => {
+    const userId = demoUser(req)
+    const result = service.exportData(requireParam(params, 'id'), userId)
+    if (!result.ok) {
+      sendServiceError(res, result.error)
+      return
+    }
+    res.setHeader('Content-Disposition', `attachment; filename="${exportFileName(result.document)}"`)
+    sendText(res, 200, exportJson(result.document), 'application/json; charset=utf-8')
+  }
+}
+
 export function registerLifecycleRoutes(router: Router, service: LifecycleService, hub: EventHub): void {
   router
     .get(`${BASE}/state`, (_req, res) => respondSnapshot(res, service, 200))
     .post(`${BASE}/requests`, submitHandler(service))
     .post(`${BASE}/accounts/:id/events`, eventHandler(service))
     .post(`${BASE}/accounts/:id/onboarding`, onboardingHandler(service))
+    .get(`${BASE}/accounts/:id/export`, exportHandler(service))
     .post(`${BASE}/clock`, clockHandler(service))
+    .post(`${BASE}/reset`, resetHandler(service))
     .get(`${BASE}/stream`, (req, res) => hub.connect(req, res))
 }

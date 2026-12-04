@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.tsx'
@@ -17,6 +17,7 @@ describe('App', () => {
   afterEach(() => {
     window.history.pushState({}, '', '/')
     window.localStorage.clear()
+    vi.unstubAllGlobals()
   })
 
   it('renders the NamibPulse S-curve journey on / and navigates to /montre', async () => {
@@ -44,5 +45,37 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Jour 1 → Dernier jour' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Connexion au QG…')
     expect(connectBrowserClient).toHaveBeenCalledOnce()
+  })
+
+  it('renders the deploy log on /log while it loads, then follows the browser history', () => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(() => new Promise(() => undefined)))
+    window.history.pushState({}, '', '/log')
+    render(<App />)
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Journal des déploiements' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Chargement du journal…')
+
+    window.history.pushState({}, '', '/hq')
+    act(() => window.dispatchEvent(new PopStateEvent('popstate')))
+    expect(screen.getByRole('heading', { level: 1, name: /Star Command/ })).toBeInTheDocument()
+  })
+
+  it('renders the Decathlon smart description page on /decathlon', () => {
+    window.history.pushState({}, '', '/decathlon')
+    render(<App />)
+
+    expect(screen.getByTestId('decathlon-view')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /Chaussettes de sport hautes RS 100/i })).toBeInTheDocument()
+  })
+
+  it('does not stack a history entry for the address already shown', async () => {
+    const user = userEvent.setup()
+    window.history.pushState({}, '', '/montre')
+    render(<App />)
+    window.history.replaceState({}, '', '/')
+    const entries = window.history.length
+
+    await user.click(screen.getByRole('button', { name: 'Retour au parcours' }))
+    expect(window.history.length).toBe(entries)
   })
 })

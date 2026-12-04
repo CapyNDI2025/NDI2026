@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ADMIN, NOW } from '../../test/lifecycle-fixtures.ts'
+import { ADMIN, NOW, makeAccount, makeState } from '../../test/lifecycle-fixtures.ts'
 import { CHANNEL_NAME, STORAGE_KEY } from './config.ts'
 import { connectBrowserClient, createClient } from './create-client.ts'
 import type { ClientEnvironment } from './create-client.ts'
@@ -76,6 +76,19 @@ describe('createClient', () => {
     expect(localStorage.getItem(STORAGE_KEY)).not.toBeNull()
     expect(localStorage.getItem(`${STORAGE_KEY}:probe`)).toBeNull()
     expect(postMessage).toHaveBeenCalledWith({ type: 'state-changed' })
+  })
+
+  it('resets the local demo: the seed replaces the stored rehearsal state and the other tabs are told', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(makeState({ accounts: [makeAccount({ id: 'rehearsal' })] })))
+    const postMessage = vi.fn<MessageChannelLike['postMessage']>()
+    const client = await createClient(environment(OFFLINE, { openChannel: () => ({ ...inertPort(), postMessage }) }))
+
+    await client.resetDemo(ADMIN.id)
+
+    const { state } = await client.load()
+    expect(state.accounts.map(({ id }) => id)).toEqual(seedState(NOW).accounts.map(({ id }) => id))
+    expect(JSON.parse(String(localStorage.getItem(STORAGE_KEY)))).toEqual(state)
+    expect(postMessage).toHaveBeenCalledExactlyOnceWith({ type: 'state-changed' })
   })
 
   it.each([

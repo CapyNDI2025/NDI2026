@@ -4,6 +4,9 @@ export const MINUTE_MS = 60_000
 export const HOUR_MS = 60 * MINUTE_MS
 export const DAY_MS = 24 * HOUR_MS
 
+/** Période du tick des échéances : celle du serveur (`TICK_INTERVAL_MS`), reprise par le client local. */
+export const TICK_INTERVAL_MS = 15_000
+
 /** Durée de conservation des données après fermeture, en jours (logique RGPD). */
 export const RETENTION_DAYS: Readonly<Record<RetentionPolicy, number>> = {
   standard: 30,

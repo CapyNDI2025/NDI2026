@@ -13,7 +13,7 @@ import type {
 const STEP_LABELS: Readonly<Record<TrackerStepId, string>> = {
   sent: 'Demande envoyée',
   review: 'Examen par le QG',
-  validated: 'Compte validé',
+  validated: 'Validation du compte',
   onboarding: 'Prise en main',
 }
 
@@ -30,14 +30,13 @@ function steps(
   return { sent, review, validated, onboarding }
 }
 
-const WAITING_FOR_REVIEW = steps('done', 'current', 'upcoming', 'upcoming')
 const ACCEPTED = steps('done', 'done', 'done', 'current')
 
 const STATES_BY_STATUS: Readonly<Record<AccountStatus, StepStates>> = {
-  submitted: WAITING_FOR_REVIEW,
-  in_review: WAITING_FOR_REVIEW,
-  paused: steps('done', 'blocked', 'upcoming', 'upcoming'),
-  rejected: steps('done', 'done', 'blocked', 'upcoming'),
+  submitted: steps('done', 'waiting', 'upcoming', 'upcoming'),
+  in_review: steps('done', 'current', 'upcoming', 'upcoming'),
+  paused: steps('done', 'paused', 'upcoming', 'upcoming'),
+  rejected: steps('done', 'done', 'rejected', 'upcoming'),
   active: ACCEPTED,
   closure_scheduled: ACCEPTED,
   closed: steps('done', 'done', 'done', 'done'),

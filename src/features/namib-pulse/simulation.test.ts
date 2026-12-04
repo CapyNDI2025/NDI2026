@@ -6,7 +6,6 @@ import {
   closeJourneyStep,
   completeActiveStep,
   confirmAlive,
-  continueAfterFeedback,
   getPulseMascot,
   openJourneyStep,
   resetJourney,
@@ -64,8 +63,6 @@ describe('namib-pulse 1Hz simulation', () => {
   it('supports camp/pack checklists, step unlocking and return to S-path', () => {
     let state = openJourneyStep(createInitialPulseState(NOW), 'camp-check', NOW)
     expect(completeActiveStep(state, NOW).feedback?.tone).toBe('danger')
-    state = continueAfterFeedback(state, NOW)
-    expect(state.activeStep).toBe('camp-check')
 
     for (const task of state.campTasks) {
       state = toggleCampTask(state, task.id, NOW)
@@ -73,7 +70,7 @@ describe('namib-pulse 1Hz simulation', () => {
     state = completeActiveStep(state, NOW)
     expect(state.feedback?.tone).toBe('success')
     expect(state.unlockedIndex).toBe(1)
-    state = continueAfterFeedback(state, NOW)
+    state = closeJourneyStep(state, NOW)
     expect(state.activeStep).toBeNull()
 
     state = openJourneyStep(state, 'pack-prep', NOW)
@@ -82,6 +79,8 @@ describe('namib-pulse 1Hz simulation', () => {
     for (const item of state.packItems) {
       state = togglePackItem(state, item.id, NOW)
     }
+    expect(completeActiveStep(state, NOW).feedback?.detail).toBe('Sac trop lourd : retirez le superflu.')
+    state = togglePackItem(togglePackItem(state, 'chair', NOW), 'drone', NOW)
     state = completeActiveStep(state, NOW)
     expect(state.unlockedIndex).toBe(2)
     expect(closeJourneyStep(state, NOW).activeStep).toBeNull()
@@ -111,5 +110,19 @@ describe('namib-pulse 1Hz simulation', () => {
     expect(state.envHazard).toBeNull()
 
     expect(resetJourney(NOW).tickCount).toBe(0)
+  })
+})
+
+describe('journey wording and effort', () => {
+  it('logs the step title, celebrates the finished raid and calms down outside effort steps', () => {
+    const camp = openJourneyStep(createInitialPulseState(NOW), 'camp-check', NOW)
+    const done = completeActiveStep({ ...camp, campTasks: camp.campTasks.map((t) => ({ ...t, checked: true })) }, NOW)
+    expect(done.events[0]?.message).toBe('Étape validée : Camp.')
+
+    const finished = { ...createInitialPulseState(NOW), unlockedIndex: 6 }
+    expect(getPulseMascot(finished).message).toBe('Raid terminé, bravo !')
+
+    const atHelipad = { ...openJourneyStep(finished, 'helipad-finish', NOW), watch: { ...finished.watch, bpm: 100 } }
+    expect(tickWatchSimulation(atHelipad, NOW).watch.bpm).toBeLessThan(100)
   })
 })

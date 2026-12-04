@@ -1,0 +1,22 @@
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background-color: var(--avatar-bg);
+  color: var(--avatar-ink);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Paires fond clair et encre foncée des jetons Namib : contraste AA, quel que soit le thème de la page. */
+.avatar[data-tone='0'] { --avatar-bg: var(--namib-green-bg); --avatar-ink: var(--namib-green-ink); }
+.avatar[data-tone='1'] { --avatar-bg: var(--namib-blue-bg); --avatar-ink: var(--namib-blue-ink); }
+.avatar[data-tone='2'] { --avatar-bg: var(--namib-amber-bg); --avatar-ink: var(--namib-amber-ink); }
+.avatar[data-tone='3'] { --avatar-bg: var(--namib-red-bg); --avatar-ink: var(--namib-red-ink); }
+.avatar[data-tone='4'] { --avatar-bg: var(--pulse-oasis-bg); --avatar-ink: var(--pulse-oasis-dark); }

@@ -11,6 +11,7 @@ import { AdminActions } from './AdminActions.tsx'
 import { AdminQueue } from './AdminQueue.tsx'
 import { ClosurePanel } from './ClosurePanel.tsx'
 import { DemoClock } from './DemoClock.tsx'
+import { HqDashboard } from './HqDashboard.tsx'
 import { Inbox } from './Inbox.tsx'
 import { StatusTracker } from './StatusTracker.tsx'
 import styles from './HqSpace.module.css'
@@ -28,6 +29,8 @@ interface HqSpaceProps {
   readonly onAction: (accountId: string, event: LifecycleEvent) => Promise<boolean>
   readonly onAdvanceClock: (ms: number) => void
   readonly onResetClock: () => void
+  /** Remise à zéro de la démo, confirmée dans l'horloge : renvoie `true` si elle a abouti. */
+  readonly onResetDemo: () => Promise<boolean>
 }
 
 function formatMissionDate(iso: string): string {
@@ -69,6 +72,7 @@ export function HqSpace({
   onAction,
   onAdvanceClock,
   onResetClock,
+  onResetDemo,
 }: HqSpaceProps) {
   const [pickedId, setPickedId] = useState<string | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -98,9 +102,10 @@ export function HqSpace({
       <h2 className={shared.title} ref={titleRef} tabIndex={-1}>
         Espace QG
       </h2>
+      <HqDashboard accounts={accounts} notifications={inbox} now={now} />
       <div className={styles.layout}>
         <section aria-label="File des demandes">
-          <AdminQueue accounts={accounts} selectedId={selected?.id ?? null} onSelect={handleSelect} />
+          <AdminQueue accounts={accounts} selectedId={selected?.id ?? null} onSelect={handleSelect} now={now} />
         </section>
         <section className={shared.stack} aria-label="Fiche de la demande">
           <output className={shared.muted}>
@@ -126,10 +131,12 @@ export function HqSpace({
                 account={selected}
                 available={availableEvents(selected, actor)}
                 busy={busy}
+                focusAfterAction={headingRef}
                 onAction={(event) => onAction(selected.id, event)}
               />
               <ClosurePanel
                 account={selected}
+                now={now}
                 canManage
                 busy={busy}
                 earliestDate={earliestClosureDate(now)}
@@ -146,7 +153,7 @@ export function HqSpace({
         </section>
         <section className={shared.stack} aria-label="Outils du QG">
           {staffMember.role === 'admin' && (
-            <DemoClock now={now} onAdvance={onAdvanceClock} onReset={onResetClock} />
+            <DemoClock now={now} onAdvance={onAdvanceClock} onReset={onResetClock} onResetDemo={onResetDemo} />
           )}
           <Inbox notifications={inbox} />
         </section>

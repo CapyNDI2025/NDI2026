@@ -6,6 +6,8 @@ import type { Account, Notification, OnboardingStepId, RetentionPolicy } from '.
 import shared from '../shared.module.css'
 import { ActivationRecap } from './ActivationRecap.tsx'
 import { ClosurePanel } from './ClosurePanel.tsx'
+import { DataExport } from './DataExport.tsx'
+import { ExpeditionCard } from './ExpeditionCard.tsx'
 import { Inbox } from './Inbox.tsx'
 import { OnboardingGuide } from './OnboardingGuide.tsx'
 import { StatusTracker } from './StatusTracker.tsx'
@@ -53,9 +55,11 @@ export function MemberSpace({
       <div className={styles.main}>
         <StatusTracker view={trackerView(account)} history={account.history} />
         {isOnboarding && <ActivationRecap account={account} />}
+        <ExpeditionCard account={account} />
         {isOnboarding && <OnboardingGuide account={account} busy={busy} onComplete={onCompleteStep} />}
         <ClosurePanel
           account={account}
+          now={now}
           earliestDate={earliestClosureDate(now)}
           countdown={closureCountdown(account, now)}
           canManage={status !== 'closed'}
@@ -63,6 +67,7 @@ export function MemberSpace({
           onSchedule={onScheduleClosure}
           onCancel={onCancelClosure}
         />
+        <DataExport account={account} inbox={inbox} now={now} />
       </div>
       <aside className={styles.side} aria-label="Notifications">
         <Inbox notifications={inbox} />

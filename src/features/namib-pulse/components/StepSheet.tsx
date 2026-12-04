@@ -1,9 +1,13 @@
 import { ArrowLeft, Check } from 'lucide-react'
-import { JOURNEY_STEPS } from '../defaults.ts'
-import type { ChecklistItem, EnvHazard, ExpeditionMode, JourneyStepId, NamibPulseState } from '../types.ts'
+import { CROSSING_TICKS, JOURNEY_STEPS } from '../defaults.ts'
+import { PACK_LIMIT_KG, formatKg, isPackReady, packWeightKg } from '../pack.ts'
+import { describeStepGoal } from '../progress.ts'
+import type { ChecklistItem, ExpeditionMode, JourneyStepId, NamibPulseState, PackItem } from '../types.ts'
 import styles from '../pulse.module.css'
-import { HydrationEnergyStep, RaidVictoryStep, StressLockStep } from './BiometricSteps.tsx'
+import { HydrationEnergyStep, StressLockStep } from './BiometricSteps.tsx'
 import { MetricIcon, StepIllustration } from './IllustratedIcons.tsx'
+import { RaidVictory } from './RaidVictory.tsx'
+import { CampScene, CompassScene, PackScene } from './StepScene.tsx'
 
 export interface StepSheetProps {
   readonly state: NamibPulseState
@@ -15,10 +19,18 @@ export interface StepSheetProps {
   readonly onToggleBreathing: (active: boolean) => void
   readonly onDrink: () => void
   readonly onEat: () => void
-  readonly onTriggerHazard: (kind: EnvHazard) => void
-  readonly onComplete: () => void
-  readonly onContinue: () => void
   readonly onReset: () => void
+}
+
+/** Weight gauge of the pack, red once the load is over the limit. */
+function PackWeight({ items }: { readonly items: readonly PackItem[] }) {
+  const kg = packWeightKg(items)
+  const over = kg > PACK_LIMIT_KG
+  return (
+    <div className={styles.gaugeTrack} aria-hidden="true">
+      <div className={`${styles.gaugeFill} ${over ? styles.fillRed : styles.fillGreen}`} style={{ transform: `scaleX(${Math.min(1, kg / PACK_LIMIT_KG)})` }} />
+    </div>
+  )
 }
 
 function ChecklistTiles({
@@ -41,7 +53,7 @@ function ChecklistTiles({
           <span>{item.label}</span>
           <span className={`${styles.hudPill} ${item.checked ? styles.hudOk : ''}`}>
             {item.checked ? <Check size={14} aria-hidden="true" /> : null}
-            {item.checked ? 'OK' : 'TAP'}
+            {item.checked ? 'Fait' : 'À faire'}
           </span>
         </button>
       ))}
@@ -52,7 +64,14 @@ function ChecklistTiles({
 function renderBody(props: StepSheetProps) {
   const { state, stepId } = props
   if (stepId === 'camp-check') {
-    return <ChecklistTiles items={state.campTasks} onToggle={props.onToggleCamp} />
+    return (
+      <>
+        <ChecklistTiles items={state.campTasks} onToggle={props.onToggleCamp} />
+        <div className={styles.stepScene}>
+          <CampScene tasks={state.campTasks} />
+        </div>
+      </>
+    )
   }
   if (stepId === 'pack-prep') {
     return (
@@ -76,7 +95,11 @@ function renderBody(props: StepSheetProps) {
             <span key={g.id} className={`${styles.hudPill} ${styles.hudOk}`}>{g.label} · {g.batteryPct} %</span>
           ))}
         </div>
-        <ChecklistTiles items={state.packItems} onToggle={props.onTogglePack} />
+        <PackWeight items={state.packItems} />
+        <ChecklistTiles items={state.packItems.map((i) => ({ ...i, label: `${i.label} (${formatKg(i.weightKg)})` }))} onToggle={props.onTogglePack} />
+        <div className={styles.stepScene}>
+          <PackScene weightKg={packWeightKg(state.packItems)} limitKg={PACK_LIMIT_KG} ready={isPackReady(state.packItems)} />
+        </div>
       </>
     )
   }
@@ -97,31 +120,65 @@ function renderBody(props: StepSheetProps) {
   }
   if (stepId === 'desert-nav') {
     return (
-      <div className={styles.card}>
-        <div className={styles.sheetTop}>
-          <span className={styles.hudPill}>{state.headingLabel}</span>
-          <span className={styles.hudPill}><MetricIcon kind="temp" /> {state.watch.ambientTempC} °C</span>
+      <>
+        <div className={styles.card}>
+          <div className={styles.sheetTop}>
+            <span className={styles.hudPill}>{state.headingLabel}</span>
+            <span className={styles.hudPill}><MetricIcon kind="temp" /> {state.watch.ambientTempC} °C</span>
+          </div>
+          <strong>GPS : {state.gpsCoords}</strong>
+          <div className={styles.gaugeTrack} aria-hidden="true">
+            <div className={`${styles.gaugeFill} ${styles.fillAmber}`} style={{ transform: `scaleX(${state.crossing.walkedTicks / CROSSING_TICKS})` }} />
+          </div>
+          <p className={styles.muted}>La montre vous guide vers la balise. Restez attentif au terrain.</p>
         </div>
-        <strong>GPS : {state.gpsCoords}</strong>
-        <div className={styles.gridTwo}>
-          <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={() => props.onTriggerHazard('storm')}>
-            Orage
-          </button>
-          <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={() => props.onTriggerHazard('snake')}>
-            Vipère
-          </button>
+        <div className={styles.stepScene}>
+          <CompassScene walkedRatio={state.crossing.walkedTicks / CROSSING_TICKS} />
         </div>
+      </>
+    )
+  }
+  return <RaidVictory state={state} />
+}
+
+interface StepFooterProps {
+  readonly state: NamibPulseState
+  readonly onReset: () => void
+}
+
+/** Success drawer, remaining goal of the open step, or a new raid once the helipad is reached. */
+function StepFooter({ state, onReset }: StepFooterProps) {
+  const { feedback } = state
+  if (feedback) {
+    const success = feedback.tone === 'success'
+    return (
+      <div className={`${styles.drawer} ${success ? styles.drawerOk : styles.drawerErr}`} role={success ? 'status' : 'alert'}>
+        <strong>{feedback.title}</strong>
+        <span>{feedback.detail}</span>
       </div>
     )
   }
-  return <RaidVictoryStep state={state} />
+  const goal = describeStepGoal(state)
+  if (goal) {
+    return (
+      <div className={styles.footer}>
+        <p className={styles.goal}>{goal}</p>
+      </div>
+    )
+  }
+  return (
+    <div className={styles.footer}>
+      <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={onReset}>
+        Lancer un nouveau raid
+      </button>
+    </div>
+  )
 }
 
 /** Focused Duolingo-style step sheet opened from an S-curve node. */
 export function StepSheet(props: StepSheetProps) {
   const { state, stepId } = props
   const meta = JOURNEY_STEPS.find((s) => s.id === stepId)
-  const isFinish = stepId === 'helipad-finish'
 
   return (
     <section className={styles.sheet} aria-label={meta?.title ?? 'Étape'}>
@@ -130,27 +187,17 @@ export function StepSheet(props: StepSheetProps) {
           <button type="button" className={`${styles.btn} ${styles.fit}`} onClick={props.onClose} aria-label="Retour au parcours">
             <ArrowLeft size={18} aria-hidden="true" />
           </button>
-          <h2 className={styles.title}>{meta?.title}</h2>
-          <StepIllustration stepId={stepId} />
+          {stepId !== 'helipad-finish' && (
+            <>
+              <h2 className={styles.title}>{meta?.title}</h2>
+              <StepIllustration stepId={stepId} />
+            </>
+          )}
         </div>
         {renderBody(props)}
       </div>
 
-      {state.feedback ? (
-        <div className={`${styles.drawer} ${state.feedback.tone === 'success' ? styles.drawerOk : styles.drawerErr}`} role={state.feedback.tone === 'success' ? 'status' : 'alert'}>
-          <strong>{state.feedback.title}</strong>
-          <span>{state.feedback.detail}</span>
-          <button type="button" className={`${styles.btn} ${state.feedback.tone === 'success' ? styles.btnPrimary : styles.btnDanger}`} onClick={props.onContinue}>
-            {state.feedback.tone === 'success' ? 'CONTINUER' : 'CORRIGER'}
-          </button>
-        </div>
-      ) : (
-        <div className={styles.footer}>
-          <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={isFinish ? props.onReset : props.onComplete}>
-            {isFinish ? 'NOUVEAU RAID' : 'VALIDER'}
-          </button>
-        </div>
-      )}
+      <StepFooter state={state} onReset={props.onReset} />
     </section>
   )
 }

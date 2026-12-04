@@ -1,23 +1,24 @@
 import { Check, Lock } from 'lucide-react'
-import { SlideToConfirm } from '../../namib-flow/components/SlideToConfirm.tsx'
 import { JOURNEY_STEPS } from '../defaults.ts'
 import { getPulseMascot } from '../simulation.ts'
 import type { PathOffset } from '../types.ts'
 import { useNamibPulse } from '../useNamibPulse.ts'
 import styles from '../pulse.module.css'
-import { MetricIcon, QrX16Avatar, StepIllustration } from './IllustratedIcons.tsx'
+import { QrX16Avatar, StepIllustration } from './IllustratedIcons.tsx'
+import { LifeAlerts } from './LifeAlerts.tsx'
 import { StepSheet } from './StepSheet.tsx'
+import { TrailSegment } from './TrailSegment.tsx'
+import { OFFSET_PX } from '../trail.ts'
+import { revealElement } from '../reveal.ts'
 import { WatchHudBar } from './WatchHudBar.tsx'
+
+/** Offset of the node above each node, `null` for the first one (no trail leads to it). */
+const PREVIOUS_OFFSET: ReadonlyArray<PathOffset | null> = [null, ...JOURNEY_STEPS.slice(0, -1).map((step) => step.offset)]
 
 interface JourneyPathViewProps {
   readonly onNavigate: (path: string) => void
 }
 
-const OFFSET_CLASS: Readonly<Record<PathOffset, string>> = {
-  center: `${styles.offsetCenter}`,
-  left: `${styles.offsetLeft}`,
-  right: `${styles.offsetRight}`,
-}
 
 /** Main S-curve Duolingo journey screen (/) driven in real time by NamibPulse X1. */
 export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
@@ -39,9 +40,6 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
           onToggleBreathing={actions.setBreathing}
           onDrink={actions.drink}
           onEat={actions.eat}
-          onTriggerHazard={actions.hazard}
-          onComplete={actions.completeStep}
-          onContinue={actions.continueStep}
           onReset={actions.reset}
         />
       ) : (
@@ -51,10 +49,6 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
               <h1 className={styles.unitTitle}>Jour {state.dayNumber} · Namib</h1>
               <p className={styles.unitSub}>NamibPulse X1 connectée</p>
             </div>
-            <button type="button" className={`${styles.hudPill}`} onClick={() => onNavigate('/montre')}>
-              <MetricIcon kind="watch" />
-              <span>Montre</span>
-            </button>
           </section>
 
           {state.activeAlert && !state.envHazard && (
@@ -66,29 +60,33 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
                 className={`${styles.btn} ${styles.btnDanger}`}
                 onClick={() => actions.openStep(state.activeAlert?.kind === 'stress' ? 'dune-stress' : 'thirst-hunger')}
               >
-                AGIR MAINTENANT
+                {state.activeAlert.kind === 'stress' ? 'Calmer mon pouls' : 'Boire et manger'}
               </button>
             </div>
           )}
 
+          <aside className={styles.coach} aria-label="Compagnon QrX16">
+            <QrX16Avatar mood={mascot.mood} />
+            <span className={styles.mascotBubble}>{mascot.message}</span>
+          </aside>
+
           <section className={styles.pathStage} aria-label="Arbre du voyage">
-            <aside className={styles.mascotAnchor} aria-label="Compagnon QrX16">
-              <QrX16Avatar mood={mascot.mood} />
-              <span className={styles.mascotBubble}>{mascot.message}</span>
-            </aside>
 
             {JOURNEY_STEPS.map((step, index) => {
+              const from = PREVIOUS_OFFSET[index]
               const isDone = index < state.unlockedIndex
               const isActive = index === state.unlockedIndex
               const isLocked = index > state.unlockedIndex
               const nodeClass = isDone ? styles.nodeDone : isLocked ? styles.nodeLocked : styles.nodeActive
 
               return (
-                <div key={step.id} className={`${styles.nodeRow} ${OFFSET_CLASS[step.offset]}`}>
-                  <div className={styles.nodeWrap}>
-                    {isActive && <span className={styles.startTag}>DÉMARRER</span>}
+                <div key={step.id} className={styles.nodeRow}>
+                  {from && <TrailSegment from={from} to={step.offset} reached={index <= state.unlockedIndex} />}
+                  <div className={styles.nodeWrap} style={{ transform: `translateX(${OFFSET_PX[step.offset]}px)` }}>
+                    {isActive && <span className={styles.startTag}>Commencer</span>}
                     <button
                       type="button"
+                      ref={isActive ? revealElement : undefined}
                       disabled={isLocked}
                       aria-label={`${step.title} — ${isDone ? 'validé' : isActive ? 'actif' : 'verrouillé'}`}
                       className={`${styles.nodeBtn} ${nodeClass}`}
@@ -105,29 +103,7 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
         </>
       )}
 
-      {state.deadMan.active && (
-        <div className={styles.overlay} role="alertdialog" aria-modal="true" aria-label="Télé-assistance vie">
-          <div className={styles.card}>
-            <h2 className={styles.title}>Tout va bien ?</h2>
-            <p className={styles.muted}>Immobilité détectée par NamibPulse X1</p>
-            <strong className={styles.bigBpm}>{state.deadMan.secondsRemaining} s</strong>
-            {state.deadMan.sosDispatched && <span className={`${styles.hudPill} ${styles.hudDanger}`}>SOS transmis au QG ({state.gpsCoords})</span>}
-          </div>
-          <SlideToConfirm label="Tout va bien ? Glissez pour confirmer" confirmedLabel="Confirmé" tone="danger" onConfirm={actions.confirmAlive} />
-        </div>
-      )}
-
-      {state.envHazard && state.activeAlert && (
-        <div className={styles.overlay} role="alertdialog" aria-modal="true" aria-label={state.activeAlert.title}>
-          <div className={`${styles.card} ${styles.tileAlert}`}>
-            <h2 className={styles.title}>{state.activeAlert.title}</h2>
-            <p>{state.activeAlert.instruction}</p>
-          </div>
-          <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={actions.ackHazard}>
-            CONFIRMER MISE EN SÉCURITÉ
-          </button>
-        </div>
-      )}
+      <LifeAlerts state={state} onConfirmAlive={actions.confirmAlive} onAckHazard={actions.ackHazard} />
     </main>
   )
 }

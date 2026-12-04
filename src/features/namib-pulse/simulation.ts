@@ -1,4 +1,5 @@
-import { JOURNEY_STEPS, createInitialPulseState, createPulseEventId } from './defaults.ts'
+import { CROSSING_TICKS, JOURNEY_STEPS, createInitialPulseState, createPulseEventId } from './defaults.ts'
+import { isMissingEssential, isPackReady } from './pack.ts'
 import type {
   BreachScenario,
   EnvHazard,
@@ -25,6 +26,17 @@ function makeAlert(kind: BreachScenario | EnvHazard, title: string, instruction:
   return { id: createPulseEventId('al'), kind, title, instruction }
 }
 
+/** Steps that make the explorer sweat: heart rate rises and gauges drain faster. */
+const EFFORT_STEPS: ReadonlySet<JourneyStepId> = new Set<JourneyStepId>(['dune-stress', 'thirst-hunger', 'desert-nav'])
+
+function isEffort(state: NamibPulseState): boolean {
+  return state.activeStep !== null && EFFORT_STEPS.has(state.activeStep)
+}
+
+function stepTitle(stepId: JourneyStepId | null): string {
+  return JOURNEY_STEPS.find((step) => step.id === stepId)?.title ?? 'étape'
+}
+
 function nextBpm(state: NamibPulseState, tickCount: number): number {
   const cur = state.watch.bpm
   if (state.recovery.breathing) {
@@ -34,12 +46,12 @@ function nextBpm(state: NamibPulseState, tickCount: number): number {
   if (cur > 130) {
     return clamp(cur + wave, 132, 165)
   }
-  const base = state.activeStep && state.unlockedIndex >= 2 ? 102 : 75
+  const base = isEffort(state) ? 102 : 75
   return clamp(Math.round(cur + (base - cur) * 0.15 + wave), 58, 175)
 }
 
 function nextWatchValues(state: NamibPulseState, tickCount: number): WatchTelemetry {
-  const inEffort = state.activeStep !== null && state.unlockedIndex >= 2
+  const inEffort = isEffort(state)
   const bpm = nextBpm(state, tickCount)
   const hydrationPct =
     state.recovery.drinkingSec > 0
@@ -220,7 +232,6 @@ export function triggerEnvHazard(state: NamibPulseState, hazard: EnvHazard, nowI
   return {
     ...state,
     envHazard: hazard,
-    watch: hazard === 'storm' ? { ...state.watch, ambientTempC: 46 } : state.watch,
     activeAlert: alert,
     events: addEvent(state.events, 'critical', alert.title, nowIso),
     updatedAt: nowIso,
@@ -243,25 +254,46 @@ export function confirmAlive(state: NamibPulseState, nowIso: string): NamibPulse
   }
 }
 
-/** Validates active journey step or returns a clear blocker for red Duolingo drawer. */
-export function canCompleteStep(state: NamibPulseState): { readonly ok: boolean; readonly blocker: string | null } {
-  if (state.activeStep === 'camp-check' && state.campTasks.some((t) => !t.checked)) {
-    return { ok: false, blocker: 'Cochez toutes les vérifications physiques du camp.' }
-  }
-  if (state.activeStep === 'pack-prep' && state.packItems.some((i) => !i.checked)) {
-    return { ok: false, blocker: 'Cochez tout le matériel physique du sac.' }
-  }
-  if (state.activeStep === 'dune-stress' && state.watch.bpm >= 100) {
-    return { ok: false, blocker: `Pouls trop élevé (${state.watch.bpm} BPM). Descendez sous 100 BPM.` }
-  }
-  if (state.activeStep === 'thirst-hunger' && (state.watch.hydrationPct < 50 || state.watch.energyPct < 45)) {
-    return { ok: false, blocker: 'Buvez 500 ml et prenez une ration avant de repartir.' }
-  }
-  return { ok: true, blocker: null }
+interface StepRule {
+  readonly isMet: (state: NamibPulseState) => boolean
+  readonly blocker: (state: NamibPulseState) => string
 }
 
-/** Completes the open journey step or displays a blocking error drawer. */
-export function completeActiveStep(state: NamibPulseState, nowIso: string): NamibPulseState {
+/** Goal of each measurable step and the message shown while it is not reached. */
+const STEP_RULES: Readonly<Partial<Record<JourneyStepId, StepRule>>> = {
+  'camp-check': {
+    isMet: (s) => s.campTasks.every((t) => t.checked),
+    blocker: () => 'Cochez toutes les vérifications physiques du camp.',
+  },
+  'pack-prep': {
+    isMet: (s) => isPackReady(s.packItems),
+    blocker: (s) => (isMissingEssential(s.packItems) ? 'Mettez tout l’essentiel dans le sac.' : 'Sac trop lourd : retirez le superflu.'),
+  },
+  'dune-stress': {
+    isMet: (s) => s.watch.bpm < 100,
+    blocker: (s) => `Pouls trop élevé (${s.watch.bpm} BPM). Descendez sous 100 BPM.`,
+  },
+  'thirst-hunger': {
+    isMet: (s) => s.watch.hydrationPct >= 50 && s.watch.energyPct >= 45,
+    blocker: () => 'Buvez 500 ml et prenez une ration avant de repartir.',
+  },
+  'desert-nav': {
+    isMet: (s) => s.crossing.walkedTicks >= CROSSING_TICKS && s.envHazard === null,
+    blocker: () => 'Atteignez la balise du Cap Erg.',
+  },
+}
+
+/** Validates active journey step or returns a clear blocker for red Duolingo drawer. */
+export function canCompleteStep(state: NamibPulseState): { readonly ok: boolean; readonly blocker: string | null } {
+  const rule = state.activeStep ? STEP_RULES[state.activeStep] : undefined
+  if (!rule || rule.isMet(state)) {
+    return { ok: true, blocker: null }
+  }
+  return { ok: false, blocker: rule.blocker(state) }
+}
+
+/** Completes the open journey step or displays a blocking error drawer; `closeAtTick` schedules the automatic return to the path. */
+export function completeActiveStep(state: NamibPulseState, nowIso: string, closeAtTick?: number): NamibPulseState {
   const check = canCompleteStep(state)
   if (!check.ok) {
     return { ...state, feedback: { tone: 'danger', title: 'Action requise', detail: check.blocker ?? 'Étape incomplète.' }, updatedAt: nowIso }
@@ -272,16 +304,10 @@ export function completeActiveStep(state: NamibPulseState, nowIso: string): Nami
     ...state,
     unlockedIndex: nextUnlocked,
     stats: { ...state.stats, distanceKm },
-    feedback: { tone: 'success', title: 'Étape validée !', detail: 'Progression enregistrée sur NamibPulse X1.' },
-    events: addEvent(state.events, 'success', `Étape validée : ${state.activeStep}.`, nowIso),
+    feedback: { tone: 'success', title: 'Étape validée !', detail: 'Progression enregistrée sur NamibPulse X1.', closeAtTick },
+    events: addEvent(state.events, 'success', `Étape validée : ${stepTitle(state.activeStep)}.`, nowIso),
     updatedAt: nowIso,
   }
-}
-
-/** Clears feedback banner and closes the step sheet when returning to the S-path. */
-export function continueAfterFeedback(state: NamibPulseState, nowIso: string): NamibPulseState {
-  const close = state.feedback?.tone === 'success'
-  return { ...state, activeStep: close ? null : state.activeStep, feedback: null, updatedAt: nowIso }
 }
 
 /** Computes QrX16 mood and concise 1-sentence guidance for the HUD. */
@@ -293,7 +319,7 @@ export function getPulseMascot(state: NamibPulseState): { readonly mood: MascotM
     return { mood: 'attentive', message: 'Surveille tes jauges sur la NamibPulse X1.' }
   }
   const current = JOURNEY_STEPS[state.unlockedIndex]
-  return { mood: 'calm', message: `Prochaine étape : ${current?.title ?? 'Hélisurface'}.` }
+  return { mood: 'calm', message: current ? `Prochaine étape : ${current.title}.` : 'Raid terminé, bravo !' }
 }
 
 /** Resets the NamibPulse journey back to step 1. */

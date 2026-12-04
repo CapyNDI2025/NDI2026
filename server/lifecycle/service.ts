@@ -1,5 +1,5 @@
 import * as engine from '../../src/features/account-lifecycle/engine.ts'
-import { seedState } from '../../src/features/account-lifecycle/seed.ts'
+import { exportFor } from '../../src/features/account-lifecycle/export.ts'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import type { EventHub } from '../http/sse.ts'
 import type { LifecycleRepository } from './repository.ts'
@@ -16,13 +16,12 @@ const OK: ServiceResult = { ok: true }
 
 /** Base vide : données de démo amorcées à l'heure réelle, puis sauvegardées. */
 function seed({ repository, ids, realNow }: ServiceDeps): LifecycleState {
-  const now = realNow()
-  const seeded = engine.bootstrapState(seedState(now), ids, now)
+  const seeded = engine.resetDemo(ids, realNow())
   repository.save(seeded)
   return seeded
 }
 
-/** L'horloge de démo est réservée aux administrateurs du QG. */
+/** L'horloge et la remise à zéro de la démo sont réservées aux administrateurs du QG. */
 function asAdmin(
   state: LifecycleState,
   userId: string,
@@ -73,6 +72,10 @@ export function createLifecycleService(deps: ServiceDeps): LifecycleService & { 
       apply(engine.completeOnboarding(state, accountId, stepId, userId, now())),
     advanceClock: (userId, ms) => apply(asAdmin(state, userId, (current) => engine.advanceClock(current, ms))),
     resetClock: (userId) => apply(asAdmin(state, userId, engine.resetClock)),
+    /** Démo remise à neuf à l'heure réelle : les comptes créés en répétition disparaissent. */
+    resetDemo: (userId) => apply(asAdmin(state, userId, () => engine.resetDemo(ids, realNow()))),
+    /** Même document que le client local, à l'heure de démo ; rien n'est sauvegardé ni diffusé. */
+    exportData: (accountId, userId) => exportFor(state, accountId, userId, now()),
     /** Appelé par un minuteur : une erreur (disque plein, SQLITE_BUSY) est journalisée, le tick suivant retente. */
     tick: () => {
       try {

@@ -1,0 +1,77 @@
+.watch { margin: 0; display: flex; justify-content: center; padding-block: 28px; position: relative; }
+.watch::before, .watch::after { content: ''; position: absolute; left: 50%; width: 112px; height: 40px; transform: translateX(-50%); background-color: var(--pulse-dune-dark); }
+.watch::before { top: 0; border-radius: 14px 14px 4px 4px; }
+.watch::after { bottom: 0; border-radius: 4px 4px 14px 14px; }
+
+.bezel { position: relative; z-index: 1; width: min(76vw, 264px); aspect-ratio: 1; border-radius: 34%; padding: 14px; background-color: var(--namib-watch-bezel); border: 4px solid var(--namib-ink); box-shadow: 0 8px 0 var(--namib-ink); }
+.bezel::after { content: ''; position: absolute; right: -12px; top: 42%; width: 10px; height: 34px; border-radius: 4px; background-color: var(--namib-ink); }
+
+.rings { position: absolute; inset: 14px; width: calc(100% - 28px); height: calc(100% - 28px); }
+.ringTrack { fill: none; stroke: var(--namib-watch-screen); stroke-width: 12; }
+.ring { fill: none; stroke-width: 12; stroke-linecap: round; transition: stroke-dasharray 600ms var(--ease-out), stroke 200ms ease; }
+.ring[data-kind='water'] { stroke: var(--namib-blue); }
+.ring[data-kind='energy'] { stroke: var(--namib-gold); }
+.ring[data-tone='danger'] { stroke: var(--namib-red); }
+
+.dial { position: absolute; inset: 22%; border-radius: 999px; background-color: var(--namib-watch-screen); color: var(--namib-watch-lcd); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-family: var(--font-mono); }
+.dialMeta { font-size: 11px; opacity: 0.75; }
+.dialUnit { font-size: 11px; letter-spacing: 0.08em; opacity: 0.75; }
+.bpm { display: inline-flex; align-items: center; gap: 4px; font-size: clamp(28px, 10vw, 38px); font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; transition: color 200ms ease; }
+.bpm[data-tone='warn'] { color: var(--namib-amber); }
+.bpm[data-tone='danger'] { color: var(--namib-red); }
+.ecg { width: 72%; }
+
+.heart, .heartRacing { display: inline-flex; }
+.heartRacing { animation: racing 0.5s var(--ease-out) infinite; }
+
+@keyframes racing { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.2); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .heartRacing { animation: none; }
+  .ring { transition: stroke 200ms ease; }
+}
+
+.screen { padding: 16px 16px 32px; display: flex; flex-direction: column; gap: 18px; }
+.header { display: flex; align-items: center; gap: 12px; }
+.title { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+.subtitle { margin: 2px 0 0; font-size: 14px; color: var(--namib-ink-muted); }
+.back { appearance: none; width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-md); border: 2px solid var(--namib-border); border-bottom-width: 4px; background-color: var(--namib-bg); color: var(--namib-ink); cursor: pointer; transition: transform 120ms var(--ease-out); }
+
+.alert { margin: 0; padding: 12px 14px; border-radius: var(--radius-md); background-color: var(--namib-red-bg); border: 2px solid var(--namib-red); color: var(--namib-red-ink); font-size: 14px; transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+@starting-style { .alert { opacity: 0; transform: translateY(-6px); } }
+
+.legend { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
+.legend dt { font-size: 13px; color: var(--namib-ink-muted); display: inline-flex; align-items: center; gap: 6px; }
+.legend dd { margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.legend dd[data-tone='danger'] { color: var(--namib-red-dark); }
+.legend [data-kind] dt::before { content: ''; width: 10px; height: 10px; border-radius: 999px; }
+.legend [data-kind='water'] dt::before { background-color: var(--namib-blue); }
+.legend [data-kind='energy'] dt::before { background-color: var(--namib-gold); }
+
+.panel { display: flex; flex-direction: column; gap: 10px; }
+.panelTitle { margin: 0; font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.hint { margin: -4px 0 0; font-size: 14px; color: var(--namib-ink-muted); }
+
+.scenarios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.scenario { appearance: none; min-height: 96px; padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; border-radius: var(--radius-md); border: 2px solid var(--namib-border); border-bottom-width: 5px; background-color: var(--namib-bg); color: var(--namib-ink); cursor: pointer; transition: transform 120ms var(--ease-out), border-color 150ms ease; }
+.scenarioLabel { font-family: var(--font-display); font-size: 15px; font-weight: 700; }
+.scenarioThreshold { font-size: 13px; color: var(--namib-ink-muted); }
+.scenario:active, .back:active { transform: translateY(2px) scale(0.98); }
+.scenario:focus-visible, .back:focus-visible { outline: 3px solid var(--namib-blue); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .scenario:hover { border-color: var(--namib-border-strong); } }
+
+.log { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.logItem { display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: 10px; padding: 8px 0; font-size: 14px; border-bottom: 1px solid var(--namib-border); }
+.logItem::before { content: ''; width: 8px; height: 8px; border-radius: 999px; background-color: var(--namib-border-strong); align-self: center; grid-column: 2; grid-row: 1; }
+.logItem[data-severity='critical']::before { background-color: var(--namib-red); }
+.logItem[data-severity='warning']::before { background-color: var(--namib-amber); }
+.logItem[data-severity='success']::before { background-color: var(--namib-green); }
+.logTime { grid-column: 1; grid-row: 1; font-family: var(--font-mono); font-size: 12px; color: var(--namib-ink-muted); font-variant-numeric: tabular-nums; }
+.logItem > span { grid-column: 3; }
+.logItem:first-child { transition: background-color 600ms ease; }
+@starting-style { .logItem:first-child { background-color: var(--namib-gold-bg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .scenario:active, .back:active { transform: none; }
+  .alert { transition: opacity 200ms ease; }
+}
