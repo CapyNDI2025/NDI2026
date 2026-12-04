@@ -63,14 +63,15 @@
 .journey .btn:not(.btnPrimary, .btnDanger, .btnBlue, .btnGold) { border-color: var(--cockpit-teal-ink); background-color: var(--namib-bg); color: var(--cockpit-teal-ink); }
 .journey :is(.btn, .tile, .nodeBtn, .hudButton):focus-visible { outline: 3px solid var(--cockpit-teal-ink); outline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) { .tile:not(.tileDone, .tileAlert):hover { border-color: var(--cockpit-teal-ink); } }
+.journey > .drawer { margin: 14px 14px 0; border-radius: var(--cockpit-radius); }
 /* Tablette : colonne plus large. PC : bloc titre et compagnon à gauche, arbre du voyage à droite, fiche d'étape centrée à largeur lisible. */
 @media (min-width: 720px) { .journey { max-width: 640px; } }
 @media (min-width: 900px) {
   .journey { max-width: 1120px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 440px); grid-template-rows: auto auto auto auto auto 1fr; align-content: start; column-gap: 16px; }
-  .journey > * { grid-column: 1; align-self: start; }
+  .journey > :not(.overlay) { grid-column: 1; align-self: start; }
   .journey > .hudBar { grid-column: 1 / -1; justify-content: flex-start; gap: 10px; }
   .journey > .hudBar > .hudButton { margin-inline-start: auto; }
-  .journey > .sheet { grid-column: 1 / -1; justify-self: center; width: min(100%, 760px); }
+  .journey > .sheet { grid-column: 1 / -1; grid-row: 2 / -1; align-self: stretch; justify-self: center; width: min(100%, 760px); }
   .journey > .pathStage { grid-column: 2; grid-row: 2 / -1; margin-top: 22px; }
 }
 
