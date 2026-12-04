@@ -4,9 +4,9 @@
 
 | Quoi | Lien |
 |---|---|
-| Site (application web, visitable sans installation) | https://pixelpostmortem-hq.tail2479d8.ts.net:10000/ |
+| Site (application web, visitable sans installation) | https://ndi2026.picokeebs.fr/ |
 | Dépôt | https://github.com/CapyNDI2025/NDI2026 |
-| Version terminal (même application) | `curl -sL --max-time 10 https://pixelpostmortem-hq.tail2479d8.ts.net:10000/` |
+| Version terminal (même application) | `curl -sL --max-time 10 https://ndi2026.picokeebs.fr/` |
 
 ## L'histoire de Léa
 
@@ -17,6 +17,8 @@ Le sujet s'inspire de Stéphane Lévin, resté 121 jours seul dans le désert du
 - L'expédition recrute : **Noé Petit** attend la validation de sa demande d'accès, et **Inès Roux** est en pause, parce que sa balise GPS est en rupture.
 
 Le compte choisi sur `/acces` (sans mot de passe) devient l'identité de tout l'onglet : la barre commune affiche qui est connecté, et l'accueil `/` s'adapte. Léa retrouve sa traversée (« Jour 47 dans le Namib : votre check-list et votre paquetage vous attendent »), Camille ouvre Star Command, Noé suit sa demande, et un visiteur non connecté est invité à choisir un compte de démo.
+
+`/voyage` exige un compte d'expédition actif. Sans compte, la page propose « Créer mon compte d'expédition » (vers `/acces`) et « Explorer en démo avec Léa Martin », qui connecte l'onglet sur Léa. Un compte en attente, en pause ou fermé voit son état et un lien vers son dossier.
 
 ## Les trois axes du sujet et l'écran qui répond à chacun
 
@@ -35,7 +37,7 @@ Les autres écrans prolongent l'histoire :
 - `/acces` gère les comptes des membres de l'expédition, de la demande d'accès à la fermeture du compte ([jour1-dernier-jour.md](jour1-dernier-jour.md)) ;
 - `/decathlon` présente l'équipement de l'expédition, relié au paquetage de Léa ([decathlon-cameleon.md](decathlon-cameleon.md)) ;
 - le terminal sert le même cockpit en texte ([curl-moi-ca.md](curl-moi-ca.md)) ;
-- `/log` montre ce que chaque mise en ligne a apporté.
+- `/log` montre ce que chaque mise en ligne a apporté. Il est réservé à l'administration du QG (Camille Durand) : les autres comptes voient « Se connecter au QG ».
 
 ## L'ergonomie en fatigue extrême
 
@@ -45,6 +47,7 @@ Le sujet insiste : la vigilance de l'explorateur baisse, et l'assistance doit re
 - **De grandes cibles** : boutons d'action d'au moins 52 px de haut, cases de check-list de 58 px, nœuds du chemin de 78 px.
 - **Pas de fausse manœuvre** : « Tout va bien ? » se confirme en glissant le doigt (`SlideToConfirm`), pas d'un simple appui qu'un geste involontaire pourrait déclencher.
 - **Des alertes qu'on ne rate pas** : consigne en plein écran, bip et vibration si l'appareil le permet, et un équivalent texte annoncé aux lecteurs d'écran.
+- **Sons et raccourcis partout** : le bandeau commun de chaque écran porte le bouton « Sons » (une préférence pour tout l'onglet, suivie aussi par les alertes de `/montre` et `/voyage`) et l'aide « Raccourcis clavier » (`?`). `g` puis une lettre ouvre un écran : `g c` cockpit, `g v` voyage, `g m` montre, `g q` QG, `g a` accès, `g e` équipement, `g j` journal.
 - **Plein soleil** : palette claire et contrastée, contraste AA.
 - **Le mode fatigue** (`src/features/comfort/`, bouton « Mode fatigue » dans l'en-tête de `/acces` et des écrans du cockpit) agrandit l'interface, impose des cibles d'au moins 44 px, passe le texte secondaire en pleine couleur et coupe toutes les animations. Le choix est gardé dans le navigateur.
 - **Mouvement maîtrisé** : avec `prefers-reduced-motion`, comme en mode fatigue, les animations s'arrêtent (tracé ECG, battement du cœur, animations de l'accueil). Chaque animation a un équivalent texte.
