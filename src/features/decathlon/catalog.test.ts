@@ -4,7 +4,7 @@ import { DECATHLON_MEDIA_BASE } from './catalogCore.ts'
 import { CATALOG_EXTRA } from './catalogExtra.ts'
 
 describe('DECATHLON_CATALOG', () => {
-  it('combines core, extra and expedition items into a 9-product catalog', () => {
+  it('combines core, extra and expedition items into a 10-product catalog', () => {
     expect(CATALOG_EXTRA.map((item) => item.id)).toEqual(['tente', 'montre', 'sac'])
     expect(DECATHLON_CATALOG.map((item) => item.id)).toEqual([
       'chaussettes',
@@ -16,6 +16,7 @@ describe('DECATHLON_CATALOG', () => {
       'toyota',
       'housse',
       'bracelet',
+      'gourde',
     ])
   })
 
