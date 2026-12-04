@@ -15,6 +15,8 @@ import styles from './DecathlonPage.module.css'
 
 /** Notes à la française : « 4,76/5 », pas « 4.76/5 ». */
 const RATING_FORMAT = new Intl.NumberFormat('fr-FR')
+/** Masses carbone à deux décimales, à la française : « 1,45 kg ». */
+const KG_FORMAT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export interface ResolvedSelection {
   readonly product: DecathlonProduct
@@ -188,7 +190,7 @@ export function SecondaryModules({
           <li className={styles.listItem}>{t(product.guarantee)}</li>
           {product.carbon ? (
             <li className={styles.listItem}>
-              {t(`Impact carbone : ${product.carbon.total.toFixed(2)} kg CO₂e (usage ${product.carbon.use.toFixed(2)} kg)`)}
+              {t(`Impact carbone : ${KG_FORMAT.format(product.carbon.total)} kg CO₂e (usage ${KG_FORMAT.format(product.carbon.use)} kg)`)}
             </li>
           ) : null}
           {model.sparePartsUrl ? (
