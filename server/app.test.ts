@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createApp, type AppOptions } from './app.ts'
-import { sendJson } from './http/respond.ts'
+import { sendJson, sendText } from './http/respond.ts'
 import { startTestServer } from './testing/http-server.ts'
 
 let distDir = ''
@@ -33,7 +33,7 @@ async function start(options: Partial<AppOptions> = {}): Promise<string> {
   return (await startTestServer((req, res) => void app(req, res))).url
 }
 
-describe('createApp', () => {
+describe('createApp health probes', () => {
   it('answers /healthz in plain text', async () => {
     const response = await fetch(`${await start()}/healthz`)
 
@@ -57,6 +57,14 @@ describe('createApp', () => {
     await expect(response.json()).resolves.toEqual({ status: 'ok', revision })
   })
 
+  it('ignores the query string and the fragment of a probe', async () => {
+    const response = await fetch(`${await start()}/healthz?sonde=1#haut`)
+
+    await expect(response.text()).resolves.toBe('ok')
+  })
+})
+
+describe('createApp routes and files', () => {
   it('serves routes registered by registerRoutes', async () => {
     const response = await fetch(`${await start()}/api/ping`)
 
@@ -87,7 +95,9 @@ describe('createApp', () => {
     expect(response.status).toBe(404)
     await expect(response.text()).resolves.toBe('Not found')
   })
+})
 
+describe('createApp mutations and the terminal', () => {
   it('returns 429 on a refused POST but never limits a GET', async () => {
     const url = await start({ allowMutation: () => false })
 
@@ -97,6 +107,28 @@ describe('createApp', () => {
     expect(post.status).toBe(429)
     await expect(post.json()).resolves.toEqual({ error: 'rate_limited' })
     expect(get.status).toBe(200)
+  })
+
+  it('answers a refused terminal POST in plain text', async () => {
+    const url = await start({ allowMutation: () => false })
+
+    const post = await fetch(`${url}/aventurier/1`, { method: 'POST' })
+
+    expect(post.status).toBe(429)
+    await expect(post.text()).resolves.toContain('Trop de transmissions')
+  })
+
+  it('lets the terminal answer first and falls back to the site when it declines', async () => {
+    const url = await start({
+      terminal: (req, res) => {
+        if (req.url !== '/terminal') return false
+        sendText(res, 200, 'texte')
+        return true
+      },
+    })
+
+    await expect((await fetch(`${url}/terminal`)).text()).resolves.toBe('texte')
+    await expect((await fetch(`${url}/api/ping`)).json()).resolves.toEqual({ pong: true })
   })
 
   it('lets POST through when allowMutation allows it or is absent', async () => {

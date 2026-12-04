@@ -19,6 +19,7 @@ COPY package.json ./
 COPY --from=builder /app/dist ./dist
 COPY server ./server
 COPY src/features/account-lifecycle ./src/features/account-lifecycle
+COPY src/features/namib-flow ./src/features/namib-flow
 
 RUN mkdir -p /app/data && chown node:node /app/data
 

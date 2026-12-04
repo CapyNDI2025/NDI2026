@@ -84,6 +84,20 @@ Mesures tirées de `git log origin/main` et des descriptions de PR citées (#85 
 - **Barème Toyota lu dans le code** — *Problème* : la règle « 1 merge toutes les 15 minutes » reposait sur une hypothèse. *Contre-mesure* : lecture de `scoring.py` : le Heijunka compte l'heure d'écriture des commits, pas celle des merges ; le cadencement des merges est abandonné au profit de commits atomiques réguliers, un par thème, poussés au fil de l'eau. *Mesure* : règle déjà posée dans `AGENTS.md` (≥ 20 commits, distribution horaire régulière, toujours `--merge`).
 - **Garde-fou SonarCloud** — *Problème* : l'alerte `githubactions:S7637` du fichier d'appel est acceptée avec l'accord de l'organisateur, qui vérifiera les alertes acceptées ; un agent ou un humain « zélé » pourrait la corriger et disqualifier l'équipe. *Contre-mesure* : encadré « NE PAS TOUCHER » dans le README et règle Poka-Yoke précisée dans `AGENTS.md` (#109). *Mesure* : 10 lignes de documentation, 0 fichier de workflow modifié.
 
+## Itération #6 — 4 déc. — Version curl, moteur 3D ASCII et jeu des aventuriers
+
+Mesures tirées de la branche `feat/terminal-jeu` (environ 50 commits), intégrée à `origin/main`.
+
+- **Constat (Vélocité / Qualité)** : le site n'était jouable qu'au navigateur. La version terminal (`curl -sL <site>`) devait servir les mêmes dossiers que `/acces`, avec un moteur 3D ASCII sans dépendance et un jeu de survie par aventurier, sans dégrader le Quality Gate. Une revue manuelle selon les règles SonarCloud a relevé **69 problèmes** (complexité cognitive, fonctions longues, duplication, replis inatteignables, exports morts) avant toute PR.
+- **Cause racine** : `server/terminal` et `server/game` ont grandi sur une branche longue, hors de la boucle SonarCloud des PR. Les replis défensifs « au cas où » créaient des branches impossibles à couvrir. Les règles du jeu n'étaient vérifiées que partie par partie, jamais sur une mission complète.
+- **Action Kaizen** :
+  - Version curl servie sur les mêmes chemins que le site (`/`, `/equipe`, `/qg`, `/aventurier/<n>`, `/aventurier/<n>/journee`, `/nouveau`) : texte brut de 80 colonnes au plus, et les POST du terminal restent soumis à la limite de débit des mutations (429 en texte hors `/api`).
+  - Moteur 3D en fonctions pures (`server/terminal/3d` : mathématiques, maillages, rastériseur ASCII ombré, scènes), sans `three` ni dépendance npm.
+  - Jeu déterministe par graine (`server/game` : matinée en six étapes, sorties avec incidents, nuits, fin de mission, score, interventions du QG), une petite partie SQLite par aventurier, nettoyée au tick quand le compte est fermé.
+  - **61 des 69 problèmes corrigés** dans le code (aucune alerte acceptée) : parcours linéaires, helpers partagés, suppression des replis inatteignables et des exports inutilisés.
+  - Tests des règles sur des missions jouées automatiquement de bout en bout, et des routes par HTTP réel.
+- **Impact mesuré** : **100 % des 4 métriques** (lignes, fonctions, instructions, branches) sur chaque fichier de `server/terminal` et `server/game`. 38 fichiers de tests et 310 cas pour ce périmètre. Bugs trouvés par les tests avant livraison : jours vécus comptés au-delà de la fin de mission (`181075c`), système de camp inconnu refusé en 409 au lieu d'une erreur de formulaire 400 avec l'exemple de commande (`0f61636`), noms à double largeur (emoji) qui cassaient l'alignement (`1bfa550`), vérification du sac qui pointait la mauvaise batterie (`cbfb05e`), et à l'intégration à `main` les nouveaux états de la frise et le libellé « En attente de prise en charge », qui débordait des colonnes du registre. 0 dépendance ajoutée, `audit:deps` vert, image de prod vérifiée par `image-contract.test.ts` et `docker build -f Dockerfile.prod`.
+
 ---
 
 ## Modèle pour les checkpoints de la nuit
