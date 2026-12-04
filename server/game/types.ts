@@ -1,5 +1,11 @@
 import type { ExpeditionRole } from '../../src/features/account-lifecycle/types.ts'
-import type { FatigueLevel, HydrationLevel, NamibMissionState } from '../../src/features/namib-flow/types.ts'
+import type {
+  EvacuationDestination,
+  ExpeditionProfileId,
+  FatigueLevel,
+  HydrationLevel,
+  NamibMissionState,
+} from '../../src/features/namib-flow/types.ts'
 
 /** Imprévus possibles pendant une sortie. */
 export type IncidentType = 'snake' | 'storm' | 'heatstroke' | 'battery' | 'deadman'
@@ -63,3 +69,23 @@ export interface GameResult {
   readonly accepted: boolean
   readonly message: string
 }
+
+/** Action de l'aventurier, déjà convertie depuis les valeurs françaises de `action=`. */
+export type GameAction =
+  | { readonly kind: 'sante'; readonly fatigue: FatigueLevel; readonly hydration: HydrationLevel }
+  | { readonly kind: 'valider' }
+  | { readonly kind: 'reporter' }
+  | { readonly kind: 'avancer' }
+  | { readonly kind: 'acquitter' }
+  | { readonly kind: 'vivant' }
+  | { readonly kind: 'dormir' }
+  | { readonly kind: 'recommencer' }
+  | { readonly kind: 'reparer'; readonly system: string }
+  | { readonly kind: 'sortie'; readonly profile: ExpeditionProfileId }
+  | { readonly kind: 'cocher'; readonly item: string } // id ou 'tout'
+  | { readonly kind: 'recharger'; readonly device: 'smartphone' | 'radio' | 'qrx16' }
+  | { readonly kind: 'evacuer'; readonly to: EvacuationDestination }
+
+/** Chaque action indexée par son `kind`, pour les tables de gestionnaires. */
+export type ActionMap = { readonly [A in GameAction as A['kind']]: A }
+export type ActionKind = keyof ActionMap
