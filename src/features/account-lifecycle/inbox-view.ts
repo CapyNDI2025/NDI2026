@@ -1,8 +1,6 @@
 import { attemptParse, attemptRead, attemptWrite } from './session.ts'
 import type { Account, Notification, NotificationKind, StaffMember } from './types.ts'
 
-/** Vue de la boîte de réception : messages lus (par onglet et par utilisateur), filtres rapides, en-têtes d'e-mail. */
-
 export type InboxFilter = 'all' | 'unread' | 'decisions' | 'closure'
 
 export const INBOX_FILTERS: readonly { readonly id: InboxFilter; readonly label: string }[] = [
@@ -28,11 +26,7 @@ const MATCHERS: Readonly<Record<InboxFilter, (notification: Notification, marks:
   closure: ({ kind }) => CLOSURE_KINDS.includes(kind),
 }
 
-export function filterInbox(
-  notifications: readonly Notification[],
-  filter: InboxFilter,
-  marks: InboxMarks,
-): readonly Notification[] {
+export function filterInbox(notifications: readonly Notification[], filter: InboxFilter, marks: InboxMarks): readonly Notification[] {
   return notifications.filter((notification) => MATCHERS[filter](notification, marks))
 }
 
@@ -62,12 +56,7 @@ export function readReadIds(storage: Pick<Storage, 'getItem'>, userId: string): 
 }
 
 /** Ajoute `ids` aux messages lus et les enregistre ; un stockage refusé garde l'état en mémoire. */
-export function markRead(
-  storage: Pick<Storage, 'setItem'>,
-  userId: string,
-  read: ReadonlySet<string>,
-  ids: readonly string[],
-): ReadonlySet<string> {
+export function markRead(storage: Pick<Storage, 'setItem'>, userId: string, read: ReadonlySet<string>, ids: readonly string[]): ReadonlySet<string> {
   const next = new Set([...read, ...ids])
   attemptWrite(() => {
     storage.setItem(readKey(userId), JSON.stringify([...next]))
@@ -75,10 +64,7 @@ export function markRead(
   return next
 }
 
-export function directoryNames(
-  staff: readonly StaffMember[] = [],
-  accounts: readonly Account[] = [],
-): ReadonlyMap<string, string> {
+export function directoryNames(staff: readonly StaffMember[] = [], accounts: readonly Account[] = []): ReadonlyMap<string, string> {
   return new Map([
     ...staff.map((member) => [member.id, member.displayName] as const),
     ...accounts.map((account) => [account.id, account.request.fullName] as const),
@@ -98,38 +84,7 @@ export function recipientsLabel(to: readonly string[], names: ReadonlyMap<string
   return [...known, unknown === 1 ? '1 autre destinataire' : `${unknown} autres destinataires`].join(', ')
 }
 
-export interface AccessFact {
-  readonly label: string
-  readonly value: string
-}
-
-/** Corps d'un message : le texte, et les lignes « Libellé : valeur » mises en valeur dans « Vos accès ». */
-export interface MailBody {
-  readonly prose: readonly string[]
-  readonly access: readonly AccessFact[]
-}
-
-const ACCESS_LABELS: readonly string[] = ['Identifiant', 'Accès', 'Équipement attribué']
-
-function accessFact(line: string): AccessFact | null {
-  const at = line.indexOf(' : ')
-  const label = line.slice(0, Math.max(at, 0))
-  return ACCESS_LABELS.includes(label) ? { label, value: line.slice(at + 3) } : null
-}
-
-export function splitAccess({ kind, lines }: Notification): MailBody {
-  const facts = lines.map((line) => (kind === 'activation_recap' ? accessFact(line) : null))
-  return {
-    prose: lines.filter((_line, index) => facts[index] === null),
-    access: facts.filter((fact): fact is AccessFact => fact !== null),
-  }
-}
-
-const fullDateFormatter = new Intl.DateTimeFormat('fr-FR', {
-  dateStyle: 'full',
-  timeStyle: 'short',
-  timeZone: 'Europe/Paris',
-})
+const fullDateFormatter = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Europe/Paris' })
 
 /** Exemple : « vendredi 4 décembre 2026 à 03:00 » (heure de Paris). */
 export function formatFullDate(ms: number): string {

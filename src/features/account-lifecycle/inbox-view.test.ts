@@ -9,7 +9,6 @@ import {
   markRead,
   readReadIds,
   recipientsLabel,
-  splitAccess,
   toggled,
   unreadLabel,
 } from './inbox-view.ts'
@@ -19,8 +18,8 @@ import type { Notification, NotificationKind } from './types.ts'
 const KEY = 'ndi2026.account-lifecycle.inbox-read.account-1'
 const MEMBER = makeAccount()
 
-function message(id: string, kind: NotificationKind, lines: readonly string[] = []): Notification {
-  return { id, at: NOW, kind, accountId: MEMBER.id, to: [MEMBER.id], subject: id, lines }
+function message(id: string, kind: NotificationKind): Notification {
+  return { id, at: NOW, kind, accountId: MEMBER.id, to: [MEMBER.id], subject: id, lines: [] }
 }
 
 const INBOX: readonly Notification[] = [
@@ -105,25 +104,6 @@ describe('recipientsLabel', () => {
     const empty = directoryNames()
     expect(recipientsLabel(everyone, empty, MEMBER.id)).toBe('vous, 2 autres destinataires')
     expect(recipientsLabel([MEMBER.id, 'ghost'], names, '')).toBe('Léa Martin, 1 autre destinataire')
-  })
-})
-
-describe('splitAccess', () => {
-  const lines = ['Bonjour Léa,', 'Identifiant : lea.martin', 'Accès : cockpit', 'Équipement attribué : aucun', 'Prochaines étapes : 4']
-
-  it('moves the access lines of an activation recap into their own box', () => {
-    expect(splitAccess(message('recap', 'activation_recap', lines))).toEqual({
-      prose: ['Bonjour Léa,', 'Prochaines étapes : 4'],
-      access: [
-        { label: 'Identifiant', value: 'lea.martin' },
-        { label: 'Accès', value: 'cockpit' },
-        { label: 'Équipement attribué', value: 'aucun' },
-      ],
-    })
-  })
-
-  it('leaves the lines of any other message untouched', () => {
-    expect(splitAccess(message('ack', 'request_acknowledged', lines))).toEqual({ prose: lines, access: [] })
   })
 })
 
