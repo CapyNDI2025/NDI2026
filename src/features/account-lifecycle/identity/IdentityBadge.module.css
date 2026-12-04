@@ -1,41 +1,35 @@
-/*
- * Badge du compte connecté, posé dans la barre commune. Fond, texte et contour lisent les jetons génériques,
- * que chaque page (ou l'en-tête) redéfinit : le contraste suit le thème sans couleur propre au badge.
- */
+/* Badge de la barre commune : il lit les jetons génériques, que la page ou l'en-tête redéfinit pour son thème. */
+.badge,
+.link {
+  font-family: var(--cockpit-font, var(--font-body));
+  font-size: 13px;
+}
+
 .badge {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  min-width: 0;
   max-width: 100%;
   padding: 4px 4px 4px 8px;
   border: 1px solid var(--border);
   border-radius: var(--cockpit-radius, var(--radius-md));
   background-color: var(--surface-hover);
   color: var(--text);
-  font-family: var(--cockpit-font, var(--font-body));
-  font-size: 13px;
   line-height: 1.25;
 }
 
 .who {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-}
-
-.name {
-  overflow: hidden;
   font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .role,
 .loading {
   color: var(--text-muted);
   font-size: 12px;
+  font-weight: 400;
 }
 
 /* Paires fond clair et encre foncée des jetons Namib : contraste AA dans l'en-tête clair comme dans la nuit. */
@@ -49,7 +43,6 @@
   color: var(--tone-ink);
   font-size: 12px;
   font-weight: 700;
-  white-space: nowrap;
 }
 
 .status::before {
@@ -72,40 +65,21 @@
   padding-inline: 10px;
   border-radius: var(--cockpit-radius, var(--radius-sm));
   color: var(--text);
-  font-family: var(--cockpit-font, var(--font-body));
-  font-size: 13px;
   font-weight: 700;
-  text-decoration: underline;
   text-underline-offset: 3px;
   transition: transform 120ms var(--ease-out);
 }
 
-.link:active {
-  transform: scale(0.97);
-}
+.link:active { transform: scale(0.97); }
 
-.link:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.signIn {
-  border: 1px solid var(--border);
-  background-color: var(--surface-hover);
-}
+.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.signIn { border: 1px solid var(--border); background-color: var(--surface-hover); }
 
 @media (hover: hover) and (pointer: fine) {
-  .link:hover {
-    text-decoration-thickness: 2px;
-  }
+  .link:hover { text-decoration-thickness: 2px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .link {
-    transition: none;
-  }
-
-  .link:active {
-    transform: none;
-  }
+  .link { transition: none; }
+  .link:active { transform: none; }
 }

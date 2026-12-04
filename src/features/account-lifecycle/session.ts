@@ -16,10 +16,7 @@ export function readSession(storage: Pick<Storage, 'getItem'>): DemoSession | nu
 
 const sessionListeners = new Set<() => void>()
 
-/**
- * Prévient l'onglet courant de chaque écriture de session : l'événement `storage` ne se déclenche que dans
- * les autres documents, jamais dans celui qui écrit. Retourne la fonction de désabonnement.
- */
+/** Prévient l'onglet de chaque écriture de session (l'événement `storage` ne vise que les autres documents). */
 export function subscribeSession(listener: () => void): () => void {
   sessionListeners.add(listener)
   return () => {

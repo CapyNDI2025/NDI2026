@@ -27,15 +27,8 @@ export interface CurrentAccount {
 
 const SIGNED_OUT: CurrentAccount = { account: null, loading: false }
 
-/**
- * Compte connecté dans l'onglet, tenu à jour en direct : il suit la connexion et la déconnexion faites dans cet
- * onglet (`subscribeSession`) et les décisions du QG reçues par le client (`useLifecycle`).
- */
-export function useCurrentAccount({
-  connection,
-  connect = connectBrowserClient,
-  storage = tabStorage,
-}: CurrentAccountOptions = {}): CurrentAccount {
+/** Compte connecté dans l'onglet, en direct : connexion et déconnexion de l'onglet, décisions du QG reçues par le client. */
+export function useCurrentAccount({ connection, connect = connectBrowserClient, storage = tabStorage }: CurrentAccountOptions = {}): CurrentAccount {
   const userId = useSyncExternalStore(subscribeSession, () => readSession(storage)?.userId ?? null)
   const own = useConnection(connect, connection === undefined && userId !== null)
   const current = connection === undefined ? own : connection

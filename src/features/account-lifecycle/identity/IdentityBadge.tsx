@@ -13,13 +13,7 @@ const ACCOUNT_PATH = '/acces'
 
 /** Teinte de la pastille : elle double le texte du statut, elle ne le remplace jamais. */
 const STATUS_TONES: Readonly<Record<AccountStatus, Tone>> = {
-  submitted: 'info',
-  in_review: 'info',
-  paused: 'warn',
-  closure_scheduled: 'warn',
-  active: 'ok',
-  rejected: 'stop',
-  closed: 'stop',
+  submitted: 'info', in_review: 'info', paused: 'warn', closure_scheduled: 'warn', active: 'ok', rejected: 'stop', closed: 'stop',
 }
 
 function statusOf(user: SignedInUser): { readonly label: string; readonly tone: Tone } {
@@ -30,28 +24,18 @@ function statusOf(user: SignedInUser): { readonly label: string; readonly tone: 
 /** Qui est connecté dans l'onglet : avatar, nom, rôle, statut et lien vers son compte ; sinon, un lien de connexion. */
 export function IdentityBadge({ account, loading }: Readonly<CurrentAccount>) {
   if (loading) return <span className={styles.loading}>Identification…</span>
-  if (account === null) {
-    return (
-      <a className={`${styles.link} ${styles.signIn}`} href={ACCOUNT_PATH}>
-        Se connecter
-      </a>
-    )
-  }
+  if (account === null) return <a className={`${styles.link} ${styles.signIn}`} href={ACCOUNT_PATH}>Se connecter</a>
   const visitor = toCockpitVisitor(account)
   const status = statusOf(account)
   return (
     <section className={styles.badge} aria-label="Compte connecté">
       <Avatar id={account.id} name={visitor.displayName} decorative />
       <span className={styles.who}>
-        <span className={styles.name}>{visitor.displayName}</span>
+        <span>{visitor.displayName}</span>
         <span className={styles.role}>{visitor.roleLabel}</span>
       </span>
-      <span className={styles.status} data-tone={status.tone}>
-        {status.label}
-      </span>
-      <a className={styles.link} href={ACCOUNT_PATH}>
-        Mon compte
-      </a>
+      <span className={styles.status} data-tone={status.tone}>{status.label}</span>
+      <a className={styles.link} href={ACCOUNT_PATH}>Mon compte</a>
     </section>
   )
 }
