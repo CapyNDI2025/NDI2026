@@ -1,0 +1,50 @@
+.timeline { list-style: none; margin: 12px 0 0; padding: 0; }
+
+.entry {
+  --tone: var(--text-muted);
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 4px 12px;
+  align-items: center;
+  padding-bottom: 16px;
+  font-size: 14px;
+  animation: arrive 220ms var(--ease-out) 80ms both;
+}
+
+.entry[data-tone='positive'] { --tone: var(--accent); }
+.entry[data-tone='warning'] { --tone: var(--warning, var(--accent)); }
+.entry[data-tone='danger'] { --tone: var(--danger, var(--accent)); }
+
+/* Trait vers l'événement suivant : il naît quand une entrée arrive, et se dessine de haut en bas. */
+.entry:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset: 32px auto 4px 13px;
+  width: 2px;
+  background-color: var(--border);
+  transform-origin: top;
+  animation: draw 240ms var(--ease-out) both;
+}
+
+.marker { display: grid; place-items: center; height: 28px; border: 1px solid var(--tone); border-radius: 999px; color: var(--tone); }
+.entry > :where(p) { grid-column: 2; margin: 0; color: var(--text-muted); }
+.headline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; font-weight: 600; color: var(--text); }
+.time { font-family: var(--font-mono); font-size: 12px; font-weight: 400; color: var(--text-muted); }
+.actor { display: flex; align-items: center; gap: 8px; }
+
+.reason {
+  padding: 8px 12px;
+  border-left: 3px solid var(--tone);
+  background-color: color-mix(in srgb, var(--tone) 8%, var(--surface));
+  color: var(--text);
+}
+
+.reasonLabel { font-weight: 600; color: var(--tone); }
+
+@keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
+@keyframes draw { from { transform: scaleY(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .entry, .entry::after { animation: none; }
+}
