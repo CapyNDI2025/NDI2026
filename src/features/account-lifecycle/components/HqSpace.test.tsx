@@ -55,25 +55,6 @@ describe('HqSpace', () => {
     expect(screen.getByText(/Seule dans le Namib/)).toBeInTheDocument()
   })
 
-  it('opens on the key figures, above the queue, with the reminders of the HQ inbox', () => {
-    const reminder: Notification = {
-      id: 'reminder',
-      at: NOW,
-      kind: 'closure_reminder',
-      accountId: IRIS.id,
-      to: [IRIS.id, ADMIN.id],
-      subject: 'Rappel',
-      lines: [],
-    }
-    render(<HqSpace staffMember={ADMIN} accounts={accounts} now={NOW} inbox={[reminder]} {...handlers} />)
-
-    const board = screen.getByRole('region', { name: 'Tableau de bord' })
-    const read = (label: string) => within(board).getByText(label).nextElementSibling?.lastElementChild?.textContent
-    expect([read('Demandes à traiter'), read('Comptes actifs'), read('Rappels envoyés')]).toEqual(['2', '1', '1'])
-    const queue = screen.getByRole('region', { name: 'File des demandes' })
-    expect(board.compareDocumentPosition(queue)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-  })
-
   it('changes the sheet when another request is selected', async () => {
     const user = userEvent.setup()
     setup()
@@ -240,5 +221,24 @@ describe('HqSpace', () => {
     setup(ADMIN, [IRIS])
 
     expect(screen.getByText('Sélectionnez une demande dans la file')).toBeInTheDocument()
+  })
+
+  it('opens on the key figures, above the queue, with the reminders of the HQ inbox', () => {
+    const reminder: Notification = {
+      id: 'reminder',
+      at: NOW,
+      kind: 'closure_reminder',
+      accountId: IRIS.id,
+      to: [IRIS.id, ADMIN.id],
+      subject: 'Rappel',
+      lines: [],
+    }
+    render(<HqSpace staffMember={ADMIN} accounts={accounts} now={NOW} inbox={[reminder]} {...handlers} />)
+
+    const board = screen.getByRole('region', { name: 'Tableau de bord' })
+    const read = (label: string) => within(board).getByText(label).nextElementSibling?.lastElementChild?.textContent
+    expect([read('Demandes à traiter'), read('Comptes actifs'), read('Rappels envoyés')]).toEqual(['2', '1', '1'])
+    const queue = screen.getByRole('region', { name: 'File des demandes' })
+    expect(board.compareDocumentPosition(queue)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 })
