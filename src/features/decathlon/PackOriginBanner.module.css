@@ -1,0 +1,52 @@
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+  padding: 10px 16px;
+  border-left: 4px solid var(--cockpit-teal);
+  border-radius: var(--cockpit-radius);
+  background-color: var(--cockpit-cream);
+  color: var(--cockpit-ink);
+  font-family: var(--cockpit-font);
+  font-size: 0.9rem;
+}
+
+.text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  border-radius: var(--radius-sm);
+  color: var(--cockpit-teal-ink);
+  font-weight: 700;
+  text-underline-offset: 3px;
+  transition: transform 120ms var(--ease-out);
+}
+
+.back:focus-visible {
+  outline: 3px solid var(--cockpit-teal-ink);
+  outline-offset: 2px;
+}
+
+.back:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back {
+    transition: none;
+  }
+
+  .back:active {
+    transform: none;
+  }
+}

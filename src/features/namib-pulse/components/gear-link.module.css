@@ -1,0 +1,41 @@
+.link {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  margin-top: -6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: var(--namib-blue-ink);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: transform 120ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+.link:focus-visible {
+  outline: 3px solid var(--namib-blue-ink);
+  outline-offset: 2px;
+}
+
+.link:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link:hover {
+    background-color: var(--namib-blue-bg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link {
+    transition: none;
+  }
+
+  .link:active {
+    transform: none;
+  }
+}
