@@ -192,6 +192,32 @@ describe('createLocalClient : tick périodique', () => {
     expect(listener).not.toHaveBeenCalled()
   })
 
+  it('est idempotent : deux onglets qui tickent ensemble ne rejouent rien', () => {
+    const { clock, store, client, tick } = ticking()
+    const runs: (() => void)[] = []
+    const other = createLocalClient({
+      store,
+      ids: counter(),
+      realNow: () => clock.now,
+      schedule: (run) => {
+        runs.push(run)
+        return vi.fn<() => void>()
+      },
+    })
+    const listener = vi.fn<(snapshot: LifecycleSnapshot) => void>()
+    client.subscribe(listener)
+    other.subscribe(vi.fn())
+    clock.now = CLOSE_AT
+    tick()
+    const settled = store.getState()
+    runs[0]?.()
+    tick()
+    expect(store.getState()).toBe(settled)
+    expect(accountOf(settled, ACTIVE)?.status).toBe('closed')
+    expect(settled.notifications.map((item) => item.kind)).toEqual(['closure_reminder', 'account_closed'])
+    expect(listener).toHaveBeenCalledOnce()
+  })
+
   it('utilise un vrai minuteur par défaut, arrêté au dernier désabonnement', () => {
     vi.useFakeTimers()
     try {
