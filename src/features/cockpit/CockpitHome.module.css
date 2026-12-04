@@ -184,7 +184,7 @@
 .horizon {
   position: relative;
   height: clamp(72px, 14vw, 120px);
-  margin-inline: calc(-1 * clamp(16px, 5vw, 44px));
+  margin-inline: calc(-1 * clamp(16px, 5vw, 56px));
   overflow: hidden;
   background: var(--cockpit-dunes, linear-gradient(var(--c-moon), var(--pulse-dune)));
   mask-image: linear-gradient(transparent, var(--c-night) 40%);
@@ -231,7 +231,8 @@
   font-weight: 700;
 }
 
-.connected {
+.connected,
+.axes {
   display: grid;
   gap: 12px;
 }
