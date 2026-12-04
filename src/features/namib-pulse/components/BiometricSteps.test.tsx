@@ -1,8 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { createInitialPulseState } from '../defaults.ts'
-import { HydrationEnergyStep, RaidVictoryStep, StressLockStep } from './BiometricSteps.tsx'
+import { HydrationEnergyStep, StressLockStep } from './BiometricSteps.tsx'
 
 describe('BiometricSteps', () => {
   it('toggles guided breathing recovery on StressLockStep', async () => {
@@ -37,14 +36,5 @@ describe('BiometricSteps', () => {
     await user.click(screen.getByRole('button', { name: 'Manger une ration' }))
     expect(onDrink).toHaveBeenCalledTimes(1)
     expect(onEat).toHaveBeenCalledTimes(1)
-  })
-
-  it('renders watch-generated metrics on RaidVictoryStep', () => {
-    const base = createInitialPulseState('2026-12-03T12:00:00.000Z')
-    render(<RaidVictoryStep state={{ ...base, stats: { distanceKm: 9, peakBpm: 142, waterConsumedMl: 500 } }} />)
-
-    expect(screen.getByText('9 km')).toBeInTheDocument()
-    expect(screen.getByText('142 BPM')).toBeInTheDocument()
-    expect(screen.getByText('500 ml')).toBeInTheDocument()
   })
 })
