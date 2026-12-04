@@ -32,8 +32,9 @@
 .nodeLabel { padding: 0 8px; border-radius: 999px; background-color: var(--cockpit-cream); font-family: var(--font-display); font-size: 14px; line-height: 18px; font-weight: 700; color: var(--cockpit-ink); }
 .trail { position: absolute; left: 50%; z-index: 0; transform: translateX(-50%); overflow: visible; fill: none; stroke: var(--journey-locked); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 1 16; }
 .trailReached { stroke: var(--cockpit-teal-ink); stroke-dasharray: none; }
-.coach { margin: 14px 14px 4px; display: flex; align-items: center; gap: 10px; }
-.mascotBubble { flex: 1; background-color: var(--cockpit-cream); border: 1px solid var(--journey-line); border-radius: var(--cockpit-radius); padding: 10px 14px; font-size: 15px; font-weight: 700; color: var(--cockpit-ink); box-shadow: var(--cockpit-shadow); }
+/* Compagnon QrX16 : une ligne d'état filetée, pas une seconde carte ; la carte reste réservée à l'arbre du voyage. */
+.coach { margin: 16px 16px 8px; display: flex; align-items: center; gap: 12px; }
+.mascotBubble { flex: 1; padding: 4px 0 4px 12px; border-inline-start: 3px solid var(--cockpit-teal-ink); font-size: 15px; font-weight: 700; line-height: 1.4; color: var(--cockpit-ink); }
 
 .sheet { flex: 1; display: flex; flex-direction: column; justify-content: space-between; background-color: transparent; overflow: clip; animation: sheetIn 220ms var(--ease-out); }
 .sheetBody { flex: 1; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
