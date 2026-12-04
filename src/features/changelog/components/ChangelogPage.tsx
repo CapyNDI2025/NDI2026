@@ -151,7 +151,8 @@ export function ChangelogPage({ fetchFn = fetch }: { readonly fetchFn?: FetchFn 
             <p className={cockpit.heading}>Défi Toyota · développez façon TPS</p>
             <h1 className={cockpit.title}>Journal des déploiements</h1>
             <p className={styles.lead}>
-              Chaque fusion sur main est déployée automatiquement : voici ce que chacune a apporté, de la plus récente à la plus ancienne.
+              Chaque fusion sur main part en production sans intervention. Ici, ce qu’elle a changé, la plus récente en haut ;
+              la version en ligne est surlignée.
             </p>
           </div>
           <Body state={state} />
