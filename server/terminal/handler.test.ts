@@ -1,33 +1,21 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
-import { sendText } from '../http/respond.ts'
-import { startTestServer } from '../testing/http-server.ts'
-import { expectTerminalText, liveGame, liveService } from '../testing/terminal.ts'
-import { createTerminal, type TerminalDeps } from './handler.ts'
-
-const CURL = { 'User-Agent': 'curl/8.5.0', Accept: '*/*' }
-
-/** Le terminal devant un faux site qui répond « site » à tout ce qu'il laisse passer. */
-async function start(service: TerminalDeps['service'] = liveService()): Promise<string> {
-  const terminal = createTerminal({ service, game: liveGame(), frameDelayMs: 1 })
-  const server = await startTestServer(async (req, res) => {
-    if (!(await terminal(req, res))) sendText(res, 200, 'site')
-  })
-  return server.url
-}
+import { CURL, curlGet, startStation } from '../testing/terminal-http.ts'
+import { liveService } from '../testing/terminal.ts'
+import { wantsAnimation } from './handler.ts'
 
 describe('createTerminal', () => {
   it('serves the home screen as UTF-8 plain text to curl', async () => {
-    const response = await fetch(await start(), { headers: CURL })
+    const home = await curlGet(`${(await startStation()).url}/?fixe`)
 
-    expect(response.status).toBe(200)
-    expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8')
-    expect(response.headers.get('vary')).toBe('Accept, User-Agent')
-    expect(expectTerminalText(await response.text())).toContain('NAMIB FLOW')
+    expect(home.status).toBe(200)
+    expect(home.headers.get('content-type')).toBe('text/plain; charset=utf-8')
+    expect(home.headers.get('vary')).toBe('Accept, User-Agent')
+    expect(home.text).toContain('NAMIB FLOW')
   })
 
   it('leaves browsers, the API, health probes and files to the site', async () => {
-    const url = await start()
+    const { url } = await startStation()
     const browser = await fetch(url, { headers: { Accept: 'text/html' } })
 
     expect(await browser.text()).toBe('site')
@@ -38,127 +26,112 @@ describe('createTerminal', () => {
   })
 
   it('answers unknown screens with a terminal 404 that lists the commands', async () => {
-    const url = await start()
+    const { url } = await startStation()
 
     for (const path of ['/inconnu', '/a/b/c']) {
-      const response = await fetch(url + path, { headers: CURL })
-      expect(response.status).toBe(404)
-      expect(expectTerminalText(await response.text())).toContain('Cette fréquence ne répond pas')
+      const unknown = await curlGet(url + path)
+      expect(unknown.status).toBe(404)
+      expect(unknown.text).toContain('Cette fréquence ne répond pas')
     }
   })
 
   it.each([
-    ['/equipe', "MEMBRES DE L'EXPÉDITION"],
+    ['/equipe?fixe', "MEMBRES DE L'EXPÉDITION"],
+    ['/qg?fixe', 'SALLE DU QG · STAR COMMAND'],
     ['/aventurier/1?fixe', 'LÉA MARTIN'],
-    ['/aventurier/2', 'Aventurier n°2'],
-    ['/aventurier/2/', 'Aventurier n°2'],
+    ['/aventurier/2?fixe', 'Aventurier n°2'],
+    ['/aventurier/2/?fixe', 'Aventurier n°2'],
   ])('serves %s from the shared data', async (path, title) => {
-    const response = await fetch(`${await start()}${path}`, { headers: CURL })
+    const screen = await curlGet(`${(await startStation()).url}${path}`)
 
-    expect(response.status).toBe(200)
-    expect(expectTerminalText(await response.text())).toContain(title)
+    expect(screen.status).toBe(200)
+    expect(screen.text).toContain(title)
   })
 
-  it('animates the scene on GET, and serves the still screen with ?fixe or to HEAD', async () => {
-    const url = await start()
-    const animated = await fetch(url, { headers: CURL })
-    const text = await animated.text()
-    const still = await fetch(`${url}/?fixe`, { headers: CURL })
+  it('animates the scene on GET only: ?fixe and HEAD get the still screen', async () => {
+    const { url } = await startStation()
+    const animated = await curlGet(url)
+    const still = await curlGet(`${url}/?fixe`)
+    const head = await curlGet(`${url}/equipe`, 'HEAD')
 
     expect(animated.headers.get('x-accel-buffering')).toBe('no')
-    expect(text.split('\u001b[12A')).toHaveLength(12)
-    expect(expectTerminalText(text)).toContain('COMMANDES')
+    expect(animated.raw.split('\u001b[12A')).toHaveLength(12)
+    expect(animated.text).toContain('COMMANDES')
     expect(still.status).toBe(200)
-    expect(await still.text()).not.toContain('\u001b[12A')
-    expect((await fetch(`${url}/equipe`, { method: 'HEAD', headers: CURL })).status).toBe(200)
+    expect(still.headers.get('x-accel-buffering')).toBeNull()
+    expect(still.raw).not.toContain('\u001b[12A')
+    expect(still.text).toContain('COMMANDES')
+    expect(head.status).toBe(200)
+    expect(head.headers.get('x-accel-buffering')).toBeNull()
+    expect(head.raw).toBe('')
   })
 
-  it.each(['/mission', '/qrx16', '/dossier/1', '/postuler', '/aventurier', '/aventurier/99', '/aventurier/abc', '/constructor', '/__proto__', '/equipe/1'])(
-    'answers %s with the terminal 404',
+  it.each(['/mission', '/qrx16', '/dossier/1', '/postuler', '/nouveau', '/aventurier', '/aventurier/99', '/aventurier/abc',
+    '/aventurier/1/x', '/aventurier/99/journee', '/aventurier/1/journee/x', '/constructor', '/__proto__', '/equipe/1', '/qg/1'])(
+    'answers GET %s with the terminal 404',
     async (path) => {
-      const response = await fetch(`${await start()}${path}`, { headers: CURL })
-
-      expect(response.status).toBe(404)
+      expect((await curlGet(`${(await startStation()).url}${path}`)).status).toBe(404)
     },
   )
 
   it('ignores the query string and the fragment', async () => {
-    const response = await fetch(`${await start()}/?couleur=1#ancre`, { headers: CURL })
-
-    expect(response.status).toBe(200)
+    expect((await curlGet(`${(await startStation()).url}/?couleur=1&fixe#ancre`)).status).toBe(200)
   })
 
   it('turns an unexpected failure into a plain-text 500 instead of crashing', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const broken = { ...liveService(), snapshot: () => { throw new Error('base indisponible') } }
 
-    const response = await fetch(await start(broken), { headers: CURL })
+    const response = await curlGet((await startStation(broken)).url)
 
     expect(response.status).toBe(500)
-    expect(await response.text()).toContain('Station momentanément indisponible')
+    expect(response.text).toContain('Station momentanément indisponible')
     expect(error).toHaveBeenCalledWith('[terminal] erreur inattendue', expect.any(Error))
   })
 
   it('refuses writes on read-only screens', async () => {
-    const response = await fetch(await start(), { method: 'DELETE', headers: CURL })
+    const response = await curlGet((await startStation()).url, 'DELETE')
 
     expect(response.status).toBe(405)
     expect(response.headers.get('allow')).toBe('GET, HEAD')
   })
 })
 
-describe('terminal actions', () => {
-  const FORM = { ...CURL, 'Content-Type': 'application/x-www-form-urlencoded' }
+describe('the day screen in GET', () => {
+  it('shows day 1 to an active account without creating its run', async () => {
+    const { url, game } = await startStation()
 
-  async function post(url: string, body: string): Promise<{ readonly status: number; readonly text: string }> {
-    const response = await fetch(url, { method: 'POST', headers: FORM, body })
-    return { status: response.status, text: expectTerminalText(await response.text()) }
-  }
+    const day = await curlGet(`${url}/aventurier/1/journee?fixe`)
 
-  it('walks a dossier through the HQ decisions', async () => {
-    const url = await start()
-
-    const reviewed = await post(`${url}/aventurier/3`, 'action=examiner')
-    expect(reviewed.status).toBe(200)
-    expect(reviewed.text).not.toContain('\u001b[12A')
-    expect(reviewed.text).toContain(`Le site l’affiche déjà en direct : ${url}/acces`)
-    expect(reviewed.text).toContain('✓ Décision « examiner » enregistrée par Camille Durand (QG).')
-    expect(reviewed.text).toContain("● En cours d'examen")
-
-    const approved = await post(`${url}/aventurier/3`, 'action=valider')
-    expect(approved.text).toContain('● Compte actif')
-    expect(approved.text).not.toContain('DÉCISIONS DU QG')
+    expect(day.status).toBe(200)
+    expect(day.text).toContain('Léa Martin · Jour 1/121')
+    expect(day.text).toContain('QUE FAIRE MAINTENANT')
+    expect(game.find('demo-member')).toBeNull()
+    expect(game.all()).toEqual([])
   })
 
+  it('makes a dossier that is not active wait for the HQ, with the decision to take', async () => {
+    const day = await curlGet(`${(await startStation()).url}/aventurier/3/journee?fixe`)
+
+    expect(day.status).toBe(200)
+    expect(day.text).toContain('Dossier en attente du QG')
+    expect(day.text).toContain('curl -sL -d "action=examiner"')
+    expect(day.text).not.toContain('QUE FAIRE MAINTENANT')
+  })
+})
+
+describe('wantsAnimation', () => {
   it.each([
-    ['/aventurier/3', 'action=reprendre', 409, 'statut actuel du dossier'],
-    ['/aventurier/3', 'action=refuser', 400, 'Un motif est obligatoire'],
-    ['/aventurier/3', 'action=effacer', 400, 'Action inconnue.'],
-    ['/aventurier/99', 'action=valider', 404, 'Dossier introuvable.'],
-  ])('refuses POST %s %s with %i', async (path, body, status, message) => {
-    const refused = await post(`${await start()}${path}`, body)
-
-    expect(refused.status).toBe(status)
-    expect(refused.text).toContain('Transmission refusée')
-    expect(refused.text).toContain(message)
-  })
-
-  it('does not hide a storage failure behind a refusal', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    const broken = { ...liveService(), dispatch: () => { throw new Error('disque plein') } }
-
-    const response = await fetch(`${await start(broken)}/aventurier/3`, { method: 'POST', headers: FORM, body: 'action=examiner' })
-
-    expect(response.status).toBe(500)
-  })
-
-  it('refuses a non-form body and writes on read-only screens', async () => {
-    const url = await start()
-    const json = await fetch(`${url}/aventurier/3`, { method: 'POST', headers: CURL, body: '{}' })
-
-    expect(json.status).toBe(415)
-    for (const path of ['/equipe', '/postuler', '/aventurier/3/x', '/']) {
-      expect((await fetch(url + path, { method: 'POST', headers: FORM, body: 'nom=Ada' })).status).toBe(405)
-    }
+    ['GET', '/', true],
+    ['GET', '/equipe?couleur=1', true],
+    ['GET', '/equipe#fixe', true],
+    ['GET', undefined, true],
+    ['GET', '/?fixe', false],
+    ['GET', '/qg?a=1&fixe=0#x', false],
+    ['HEAD', '/', false],
+    ['POST', '/qg', false],
+    [undefined, '/', false],
+  ])('%s %s → %s', (method, url, expected) => {
+    expect(wantsAnimation(method, url)).toBe(expected)
   })
 })

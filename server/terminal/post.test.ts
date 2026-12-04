@@ -1,0 +1,190 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from 'vitest'
+import { DAY_MS } from '../../src/features/account-lifecycle/config.ts'
+import type { GameService } from '../game/service.ts'
+import { CURL, curlGet, curlPost, FORM, playUntil, startStation, withoutStaff } from '../testing/terminal-http.ts'
+import { liveService } from '../testing/terminal.ts'
+import { adminId } from './actions.ts'
+
+/** Partie de l'aventurier créé par `/nouveau` (le seul à jouer dans ces tests). */
+function onlyRun(game: GameService) {
+  const [run] = game.all()
+  if (run === undefined) throw new Error('Aucune partie')
+  return run
+}
+
+describe('HQ decisions on /aventurier/<n>', () => {
+  it('walks a dossier through the HQ decisions, without animation', async () => {
+    const { url } = await startStation()
+
+    const reviewed = await curlPost(`${url}/aventurier/3`, 'action=examiner')
+    expect(reviewed.status).toBe(200)
+    expect(reviewed.raw).not.toContain('\u001b[12A')
+    expect(reviewed.text).toContain(`Le site l’affiche déjà en direct : ${url}/acces`)
+    expect(reviewed.text).toContain('✓ Décision « examiner » enregistrée par Camille Durand (QG).')
+    expect(reviewed.text).toContain("● En cours d'examen")
+
+    const approved = await curlPost(`${url}/aventurier/3`, 'action=valider')
+    expect(approved.text).toContain('● Compte actif')
+    expect(approved.text).not.toContain('DÉCISIONS DU QG')
+  })
+
+  it.each([
+    ['/aventurier/3', 'action=reprendre', 409, 'statut actuel du dossier'],
+    ['/aventurier/3', 'action=refuser', 400, 'Un motif est obligatoire'],
+    ['/aventurier/3', 'action=effacer', 400, 'Action inconnue.'],
+    ['/aventurier/99', 'action=valider', 404, 'Dossier introuvable.'],
+  ])('refuses POST %s %s with %i', async (path, body, status, message) => {
+    const refused = await curlPost(`${(await startStation()).url}${path}`, body)
+
+    expect(refused.status).toBe(status)
+    expect(refused.text).toContain('Transmission refusée')
+    expect(refused.text).toContain(message)
+  })
+
+  it('answers 404 when the HQ has no administrator to decide', async () => {
+    const refused = await curlPost(`${(await startStation(withoutStaff())).url}/aventurier/3`, 'action=examiner')
+
+    expect(refused.status).toBe(404)
+    expect(refused.text).toContain('Dossier introuvable.')
+  })
+
+  it('does not hide a storage failure behind a refusal', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const broken = { ...liveService(), dispatch: () => { throw new Error('disque plein') } }
+
+    expect((await curlPost(`${(await startStation(broken)).url}/aventurier/3`, 'action=examiner')).status).toBe(500)
+  })
+
+  it('refuses a non-form body, and writes where no action is expected', async () => {
+    const { url } = await startStation()
+    const json = await fetch(`${url}/aventurier/3`, { method: 'POST', headers: CURL, body: '{}' })
+
+    expect(json.status).toBe(415)
+    expect(await json.text()).toContain('curl -d')
+    for (const path of ['/equipe', '/postuler', '/aventurier', '/aventurier/3/x', '/aventurier/3/journee/x', '/qg/1', '/nouveau/1', '/']) {
+      expect((await fetch(url + path, { method: 'POST', headers: FORM, body: 'nom=Ada' })).status).toBe(405)
+    }
+  })
+})
+
+describe('playing a day on /aventurier/<n>/journee', () => {
+  it('plays a whole 3-day mission from curl, following the first proposed command', async () => {
+    const { url } = await startStation()
+    expect((await curlPost(`${url}/nouveau`, 'nom=Ada Lovelace&role=science&jours=3')).status).toBe(201)
+
+    const last = await playUntil(`${url}/aventurier/4/journee`, (text) => text.includes('Mission accomplie'), 200)
+
+    expect(last).toContain('Ada Lovelace · Jour 3/3')
+    expect(last).toMatch(/Jours vécus +3/)
+    expect(last).toContain('curl -sL -d "action=recommencer"')
+  })
+
+  it('refuses an unknown action with 400 and creates no run', async () => {
+    const { url, game } = await startStation()
+
+    const refused = await curlPost(`${url}/aventurier/1/journee`, 'action=voler')
+
+    expect(refused.status).toBe(400)
+    expect(refused.text).toContain('Commande inconnue. Exemple : action=valider')
+    expect(refused.text).toContain('QUE FAIRE MAINTENANT')
+    expect(game.find('demo-member')).toBeNull()
+  })
+
+  it('refuses to sleep in the morning with 409, lists the commands and leaves the run unchanged', async () => {
+    const { url, game } = await startStation()
+    expect((await curlPost(`${url}/aventurier/1/journee`, 'action=sante&fatigue=frais&hydratation=bonne')).status).toBe(200)
+    const before = game.find('demo-member')
+
+    const refused = await curlPost(`${url}/aventurier/1/journee`, 'action=dormir')
+
+    expect(refused.status).toBe(409)
+    expect(refused.text).toContain('Pas maintenant')
+    expect(refused.text).toContain('QUE FAIRE MAINTENANT')
+    expect(game.find('demo-member')).toBe(before)
+  })
+
+  it('makes a dossier that is not active wait for the HQ with 409', async () => {
+    const waiting = await curlPost(`${(await startStation()).url}/aventurier/3/journee`, 'action=valider')
+
+    expect(waiting.status).toBe(409)
+    expect(waiting.text).toContain('Dossier en attente du QG')
+    expect(waiting.text).toContain('curl -sL -d "action=examiner"')
+  })
+
+  it('answers an unknown number with 404', async () => {
+    const unknown = await curlPost(`${(await startStation()).url}/aventurier/99/journee`, 'action=valider')
+
+    expect(unknown.status).toBe(404)
+    expect(unknown.text).toContain('Dossier introuvable.')
+  })
+
+  it('keeps playing while a closure is scheduled, then says the dossier is closed with 409', async () => {
+    const service = liveService()
+    const { url } = await startStation(service)
+    const { state, now } = service.snapshot()
+    const admin = adminId(state) ?? ''
+    expect(service.dispatch('demo-member', { type: 'schedule_closure', closeAt: now + 3 * DAY_MS, retention: 'standard' }, admin)).toEqual({ ok: true })
+    expect((await curlPost(`${url}/aventurier/1/journee`, 'action=sante&fatigue=frais&hydratation=bonne')).status).toBe(200)
+
+    expect(service.advanceClock(admin, 4 * DAY_MS)).toEqual({ ok: true })
+    const closed = await curlPost(`${url}/aventurier/1/journee`, 'action=valider')
+    const read = await curlGet(`${url}/aventurier/1/journee?fixe`)
+
+    expect(closed.status).toBe(409)
+    expect(closed.text).toContain('Dossier fermé')
+    expect(read.text).toContain('Dossier fermé')
+    expect(read.text).not.toContain('DÉCISIONS DU QG')
+  })
+})
+
+describe('HQ interventions on /qg', () => {
+  it('lists a live incident with its helicopter, counts a wrong reply, then rescues the adventurer', async () => {
+    const { url, game } = await startStation()
+    await curlPost(`${url}/nouveau`, 'nom=Ada Lovelace&role=exploration&jours=30')
+    await playUntil(`${url}/aventurier/4/journee`, (text) => text.includes('Répondre à l’imprévu'), 400)
+
+    const room = await curlGet(`${url}/qg?fixe`)
+    expect(room.text).toContain('1 imprévu(s) actif(s)')
+    expect(room.text).toContain(`curl -sL -d "action=helico&aventurier=4" ${url}/qg`)
+
+    const wrong = await curlPost(`${url}/aventurier/4/journee`, 'action=avancer')
+    expect(wrong.status).toBe(409)
+    expect(onlyRun(game).incident?.mistakes).toBe(1)
+
+    const rescue = await curlPost(`${url}/qg`, 'action=helico&aventurier=4')
+    expect(rescue.status).toBe(200)
+    expect(rescue.text).toContain('Aventurier n°4 : Hélicoptère du QG : aventurier récupéré.')
+    expect(rescue.text).toContain('Aucun imprévu en cours')
+    expect(onlyRun(game).phase).toBe('day-over')
+    expect((await curlGet(`${url}/aventurier/4/journee?fixe`)).text).toContain('Récupéré par l’hélicoptère du QG')
+    expect((await curlPost(`${url}/qg`, 'action=helico&aventurier=4')).status).toBe(409)
+  })
+
+  it('drops one resupply per day and refuses the second with 409', async () => {
+    const { url } = await startStation()
+    await curlPost(`${url}/nouveau`, 'nom=Ada Lovelace&role=science&jours=7')
+
+    const first = await curlPost(`${url}/qg`, 'action=ravitailler&aventurier=4')
+    const second = await curlPost(`${url}/qg`, 'action=ravitailler&aventurier=4')
+
+    expect(first.status).toBe(200)
+    expect(first.text).toContain('Aventurier n°4 : Largage du QG reçu.')
+    expect(second.status).toBe(409)
+    expect(second.text).toContain('Ravitaillement déjà largué aujourd’hui.')
+    expect(second.text).toContain('SALLE DU QG')
+  })
+
+  it.each([
+    ['action=helico&aventurier=99', 404, 'Aucune partie pour l’aventurier n°99.'],
+    ['action=ravitailler&aventurier=1', 404, 'Aucune partie pour l’aventurier n°1.'],
+    ['action=bombarder&aventurier=1', 400, 'Commande inconnue. Exemple : action=ravitailler&aventurier=1'],
+    ['action=helico', 400, 'Commande inconnue.'],
+  ])('answers POST /qg %s with %i', async (body, status, message) => {
+    const reply = await curlPost(`${(await startStation()).url}/qg`, body)
+
+    expect(reply.status).toBe(status)
+    expect(reply.text).toContain(message)
+    expect(reply.text).toContain('SALLE DU QG')
+  })
+})

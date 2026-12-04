@@ -6,7 +6,8 @@ import { gameNotice, journeeView } from './journee.ts'
 import { refused, type Rendered } from './message.ts'
 import type { WriteService } from './post.ts'
 
-const EXAMPLE = 'Exemple : nom=Ada Lovelace&role=science&jours=7'
+/** Tient sur une ligne de l'encart (40 colonnes) : l'exemple reste copiable d'un bloc. */
+const EXAMPLE = 'Exemple : nom=Ada&role=science&jours=7'
 const ROLES_HELP = 'Rôles : exploration, medecine, logistique ou science.'
 /** Le QG valide aussitôt : examen puis validation, au nom de l'administration. */
 const AUTO_APPROVAL = [{ type: 'start_review' }, { type: 'approve' }] as const
