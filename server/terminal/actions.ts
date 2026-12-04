@@ -35,6 +35,9 @@ const ROLES: ReadonlyMap<string, ExpeditionRole> = new Map([
 ])
 
 const MAX_NAME = 40
+const MIN_DAYS = 3
+const MAX_DAYS = 30
+const DEFAULT_DAYS = 7
 const DEFAULT_MOTIVATION = 'Candidature transmise depuis le terminal du QG.'
 
 export const ERROR_MESSAGES: Readonly<Record<EngineError, string>> = {
@@ -76,20 +79,29 @@ export function decisionEntries(state: LifecycleState, account: Account, number:
   })
 }
 
-/** Candidature depuis le terminal : nom obligatoire, rôle au choix, mission d'un mois dans une semaine. */
+/** `jours=` : durée de la mission en jours de jeu, de 3 à 30 (7 par défaut). `null` si hors bornes. */
+export function missionLength(form: URLSearchParams): number | null {
+  const raw = form.get('jours') ?? String(DEFAULT_DAYS)
+  if (!/^\d{1,2}$/.test(raw)) return null
+  const days = Number(raw)
+  return days >= MIN_DAYS && days <= MAX_DAYS ? days : null
+}
+
+/** Création de perso : nom obligatoire, rôle au choix, mission de `jours=` jours qui commence aujourd'hui. */
 export function requestFromForm(
   form: URLSearchParams,
   now: number,
 ): { readonly request: AccessRequest } | { readonly errors: readonly string[] } {
+  const days = missionLength(form)
+  if (days === null) return { errors: [`Durée invalide : jours=${MIN_DAYS} à ${MAX_DAYS} (${DEFAULT_DAYS} par défaut).`] }
   const fullName = fit(clean(form.get('nom') ?? '').trim(), MAX_NAME)
-  const start = now + 7 * DAY_MS
   const { request, errors } = validateRequest(
     {
       fullName,
       email: `${makeLogin(fullName)}@expedition.example`,
       expeditionRole: ROLES.get(form.get('role') ?? 'exploration') ?? '',
-      missionStart: epochToIsoDate(start),
-      missionEnd: epochToIsoDate(start + 30 * DAY_MS),
+      missionStart: epochToIsoDate(now),
+      missionEnd: epochToIsoDate(now + days * DAY_MS),
       equipment: ['satellite-phone', 'gps-beacon'],
       motivation: clean(form.get('motivation') ?? DEFAULT_MOTIVATION),
     },

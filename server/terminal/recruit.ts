@@ -1,0 +1,37 @@
+import type { GameService } from '../game/service.ts'
+import { adminId, ERROR_MESSAGES, requestFromForm } from './actions.ts'
+import { paint } from './ansi.ts'
+import { numberOf, requireAccount } from './dossiers.ts'
+import { gameNotice, journeeView } from './journee.ts'
+import { refused, type Rendered } from './message.ts'
+import type { WriteService } from './post.ts'
+
+const EXAMPLE = 'Exemple : nom=Ada Lovelace&role=science&jours=7'
+const ROLES_HELP = 'role=exploration|medecine|logistique|science'
+/** Le QG valide aussitôt : examen puis validation, au nom de l'administration. */
+const AUTO_APPROVAL = [{ type: 'start_review' }, { type: 'approve' }] as const
+
+/**
+ * `POST /nouveau` : dépose le dossier, le fait valider par le QG puis crée la partie au jour 1.
+ * La partie est créée par `recommencer`, jamais par une action jouée à la place du joueur.
+ */
+export function recruit(site: string, lifecycle: WriteService, game: GameService, form: URLSearchParams): Rendered {
+  const { state, now } = lifecycle.snapshot()
+  const parsed = requestFromForm(form, now)
+  if ('errors' in parsed) return refused(site, 400, ['Perso non créé.', ...parsed.errors, ROLES_HELP, EXAMPLE])
+  const admin = adminId(state)
+  if (admin === null) return refused(site, 409, [ERROR_MESSAGES.unknown_user])
+  const accountId = lifecycle.submit(parsed.request)
+  for (const event of AUTO_APPROVAL) {
+    const result = lifecycle.dispatch(accountId, event, admin)
+    if (!result.ok) return refused(site, 409, ['Le QG n’a pas pu valider le perso.', ERROR_MESSAGES[result.error]])
+  }
+  const next = lifecycle.snapshot()
+  const account = requireAccount(next.state, accountId)
+  const { run } = game.play(account, { kind: 'recommencer' }, next.now)
+  const notice = [
+    ...gameNotice(`Perso créé : aventurier n°${numberOf(next.state, accountId)}, validé par le QG.`, true),
+    paint(`Le site l’affiche déjà en direct : ${site}/acces`, 'mint'),
+  ]
+  return { status: 201, view: journeeView(site, next.state, account, run, notice) }
+}

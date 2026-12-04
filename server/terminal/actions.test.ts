@@ -62,7 +62,7 @@ describe('decisionEntries', () => {
 })
 
 describe('requestFromForm', () => {
-  it('builds a valid request for a one-month mission starting in a week', () => {
+  it('builds a valid request for a 7-day mission starting today', () => {
     const parsed = requestFromForm(form({ nom: '  Ada Lovelace ', role: 'science' }), TEST_NOW)
 
     expect(parsed).toEqual({
@@ -70,8 +70,8 @@ describe('requestFromForm', () => {
         fullName: 'Ada Lovelace',
         email: 'ada.lovelace@expedition.example',
         expeditionRole: 'scientist',
-        missionStart: '2026-12-10',
-        missionEnd: '2027-01-09',
+        missionStart: '2026-12-03',
+        missionEnd: '2026-12-10',
         equipment: ['satellite-phone', 'gps-beacon'],
         motivation: 'Candidature transmise depuis le terminal du QG.',
       },

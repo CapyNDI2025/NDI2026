@@ -5,9 +5,11 @@ import { sendText } from '../http/respond.ts'
 import { aventurierView } from './aventurier.ts'
 import { accountByNumber } from './dossiers.ts'
 import { homeView } from './home.ts'
+import { journeeView } from './journee.ts'
 import { messageView, withCommands } from './message.ts'
 import { siteUrl, wantsTerminal } from './negotiate.ts'
 import { handlePost, type Rendered, type WriteService } from './post.ts'
+import { canPlay } from './progress.ts'
 import { playAnimation } from './stream.ts'
 import { teamView } from './team.ts'
 import { animationParts, stillText, type View } from './view.ts'
@@ -19,12 +21,15 @@ export interface TerminalDeps {
   readonly frameDelayMs?: number
 }
 
-/** Ce qu'un écran reçoit : l'adresse du site, l'état partagé, l'heure de démo et le paramètre de chemin. */
+/** Ce qu'un écran reçoit : l'adresse du site, l'état partagé, l'heure de démo, les parties et le chemin. */
 export interface ScreenRequest {
   readonly site: string
   readonly state: LifecycleState
   readonly now: number
+  readonly game: GameService
   readonly param: string | undefined
+  /** Sous-page : `journee` dans `/aventurier/<n>/journee`. */
+  readonly sub: string | undefined
 }
 
 /** Un écran renvoie sa vue, ou `null` si le paramètre ne désigne rien. */
@@ -35,14 +40,21 @@ function withoutParam(draw: (request: ScreenRequest) => View): Screen {
   return (request) => (request.param === undefined ? draw(request) : null)
 }
 
+/** Fiche (`/aventurier/<n>`) ou journée (`/aventurier/<n>/journee`) ; un compte actif sans partie voit son jour 1. */
+const aventurierScreen: Screen = ({ site, state, now, game, param, sub }) => {
+  const account = accountByNumber(state, param)
+  if (account === null) return null
+  if (sub === undefined) return aventurierView(site, state, account)
+  if (sub !== 'journee') return null
+  const run = canPlay(account.status) ? (game.find(account.id) ?? game.preview(account, now)) : null
+  return journeeView(site, state, account, run)
+}
+
 /** Une `Map` plutôt qu'un objet : `/constructor` ou `/__proto__` ne désignent aucun écran. */
 const SCREEN_ROUTES: ReadonlyMap<string, Screen> = new Map(Object.entries({
   '': withoutParam(({ site, state }) => homeView(site, state)),
   equipe: withoutParam(({ site, state }) => teamView(site, state)),
-  aventurier: ({ site, state, param }) => {
-    const account = accountByNumber(state, param)
-    return account === null ? null : aventurierView(site, state, account)
-  },
+  aventurier: aventurierScreen,
 } satisfies Record<string, Screen>))
 
 /** `true` si la requête a reçu sa version terminal, `false` pour laisser le site répondre. */
@@ -62,10 +74,10 @@ function segmentsOf(path: string): readonly string[] {
   return path.split('/').filter((segment) => segment !== '')
 }
 
-function render(segments: readonly string[], request: Omit<ScreenRequest, 'param'>): Rendered {
-  const [name = '', param, ...rest] = segments
+function render(segments: readonly string[], request: Omit<ScreenRequest, 'param' | 'sub'>): Rendered {
+  const [name = '', param, sub, ...rest] = segments
   const route = SCREEN_ROUTES.get(name)
-  const view = rest.length === 0 ? route?.({ ...request, param }) : undefined
+  const view = rest.length === 0 && (sub === undefined || name === 'aventurier') ? route?.({ ...request, param, sub }) : undefined
   if (view === undefined || view === null) {
     const unknown = messageView('Écran inconnu', ['Cette fréquence ne répond pas.', '', 'Essayez plutôt les commandes ci-dessous.'])
     return { status: 404, view: withCommands(unknown, request.site) }
@@ -89,7 +101,7 @@ export function wantsAnimation(method: string | undefined, url: string | undefin
  * Version terminal de l'application : même serveur, mêmes données, autre client.
  * Renvoie `false` pour laisser le site répondre (navigateur, API, fichiers).
  */
-export function createTerminal({ service, frameDelayMs }: TerminalDeps): TerminalHandler {
+export function createTerminal({ service, game, frameDelayMs }: TerminalDeps): TerminalHandler {
   const respond: TerminalHandler = async (req, res) => {
     const path = pathOf(req)
     if (!isTerminalPath(path)) return false
@@ -97,13 +109,13 @@ export function createTerminal({ service, frameDelayMs }: TerminalDeps): Termina
     if (!wantsTerminal(req.headers)) return false
     const site = siteUrl(req.headers)
     const segments = segmentsOf(path)
-    const written = req.method === 'POST' ? handlePost(req, segments, site, service) : null
+    const written = req.method === 'POST' ? handlePost(req, segments, site, { service, game }) : null
     if (written === null && !isRead(req.method)) {
       res.setHeader('Allow', 'GET, HEAD')
       sendText(res, 405, 'Méthode non autorisée sur cet écran.\n')
       return true
     }
-    const { status, view } = (await written) ?? render(segments, { site, ...service.snapshot() })
+    const { status, view } = (await written) ?? render(segments, { site, game, ...service.snapshot() })
     if (status === 200 && wantsAnimation(req.method, req.url)) await playAnimation(res, animationParts(view), frameDelayMs)
     else sendText(res, status, stillText(view))
     return true

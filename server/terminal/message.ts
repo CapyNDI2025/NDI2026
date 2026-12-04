@@ -18,3 +18,14 @@ export function messageView(subtitle: string, lines: readonly string[], tone: To
 export function withCommands(view: View, site: string): View {
   return { ...view, body: [...view.body, ...commandsFooter(site)] }
 }
+
+/** Réponse d'un écran : son statut HTTP et la vue à afficher (fixe ou animée). */
+export interface Rendered {
+  readonly status: number
+  readonly view: View
+}
+
+/** Refus lisible au terminal : le motif à côté de l'antenne, puis les commandes. */
+export function refused(site: string, status: number, lines: readonly string[]): Rendered {
+  return { status, view: withCommands(messageView('Transmission refusée', lines), site) }
+}

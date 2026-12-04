@@ -12,6 +12,7 @@ export interface MenuEntry {
 export const SCREENS: readonly MenuEntry[] = [
   { label: "Registre de l'expédition", path: '/equipe' },
   { label: "Fiche de l'aventurier n°1", path: '/aventurier/1' },
+  { label: "Jouer la journée de l'aventurier n°1", path: '/aventurier/1/journee' },
   { label: 'Accueil', path: '' },
 ]
 
