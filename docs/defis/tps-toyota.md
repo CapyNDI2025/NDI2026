@@ -57,7 +57,7 @@ Règles de code tenues pour Sonar (voir [AGENTS.md](../../AGENTS.md)) : aucun `a
 ## Amélioration continue
 
 - [KAIZEN.md](../../KAIZEN.md) : le journal des itérations de la nuit, chacune décrite par un problème, une contre-mesure et une mesure.
-- `/log` : ce que chaque merge sur `main` a mis en ligne, avec la version actuellement déployée (`/api/health` renvoie la révision). L'écran est réservé à l'administration du QG : se connecter d'abord sur `/acces` comme Camille Durand.
+- `/log` : une frise de ce que chaque merge sur `main` a mis en ligne, avec la version actuellement déployée (`/api/health` renvoie la révision). L'écran est réservé à l'administration du QG : se connecter d'abord sur `/acces` comme Camille Durand.
 - Livraison par tirage : à chaque push sur `main`, la CI publie l'image sur GHCR (`latest` et `sha-<commit>`). Sur le VPS de production, Watchtower vérifie toutes les 60 s s'il y a une nouvelle image et ne met à jour que le conteneur `ndi2026-web`. Il n'y a pas de retour arrière automatique. Quand le VPS est figé sur un tag `sha-<commit>`, il ne suit plus `main` tant qu'on n'a pas changé `IMAGE_NAME` : il peut donc avoir du retard. `GET /api/health` donne la révision en ligne (voir PR #194 et [DEPLOY.md](../../DEPLOY.md)).
 
 ## Lien avec le sujet

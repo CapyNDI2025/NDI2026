@@ -90,6 +90,17 @@ Miroir de secours, à n'utiliser que si la production ne répond pas : <https://
 | `/log` | <https://ndi2026.picokeebs.fr/log> | Ce que chaque merge sur `main` a mis en ligne. Réservé à l'administration du QG (Camille Durand) | Toyota (traçabilité) |
 | terminal | `curl -sL --max-time 10 https://ndi2026.picokeebs.fr/` | Le même cockpit en texte sur 80 colonnes ; l'accueil liste les commandes | curl-moi ça |
 
+L'interface de la vague J, écran par écran :
+
+- **Bandeau commun** : un aplat nuit, sans halo. Le slogan est masqué sur téléphone.
+- **Accueil** : un héros sans plaque ni lueur, avec le titre et le registre des comptes de démo. Une carte à part donne la commande du terminal.
+- **Voyage** : la journée est un chemin de nœuds plats. L'étape ouverte a un en-tête aligné à gauche et une check-list à filets, et les relevés de la montre restent groupés à toutes les largeurs.
+- **Montre** : le cadran est dans un boîtier, entouré de panneaux en fiche technique, avec un seul bouton plein. Sur téléphone, le panneau « Simuler un dépassement » suit le cadran.
+- **QG** : Star Command est une salle de contrôle : chiffres de télémétrie, journal dans la colonne des relevés, équipe en tableau à filets, une seule action principale.
+- **Accès** : des panneaux à plat. Le tableau de bord du QG tient en un seul relevé, les comptes de démo forment une liste à filets, et les animations durent moins de 300 ms.
+- **Decathlon** : la fiche va jusqu'aux bords de l'écran. L'article affiché reste dans l'adresse (`?article=`).
+- **Journal** : une frise de déploiements, avec des filtres discrets et des chiffres alignés.
+
 `/voyage`, `/montre` et `/hq` partagent leur état entre les onglets d'un même navigateur : ouvrez-les côte à côte. Le compte choisi sur `/acces` vaut pour tout l'onglet (session propre à l'onglet) : la barre commune affiche qui est connecté.
 
 ### Lancer en local
