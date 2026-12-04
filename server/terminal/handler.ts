@@ -10,6 +10,7 @@ import { messageView, withCommands } from './message.ts'
 import { siteUrl, wantsTerminal } from './negotiate.ts'
 import { handlePost, type Rendered, type WriteService } from './post.ts'
 import { canPlay } from './progress.ts'
+import { qgView } from './qg.ts'
 import { playAnimation } from './stream.ts'
 import { teamView } from './team.ts'
 import { animationParts, stillText, type View } from './view.ts'
@@ -44,7 +45,7 @@ function withoutParam(draw: (request: ScreenRequest) => View): Screen {
 const aventurierScreen: Screen = ({ site, state, now, game, param, sub }) => {
   const account = accountByNumber(state, param)
   if (account === null) return null
-  if (sub === undefined) return aventurierView(site, state, account)
+  if (sub === undefined) return aventurierView(site, state, account, [], game.find(account.id))
   if (sub !== 'journee') return null
   const run = canPlay(account.status) ? (game.find(account.id) ?? game.preview(account, now)) : null
   return journeeView(site, state, account, run)
@@ -53,7 +54,8 @@ const aventurierScreen: Screen = ({ site, state, now, game, param, sub }) => {
 /** Une `Map` plutôt qu'un objet : `/constructor` ou `/__proto__` ne désignent aucun écran. */
 const SCREEN_ROUTES: ReadonlyMap<string, Screen> = new Map(Object.entries({
   '': withoutParam(({ site, state }) => homeView(site, state)),
-  equipe: withoutParam(({ site, state }) => teamView(site, state)),
+  equipe: withoutParam(({ site, state, game }) => teamView(site, state, game.all())),
+  qg: withoutParam(({ site, state, game }) => qgView(site, state, game.all())),
   aventurier: aventurierScreen,
 } satisfies Record<string, Screen>))
 

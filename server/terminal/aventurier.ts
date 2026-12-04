@@ -3,11 +3,13 @@ import { formatDateTime } from '../../src/features/account-lifecycle/format.ts'
 import { EQUIPMENT_LABELS, EXPEDITION_ROLE_LABELS, STATUS_LABELS } from '../../src/features/account-lifecycle/labels.ts'
 import { trackerView } from '../../src/features/account-lifecycle/tracker.ts'
 import type { Account, LifecycleState, TrackerStepState } from '../../src/features/account-lifecycle/types.ts'
+import type { RunState } from '../game/types.ts'
 import { clean, padVisible, paint, type Tone } from './ansi.ts'
 import { decisionEntries } from './actions.ts'
 import { actorName, numberOf, shortDate, statusBadge } from './dossiers.ts'
 import { fit, heading, indent, wrap } from './layout.ts'
 import { commandsFooter, menuLines } from './menu.ts'
+import { canPlay, scoreLine, stepShort } from './progress.ts'
 import type { View } from './view.ts'
 
 const STEP_MARKS: Readonly<Record<TrackerStepState, readonly [string, Tone]>> = {
@@ -67,12 +69,27 @@ function history(state: LifecycleState, account: Account): readonly string[] {
   })
 }
 
+/** Bloc « Partie » d'un compte qui peut jouer : jour, étape, score, rang, découvertes et commande pour jouer. */
+function game(site: string, account: Account, number: number, run: RunState | null): readonly string[] {
+  if (!canPlay(account.status)) return []
+  const play = menuLines(site, [{ label: 'Jouer la journée', path: `/aventurier/${number}/journee` }])
+  const progress = run === null
+    ? [paint('Pas encore de partie : la première action crée le jour 1.', 'muted')]
+    : [
+        `${padVisible('Jour', 12)}${run.day}/${run.totalDays} · ${stepShort(run)}`,
+        `${padVisible('Bilan', 12)}${scoreLine(run)}`,
+        ...field('Découvertes', run.stats.discoveries.join(', ') || 'aucune pour l’instant'),
+      ]
+  return [heading('Partie'), ...indent([...progress, ...play]), '']
+}
+
 /** Fiche d'un aventurier : son dossier, avec la même frise de suivi que le demandeur voit sur le site. */
 export function aventurierView(
   site: string,
   state: LifecycleState,
   account: Account,
   notice: readonly string[] = [],
+  run: RunState | null = null,
 ): View {
   const number = numberOf(state, account.id)
   const decisions = decisionEntries(state, account, number)
@@ -82,6 +99,7 @@ export function aventurierView(
     scene: 'helmet',
     body: [
       ...(notice.length > 0 ? [...indent(notice), ''] : []),
+      ...game(site, account, number, run),
       heading('Dossier'),
       ...indent(profile(account)),
       '',
