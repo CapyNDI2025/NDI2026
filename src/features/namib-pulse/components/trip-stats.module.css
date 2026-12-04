@@ -37,7 +37,7 @@
   min-width: 0;
   padding: 12px 14px;
   border-radius: var(--cockpit-radius);
-  background-color: color-mix(in srgb, var(--cockpit-sand) 30%, white);
+  background-color: color-mix(in srgb, var(--cockpit-sand) 30%, var(--namib-bg));
 }
 
 .stat dt {
@@ -49,9 +49,13 @@
 .stat dd {
   margin: 0;
   color: var(--cockpit-ink);
-  font-size: clamp(18px, 2.2vw, 21px);
+  font-size: clamp(17px, 2.2vw, 21px);
   font-weight: 800;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+
+.stat:last-child {
+  grid-column: 1 / -1;
 }
 
 .actions {
