@@ -69,7 +69,7 @@ export function CockpitHome({ visitor, onNavigate }: CockpitHomeProps) {
               <h2 id="cockpit-connected" className={styles.heading}>L'explorateur connecté</h2>
               <ExplorerDiagram />
             </section>
-            <section aria-labelledby="cockpit-axes">
+            <section className={styles.axes} aria-labelledby="cockpit-axes">
               <h2 id="cockpit-axes" className={styles.heading}>Les axes du sujet</h2>
               <ul className={styles.tiles}>
                 {welcome.tiles.map((id, index) => (
