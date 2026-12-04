@@ -72,10 +72,10 @@ describe('App', () => {
     const user = userEvent.setup()
     window.history.pushState({}, '', '/montre')
     render(<App />)
-    window.history.replaceState({}, '', '/')
+    window.history.replaceState({}, '', '/hq')
     const entries = window.history.length
 
-    await user.click(screen.getByRole('button', { name: 'Retour au parcours' }))
+    await user.click(screen.getByRole('button', { name: 'Suivre ces alertes au QG' }))
     expect(window.history.length).toBe(entries)
   })
 })
