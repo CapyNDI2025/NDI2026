@@ -33,6 +33,14 @@ export function createLocalClient({ store, ids, realNow }: LocalClientOptions): 
     store.setState(engine.tick(next, ids, snapshotOf(next).now))
   }
 
+  /** Traite les échéances dues ; ne touche ni au store ni aux abonnés quand rien n'est dû. */
+  const processDue = (): LifecycleState => {
+    const state = store.getState()
+    const due = engine.tick(state, ids, snapshotOf(state).now)
+    if (due !== state) store.setState(due)
+    return due
+  }
+
   const apply = (result: EngineResult): void => {
     if (!result.ok) throw refuse(result.error)
     commit(result.state)
@@ -49,10 +57,7 @@ export function createLocalClient({ store, ids, realNow }: LocalClientOptions): 
   return {
     /** Comme le tick périodique du serveur : une échéance passée (page rouverte plus tard) est traitée au chargement. */
     load: () => {
-      const state = store.getState()
-      const due = engine.tick(state, ids, snapshotOf(state).now)
-      if (due !== state) store.setState(due)
-      return Promise.resolve(snapshotOf(due))
+      return Promise.resolve(snapshotOf(processDue()))
     },
     subscribe: (listener) => store.subscribe((state) => listener(snapshotOf(state))),
     submitRequest: async (request) => {
