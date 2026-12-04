@@ -79,6 +79,8 @@
 .goal { margin: 0; text-align: center; font-family: var(--font-display); font-size: 15px; font-weight: 700; color: var(--namib-ink-muted); }
 .footer { padding: 14px; border-top: 2px solid var(--namib-border); background-color: var(--namib-bg); }
 .gridTwo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+/* Télémétrie du QG : deux colonnes sur grand écran, une seule sur téléphone. */
+.hqGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
 .overlay { position: fixed; inset: 0; z-index: 50; background-color: var(--namib-bg); padding: 20px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; overflow-y: auto; }
 
 @keyframes ecgScroll { from { transform: translateX(0); } to { transform: translateX(-80px); } }
