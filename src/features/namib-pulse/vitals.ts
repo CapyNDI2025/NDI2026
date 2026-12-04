@@ -1,3 +1,4 @@
+import { formatPercent } from './format.ts'
 import type { WatchTelemetry } from './types.ts'
 
 /** How worrying a vital is: drives the colour of every gauge, pill and ring. */
@@ -37,12 +38,12 @@ export function ringFill(pct: number): number {
   return Math.round(Math.min(100, Math.max(0, pct)))
 }
 
-/** One sentence a screen reader can say for the whole watch face. */
+/** One sentence a screen reader can say for the whole watch face, with the same percentages as the gauges. */
 export function describeVitals(watch: WatchTelemetry): string {
   return [
     `Pouls ${watch.bpm} BPM`,
-    `eau ${ringFill(watch.hydrationPct)} %`,
-    `énergie ${ringFill(watch.energyPct)} %`,
+    `eau ${formatPercent(watch.hydrationPct)}`,
+    `énergie ${formatPercent(watch.energyPct)}`,
     `${watch.ambientTempC} °C`,
   ].join(', ')
 }

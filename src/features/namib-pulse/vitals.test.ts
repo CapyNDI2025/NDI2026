@@ -49,7 +49,13 @@ describe('ringFill', () => {
 describe('describeVitals', () => {
   it('reads the whole face in one sentence', () => {
     expect(describeVitals({ bpm: 74, hydrationPct: 77.6, energyPct: 82, ambientTempC: 43, vigilancePct: 97 })).toBe(
-      'Pouls 74 BPM, eau 78 %, énergie 82 %, 43 °C',
+      'Pouls 74 BPM, eau 77 %, énergie 82 %, 43 °C',
+    )
+  })
+
+  it('does not read a water level under the alert as the alert threshold itself', () => {
+    expect(describeVitals({ bpm: 74, hydrationPct: 29.9, energyPct: 24.9, ambientTempC: 43, vigilancePct: 97 })).toBe(
+      'Pouls 74 BPM, eau 29 %, énergie 24 %, 43 °C',
     )
   })
 })
