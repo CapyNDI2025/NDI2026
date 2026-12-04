@@ -57,8 +57,8 @@ function unblockHint(mission: NamibMissionState): string {
   const anomaly = mission.campSystems.find((system) => system.status === 'anomaly')
   if (mission.currentCard === 'camp-maintenance' && anomaly) return `action=reparer&systeme=${anomaly.id}`
   const low = mission.connectedDevices.find((device) => device.batteryPct < 25 || device.status === 'anomaly')
-  if (mission.currentCard === 'pack-check' && mission.physicalItems.some((item) => !item.checked)) return 'action=cocher&objet=tout'
   if (mission.currentCard === 'pack-check' && low) return `action=recharger&appareil=${low.id}`
+  if (mission.currentCard === 'pack-check' && mission.physicalItems.some((item) => !item.checked)) return 'action=cocher&objet=tout'
   return 'action=reporter'
 }
 
