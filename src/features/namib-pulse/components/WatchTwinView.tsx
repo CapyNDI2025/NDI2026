@@ -45,7 +45,7 @@ export function WatchTwinView({ onNavigate }: WatchTwinViewProps) {
         <header className={styles.intro}>
           <p className={styles.kicker}>Cockpit numérique portable — Ctrl+Alt+Lab</p>
           <h1 className={styles.title}>NamibPulse X1</h1>
-          <p className={styles.lead}>Au poignet de Léa, jour {state.dayNumber}. Son jumeau numérique : un appui suffit pour voir comment la montre réagit et prévient le QG.</p>
+          <p className={styles.lead}>Au poignet de Léa, jour {state.dayNumber} dans le Namib. Ce jumeau reçoit les mêmes mesures que la montre : franchis un seuil, le cadran réagit et l’alerte part au QG.</p>
         </header>
 
         <div className={styles.layout}>
@@ -71,7 +71,7 @@ export function WatchTwinView({ onNavigate }: WatchTwinViewProps) {
             <section className={styles.panel} aria-labelledby="watch-id">
               <h2 id="watch-id" className={styles.panelTitle}>Fiche de la montre</h2>
               <dl className={styles.facts}>
-                <div><dt>Ce qu’elle mesure</dt><dd>Le pouls, l’eau bue, l’énergie et la vigilance de Léa, en continu.</dd></div>
+                <div><dt>Ce qu’elle mesure</dt><dd>Le pouls, l’eau bue, l’énergie et la vigilance de Léa, ainsi que la température de l’air, en continu.</dd></div>
                 <div><dt>Où on la porte</dt><dd>Au poignet de Léa, pendant tout le raid dans le désert du Namib.</dd></div>
                 <div><dt>À quoi elle sert</dt><dd>Dès qu’un seuil est franchi, elle prévient le QG sans intervention humaine, même si Léa ne peut plus répondre.</dd></div>
               </dl>
@@ -79,9 +79,9 @@ export function WatchTwinView({ onNavigate }: WatchTwinViewProps) {
           </div>
 
           <div className={styles.column}>
-            <section className={styles.panel} aria-labelledby="watch-tests">
+            <section className={`${styles.panel} ${styles.console}`} aria-labelledby="watch-tests">
               <h2 id="watch-tests" className={styles.panelTitle}>Simuler un dépassement</h2>
-              <p className={styles.hint}>Un appui suffit : la montre réagit comme sur le terrain et prévient le QG. Le bouton principal fait s’emballer le pouls, les scénarios testent chaque seuil.</p>
+              <p className={styles.hint}>{`Le bouton pousse le pouls au-dessus de ${ALERT_THRESHOLDS.bpm} BPM. Les quatre scénarios testent chacun un capteur.`}</p>
               <button type="button" className={styles.primary} onClick={() => actions.breach(MAIN_BREACH)}>
                 Simuler un dépassement
               </button>

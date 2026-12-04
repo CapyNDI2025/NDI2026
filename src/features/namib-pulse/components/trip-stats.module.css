@@ -1,17 +1,15 @@
+/* Flat section like the other spec panels: ink rule, caps heading, a ruled band of figures. */
 .card {
   color: var(--cockpit-ink);
   font-family: var(--cockpit-font);
-  background-color: var(--cockpit-cream);
-  box-shadow: var(--cockpit-shadow);
-  border-radius: var(--cockpit-radius-lg);
-  border: 1px solid color-mix(in srgb, var(--cockpit-ink) 14%, transparent);
+  border-top: 1px solid var(--cockpit-ink);
   box-sizing: border-box;
   min-width: 0;
   margin: 0;
-  padding: clamp(18px, 3vw, 24px);
+  padding-top: 14px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .title {
@@ -26,18 +24,17 @@
 .stats {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr));
+  gap: 14px 20px;
+  padding-block: 4px 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--cockpit-ink) 14%, transparent);
 }
 
 .stat {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
-  padding: 12px 14px;
-  border-radius: var(--cockpit-radius);
-  background-color: color-mix(in srgb, var(--cockpit-sand) 30%, var(--namib-bg));
 }
 
 .stat dt {
@@ -49,8 +46,9 @@
 .stat dd {
   margin: 0;
   color: var(--cockpit-ink);
-  font-size: clamp(17px, 2.2vw, 21px);
+  font-size: clamp(18px, 2vw, 20px);
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: break-word;
 }
 
