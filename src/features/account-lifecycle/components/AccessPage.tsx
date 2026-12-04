@@ -5,6 +5,8 @@ import { ComfortScope } from '../../comfort/ComfortScope.tsx'
 import { ComfortToggle } from '../../comfort/ComfortToggle.tsx'
 import { useComfortMode } from '../../comfort/useComfortMode.ts'
 import type { LifecycleClient } from '../client.ts'
+import { ShortcutsButton, ShortcutsDialog } from '../keyboard/ShortcutsDialog.tsx'
+import { useShortcuts } from '../keyboard/useShortcuts.ts'
 import shared from '../shared.module.css'
 import styles from './AccessPage.module.css'
 import { AccountLifecycle } from './AccountLifecycle.tsx'
@@ -30,6 +32,7 @@ function Journey({ connection }: { readonly connection: Connection }) {
  */
 export function AccessPage({ connect }: { readonly connect: () => Promise<LifecycleClient> }) {
   const comfort = useComfortMode()
+  const shortcuts = useShortcuts()
   const pending = useRef<Promise<LifecycleClient> | null>(null)
   const [connection, setConnection] = useState<Connection>(null)
   useEffect(() => {
@@ -45,7 +48,14 @@ export function AccessPage({ connect }: { readonly connect: () => Promise<Lifecy
   }, [connect])
   return (
     <div className={styles.namibTheme} data-theme="namib">
-      <AppShell headerActions={<ComfortToggle enabled={comfort.enabled} onToggle={comfort.toggle} />}>
+      <AppShell
+        headerActions={
+          <>
+            <ShortcutsButton onOpen={shortcuts.openHelp} />
+            <ComfortToggle enabled={comfort.enabled} onToggle={comfort.toggle} />
+          </>
+        }
+      >
         <ComfortScope enabled={comfort.enabled}>
           <div className={styles.page}>
             <div className={styles.intro}>
@@ -60,6 +70,7 @@ export function AccessPage({ connect }: { readonly connect: () => Promise<Lifecy
           </div>
         </ComfortScope>
       </AppShell>
+      <ShortcutsDialog open={shortcuts.helpOpen} onClose={shortcuts.closeHelp} />
     </div>
   )
 }
