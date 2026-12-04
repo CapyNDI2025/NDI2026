@@ -69,4 +69,21 @@ describe('StepSheet', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Action requise')
     expect(screen.queryByRole('button', { name: 'CORRIGER' })).not.toBeInTheDocument()
   })
+
+  it('offers the Decathlon sheet beside the matching pack item and flags an overweight pack', () => {
+    const base = createInitialPulseState('2026-12-03T12:00:00.000Z')
+    const packItems = base.packItems.map((item) => ({ ...item, checked: true }))
+    render(<StepSheet {...makeProps('pack-prep', { state: { ...base, packItems } })} />)
+
+    const gear = screen.getByRole('link', { name: /^Voir la fiche équipement Sac à dos .*pour : Gourdes \(4 kg\)$/ })
+    expect(gear).toHaveAttribute('href', '/decathlon?article=sac&paquetage=water')
+    expect(screen.getAllByRole('link')).toHaveLength(1)
+    expect(screen.getAllByText('Fait')).toHaveLength(packItems.length)
+  })
+
+  it('falls back to a generic name for a step saved by an older version', () => {
+    const savedByOlderVersion: JourneyStepId = JSON.parse('"camp-v1"')
+    render(<StepSheet {...makeProps(savedByOlderVersion)} />)
+    expect(screen.getByRole('region', { name: 'Étape' })).toBeInTheDocument()
+  })
 })
