@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { DAY_MS } from '../config.ts'
+import { DAY_MS, HOUR_MS } from '../config.ts'
 import { formatDate } from '../format.ts'
 import type { Account, RetentionPolicy } from '../types.ts'
 import { makeAccount, NOW } from '../../../test/lifecycle-fixtures.ts'
@@ -11,6 +11,7 @@ const EARLIEST = '2026-12-07'
 const CLOSE_AT = NOW + 10 * DAY_MS
 
 interface PanelOptions {
+  readonly now?: number
   readonly canManage?: boolean
   readonly countdown?: string | null
   readonly earliestDate?: string
@@ -23,6 +24,7 @@ function renderPanel(account: Account, options: PanelOptions = {}) {
   const view = render(
     <ClosurePanel
       account={account}
+      now={options.now ?? NOW}
       earliestDate={options.earliestDate ?? EARLIEST}
       countdown={options.countdown === undefined ? '9 j 23 h' : options.countdown}
       canManage={options.canManage ?? true}
@@ -36,6 +38,7 @@ function renderPanel(account: Account, options: PanelOptions = {}) {
 
 function rerenderProps() {
   return {
+    now: NOW,
     earliestDate: EARLIEST,
     countdown: null,
     canManage: true,
@@ -45,6 +48,11 @@ function rerenderProps() {
 }
 
 const active = makeAccount({ status: 'active', login: 'lea.martin' })
+
+function timelineTexts() {
+  const items = within(screen.getByRole('list', { name: 'Calendrier du départ' })).getAllByRole('listitem')
+  return items.map((item) => item.textContent)
+}
 
 function scheduled(reminderSentAt: number | null, retention: 'standard' | 'extended' = 'standard') {
   return makeAccount({
@@ -105,6 +113,23 @@ describe('ClosurePanel', () => {
     expect(onSchedule).toHaveBeenCalledExactlyOnceWith(Date.UTC(2026, 11, 7), 'standard')
   })
 
+  it('previews the timeline live from the earliest date, then the chosen date and retention', async () => {
+    const user = userEvent.setup()
+    renderPanel(active)
+    expect(timelineTexts()).toEqual([
+      `Aujourd'hui, ${formatDate(NOW)}`,
+      `Rappel J-2 prévu le ${formatDate(Date.UTC(2026, 11, 5))}`,
+      `Fermeture du compte le ${formatDate(Date.UTC(2026, 11, 7))}`,
+      `Purge définitive des données le ${formatDate(Date.UTC(2027, 0, 6))}`,
+    ])
+    fireEvent.change(screen.getByLabelText('Date de fermeture'), { target: { value: '2026-12-20' } })
+    await user.click(screen.getByRole('radio', { name: 'Longue : 1 an' }))
+    expect(timelineTexts().slice(2)).toEqual([
+      `Fermeture du compte le ${formatDate(Date.UTC(2026, 11, 20))}`,
+      `Purge définitive des données le ${formatDate(Date.UTC(2027, 11, 20))}`,
+    ])
+  })
+
   it('refuses an empty date with a linked error', async () => {
     const user = userEvent.setup()
     const { onSchedule } = renderPanel(active)
@@ -158,6 +183,7 @@ describe('ClosurePanel', () => {
   it('skips the lower bound check when earliestDate is not a valid date', async () => {
     const user = userEvent.setup()
     const { onSchedule } = renderPanel(active, { earliestDate: "n'importe quoi", countdown: null })
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Date de fermeture'), { target: { value: '2026-12-20' } })
     await user.click(screen.getByRole('button', { name: 'Programmer la fermeture' }))
     expect(onSchedule).toHaveBeenCalledOnce()
@@ -173,6 +199,27 @@ describe('ClosurePanel', () => {
     expect(screen.getByText('Rappel prévu 2 jours avant')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Annuler la fermeture' }))
     expect(onCancel).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['calm', NOW],
+    ['reminder', CLOSE_AT - 2 * DAY_MS],
+    ['imminent', CLOSE_AT - HOUR_MS],
+  ])('wraps the countdown in a %s ring hidden from assistive technologies', (urgency, now) => {
+    renderPanel(scheduled(null), { now })
+    const ring = screen.getByRole('status').closest('[data-urgency]')
+    expect(ring).toHaveAttribute('data-urgency', urgency)
+    expect(ring?.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('lays out today, the planned reminder, the closure and the purge of a scheduled closure', () => {
+    renderPanel(scheduled(null))
+    expect(timelineTexts()).toEqual([
+      `Aujourd'hui, ${formatDate(NOW)}`,
+      `Rappel J-2 prévu le ${formatDate(CLOSE_AT - 2 * DAY_MS)}`,
+      `Fermeture du compte le ${formatDate(CLOSE_AT)}`,
+      `Purge définitive des données le ${formatDate(CLOSE_AT + 30 * DAY_MS)}`,
+    ])
   })
 
   it('shows the sent reminder date and extended retention', () => {
@@ -192,12 +239,17 @@ describe('ClosurePanel', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('shows closing and purge dates for a closed account', () => {
-    const closedAt = NOW + 3 * DAY_MS
+  it('shows closing and purge dates for a closed account, also on the timeline', () => {
+    const closedAt = NOW - 3 * DAY_MS
     const purgeAt = closedAt + 30 * DAY_MS
     renderPanel(makeAccount({ status: 'closed', closedAt, purgeAt }))
     expect(screen.getByText(formatDate(closedAt))).toBeInTheDocument()
     expect(screen.getByText(formatDate(purgeAt))).toBeInTheDocument()
+    expect(timelineTexts()).toEqual([
+      `Fermé le ${formatDate(closedAt)}`,
+      `Aujourd'hui, ${formatDate(NOW)}`,
+      `Données supprimées le ${formatDate(purgeAt)}`,
+    ])
   })
 
   it('renders nothing for a closed account without dates', () => {
