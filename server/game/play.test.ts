@@ -20,10 +20,11 @@ function where(run: RunState): string {
   return `jour ${run.day}/${run.totalDays} · ${run.phase} · ${run.mission.currentCard}`
 }
 
-/** Ce qui fait avancer la partie : tout sauf le journal, les horodatages, les identifiants et le bandeau. */
+/** Ce qui fait avancer la partie : tout sauf le journal, les horodatages, les identifiants, le bandeau et le GPS. */
 function progressKey(run: RunState): string {
   const { mission } = run
-  return JSON.stringify({ ...run, mission: { ...mission, events: [], updatedAt: '', feedback: null, activeAlert: mission.activeAlert?.type ?? null } })
+  const activeAlert = mission.activeAlert?.type ?? null
+  return JSON.stringify({ ...run, mission: { ...mission, events: [], updatedAt: '', feedback: null, gps: null, activeAlert } })
 }
 
 /** Chaque commande proposée, jouée seule sur le même état, est acceptée. */
@@ -202,18 +203,13 @@ function playGame(role: ExpeditionRole, days: number, driver: string): readonly 
 }
 
 describe('availableActions: every reachable state', () => {
-  it.each(GAMES)('%s, %d day(s), %s: every hint is accepted and the mission ends', (role, days, driver) => {
+  it.each(GAMES)('%s, %d day(s), %s: every hint is accepted, every move makes progress and the mission ends', (role, days, driver) => {
     const states = playGame(role, days, driver)
-
-    for (const run of states) expectEveryHintAccepted(run)
-    expect(states.at(-1)).toMatchObject({ phase: 'mission-over', day: days })
-  })
-
-  it.each(ROLES)('%s: following the first hint always moves the game forward', (role) => {
-    const states = playGame(role, 30, 'firstHint')
     const keys = states.map(progressKey)
 
+    for (const run of states) expectEveryHintAccepted(run)
     expect(new Set(keys).size).toBe(keys.length)
+    expect(states.at(-1)).toMatchObject({ phase: 'mission-over', day: days })
   })
 
   it('jumps one day at a time, four after a raid, and never past the last day', () => {

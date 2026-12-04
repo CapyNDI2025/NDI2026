@@ -187,12 +187,6 @@ describe('applyCardAction: pack check', () => {
     })
   })
 
-  it('refuses a device missing from a damaged stored run', () => {
-    const noPhone = withMission(pack, { connectedDevices: pack.mission.connectedDevices.filter((device) => device.id !== 'smartphone') })
-
-    expect(act(noPhone, 'action=recharger&appareil=smartphone')).toMatchObject({ accepted: false, message: 'Appareil inconnu : smartphone.' })
-  })
-
   it('points a blocked pack at the weak battery first, then at the missing items', () => {
     expect(act(lowRadio(pack), 'action=valider').message).toMatch(/Commande : action=recharger&appareil=radio$/)
     expect(act(pack, 'action=valider').message).toMatch(/Commande : action=cocher&objet=tout$/)

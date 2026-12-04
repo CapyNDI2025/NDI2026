@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { autoplay, clumsy, preferRaid, rescued, startRun, withMission } from '../testing/game-rules.ts'
+import { autoplay, clumsy, preferRaid, rescued, startRun } from '../testing/game-rules.ts'
 import { GAME_MIGRATIONS, isRunState, KEPT_EVENTS, MAX_RUNS, packRun, unpackRun } from './schema.ts'
 import type { RunState } from './types.ts'
 
@@ -62,9 +62,9 @@ describe('packRun / unpackRun', () => {
 
   it('keeps an unknown alert whole', () => {
     const odd = { id: 'alert-x', triggeredAt: '', type: 'sandworm', title: 'Ver des sables' }
-    const run = withMission(startRun(), { activeAlert: odd as unknown as RunState['mission']['activeAlert'] })
+    const packed = Object(stored(startRun()))
 
-    expect(unpackRun(stored(run))?.mission.activeAlert).toEqual(odd)
+    expect(unpackRun({ ...packed, mission: { ...packed.mission, activeAlert: odd } })?.mission.activeAlert).toEqual(odd)
   })
 
   it.each([
@@ -72,7 +72,7 @@ describe('packRun / unpackRun', () => {
   ] as const)('gives back every state of a 30-day %s game, each under 4 KB', (role, driver) => {
     for (const run of autoplay(startRun(role, 30, `acc-${role}`), driver)) {
       expect(unpackRun(stored(run))).toEqual(truncated(run))
-      expect(JSON.stringify(packRun(run)).length).toBeLessThan(4096)
+      expect(Buffer.byteLength(JSON.stringify(packRun(run)))).toBeLessThan(4096)
     }
   })
 
