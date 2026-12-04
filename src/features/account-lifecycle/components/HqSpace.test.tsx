@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ADMIN, LEAD, NOW, makeAccount, makeRequest } from '../../../test/lifecycle-fixtures.ts'
 import { confirmWithReason } from '../../../test/lifecycle-actions.ts'
-import type { Account, LifecycleEvent, StaffMember } from '../types.ts'
+import type { Account, LifecycleEvent, Notification, StaffMember } from '../types.ts'
 import { HqSpace } from './HqSpace.tsx'
 
 const IRIS = makeAccount({ id: 'account-9', status: 'active', login: 'iris.blanc', request: makeRequest({ fullName: 'Iris Blanc' }) })
@@ -53,6 +53,25 @@ describe('HqSpace', () => {
     expect(screen.getByText(/du 10 décembre 2026 au 10 avril 2027/)).toBeInTheDocument()
     expect(screen.getByText('Téléphone satellite, Balise GPS de détresse')).toBeInTheDocument()
     expect(screen.getByText(/Seule dans le Namib/)).toBeInTheDocument()
+  })
+
+  it('opens on the key figures, above the queue, with the reminders of the HQ inbox', () => {
+    const reminder: Notification = {
+      id: 'reminder',
+      at: NOW,
+      kind: 'closure_reminder',
+      accountId: IRIS.id,
+      to: [IRIS.id, ADMIN.id],
+      subject: 'Rappel',
+      lines: [],
+    }
+    render(<HqSpace staffMember={ADMIN} accounts={accounts} now={NOW} inbox={[reminder]} {...handlers} />)
+
+    const board = screen.getByRole('region', { name: 'Tableau de bord' })
+    const read = (label: string) => within(board).getByText(label).nextElementSibling?.lastElementChild?.textContent
+    expect([read('Demandes à traiter'), read('Comptes actifs'), read('Rappels envoyés')]).toEqual(['2', '1', '1'])
+    const queue = screen.getByRole('region', { name: 'File des demandes' })
+    expect(board.compareDocumentPosition(queue)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   it('changes the sheet when another request is selected', async () => {

@@ -11,6 +11,7 @@ import { AdminActions } from './AdminActions.tsx'
 import { AdminQueue } from './AdminQueue.tsx'
 import { ClosurePanel } from './ClosurePanel.tsx'
 import { DemoClock } from './DemoClock.tsx'
+import { HqDashboard } from './HqDashboard.tsx'
 import { Inbox } from './Inbox.tsx'
 import { StatusTracker } from './StatusTracker.tsx'
 import styles from './HqSpace.module.css'
@@ -101,6 +102,7 @@ export function HqSpace({
       <h2 className={shared.title} ref={titleRef} tabIndex={-1}>
         Espace QG
       </h2>
+      <HqDashboard accounts={accounts} notifications={inbox} now={now} />
       <div className={styles.layout}>
         <section aria-label="File des demandes">
           <AdminQueue accounts={accounts} selectedId={selected?.id ?? null} onSelect={handleSelect} />
