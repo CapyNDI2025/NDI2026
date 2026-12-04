@@ -35,6 +35,7 @@ describe('sendJson / sendText', () => {
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
       expect(response.headers.get(name)).toBe(value)
     }
+    expect(SECURITY_HEADERS['Content-Security-Policy']).toContain("img-src 'self' data: https://contents.mediadecathlon.com;")
     await expect(response.json()).resolves.toEqual({ ok: true })
   })
 

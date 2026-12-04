@@ -121,6 +121,9 @@ describe('DecathlonControls', () => {
         {DECATHLON_CATALOG.slice(2).map((item) => (
           <ProductVisual key={item.id} product={item} model={item.models[0]!} t={identity} />
         ))}
+        {DECATHLON_CATALOG.slice(2).map((item) => (
+          <ProductVisual key={`${item.id}-fallback`} product={item} model={{ ...item.models[0]!, images: [] }} t={identity} />
+        ))}
       </>,
     )
     fireEvent.change(screen.getByRole('slider', { name: /Taille du cycliste/i }), { target: { value: '185' } })
