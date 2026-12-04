@@ -62,7 +62,9 @@ describe('Celebration', () => {
 
     expect(stageOf(container).hidden).toBe(true)
     expect(particle.style.opacity).toBe('0')
-  })
+    // La pluie entière, sans raccourci : le pas de physique est plafonné à 50 ms, donc une cinquantaine de frames
+    // où jsdom réécrit le style de 72 éclats. ~0,8 s seul, plus de 5 s sous charge : marge locale, délai global inchangé.
+  }, 15_000)
 
   it('keeps running across re-renders and cancels the scheduled frame on unmount', () => {
     const frames = stubFrames()

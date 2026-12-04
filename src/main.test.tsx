@@ -12,6 +12,9 @@ vi.mock('react-dom/client', () => ({
   createRoot: createRootMock,
 }))
 
+// main.tsx ne fait que monter <App /> : sans ce bouchon, chaque import rechargeait toute l'application (5,6 s sous charge, au-delà des 5 s).
+vi.mock('./App.tsx', () => ({ default: () => null }))
+
 describe('main', () => {
   beforeEach(() => {
     vi.resetModules()
