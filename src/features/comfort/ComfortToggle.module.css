@@ -1,10 +1,12 @@
+/* Bouton-icône du bandeau commun : cible carrée de 44 px, nom accessible en texte masqué et en infobulle. */
 .toggle {
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
-  padding: 10px 16px;
+  padding: 10px;
   background-color: var(--surface-hover);
   color: var(--text);
   border: 1px solid var(--border);
