@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { stormHour, weatherAt } from '../environment/weather.ts'
 import { createInitialPulseState } from './defaults.ts'
 import {
   acknowledgeEnvHazard,
@@ -236,5 +237,21 @@ describe('credible sensor signals', () => {
 
     expect(tickWatchSimulation(calm, '2026-12-04T03:00:00.000Z').watch.ambientTempC).toBeLessThanOrEqual(25)
     expect(tickWatchSimulation(calm, NOW).watch.ambientTempC).toBeGreaterThanOrEqual(44)
+  })
+
+  /** Night, peak of the afternoon, storm hour, and both sides of an hour change. */
+  it.each([
+    '2026-12-04T03:00:00.000Z',
+    '2026-12-04T13:00:00.000Z',
+    `2026-12-04T${String(stormHour(47) - 2).padStart(2, '0')}:20:00.000Z`,
+    '2026-12-04T13:59:59.000Z',
+    '2026-12-04T14:00:00.000Z',
+  ])('shows on the watch the same air as the camp station at %s', (nowIso) => {
+    const initial = createInitialPulseState(nowIso)
+    const ticked = tickWatchSimulation(initial, nowIso)
+
+    for (const state of [initial, ticked]) {
+      expect(state.watch.ambientTempC).toBe(weatherAt(Date.parse(state.updatedAt), state.dayNumber).airC)
+    }
   })
 })
