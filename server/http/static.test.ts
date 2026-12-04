@@ -9,7 +9,7 @@ import { createStaticHandler } from './static.ts'
 
 let tmp: string | null = null
 
-/** Racine servie : `<tmp>/site` (index.html, assets/app.js) ; `<tmp>/secret.txt` est hors racine. */
+/** Racine servie : `<tmp>/site` (index.html, assets/app.js, manifest.webmanifest) ; `<tmp>/secret.txt` est hors racine. */
 async function serveSite(tweak: (req: IncomingMessage) => void = () => undefined): Promise<string> {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ndi-static-'))
   const root = path.join(tmp, 'site')
@@ -17,6 +17,7 @@ async function serveSite(tweak: (req: IncomingMessage) => void = () => undefined
   fs.writeFileSync(path.join(root, 'index.html'), '<h1>home</h1>')
   fs.writeFileSync(path.join(root, 'assets', 'app.js'), 'console.warn(1)')
   fs.writeFileSync(path.join(root, 'blob.xyz'), 'bin')
+  fs.writeFileSync(path.join(root, 'manifest.webmanifest'), '{}')
   fs.writeFileSync(path.join(tmp, 'secret.txt'), 'SECRET')
   const handler = createStaticHandler(root)
   const { url } = await startTestServer((req, res) => {
@@ -77,6 +78,15 @@ describe('createStaticHandler', () => {
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toBe('text/javascript; charset=utf-8')
     expect(response.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+  })
+
+  it('serves the web app manifest with its manifest content type', async () => {
+    const url = await serveSite()
+
+    const response = await fetch(`${url}/manifest.webmanifest`)
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toBe('application/manifest+json')
   })
 
   it('falls back to application/octet-stream for unknown extensions', async () => {
