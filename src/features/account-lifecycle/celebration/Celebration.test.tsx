@@ -15,7 +15,7 @@ function stubFrames() {
     pending.set(lastId, callback)
     return lastId
   })
-  const cancel = vi.fn((id: number) => pending.delete(id))
+  const cancel = vi.fn<(id: number) => boolean>((id) => pending.delete(id))
   vi.stubGlobal('cancelAnimationFrame', cancel)
   const run = (now: number) => {
     const callbacks = [...pending.values()]
@@ -37,12 +37,13 @@ describe('Celebration', () => {
     vi.unstubAllGlobals()
   })
 
-  it('announces the activation politely and rains decorative glitter and confetti, once', () => {
+  it('announces the activation in a polite region once it is in place and rains decorative glitter and confetti', async () => {
     stubFrames()
     const storage = fakeStorage()
     const { container } = render(<Celebration accountId="account-1" fresh storage={storage} />)
 
-    expect(screen.getByText(ANNOUNCEMENT)).toHaveAttribute('aria-live', 'polite')
+    expect(container.querySelector('[aria-live="polite"]')).toBeEmptyDOMElement()
+    expect(await screen.findByText(ANNOUNCEMENT)).toHaveAttribute('aria-live', 'polite')
     expect(stageOf(container).querySelectorAll('span')).toHaveLength(72)
     expect(storage.setItem).toHaveBeenCalledWith(MEMORY_KEY, 'true')
   })
@@ -98,11 +99,11 @@ describe('Celebration', () => {
     expect(storage.setItem).not.toHaveBeenCalled()
   })
 
-  it('still celebrates when the storage is unavailable', () => {
+  it('still celebrates when the storage is unavailable', async () => {
     stubFrames()
     render(<Celebration accountId="account-1" fresh storage={throwingStorage()} />)
 
-    expect(screen.getByText(ANNOUNCEMENT)).toBeInTheDocument()
+    expect(await screen.findByText(ANNOUNCEMENT)).toBeInTheDocument()
   })
 
   it('remembers the celebration in the sessionStorage of the tab by default', () => {
