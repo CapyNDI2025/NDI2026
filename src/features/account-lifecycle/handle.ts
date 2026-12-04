@@ -4,7 +4,7 @@ import type { Account, AccessRequest } from './types.ts'
  * Demande d'un perso créé en curl (`POST /nouveau`). Le champ `origin` reste dans l'état enregistré
  * et diffusé (le schéma ne contrôle que les champs du contrat) : le site sait d'où vient le compte.
  */
-export type TerminalRequest = AccessRequest & { readonly origin: 'terminal' }
+type TerminalRequest = AccessRequest & { readonly origin: 'terminal' }
 
 export function terminalRequest(request: AccessRequest): TerminalRequest {
   return { ...request, origin: 'terminal' }
