@@ -31,8 +31,8 @@ diffuse un instantané à chaque changement par Server-Sent Events, donc le memb
 fermeture se programme au moins 3 jours à l'avance, avec une durée de conservation au choix (30 jours ou 1 an). Un rappel part 2 jours avant
 l'échéance, puis la fermeture et la purge sont datées (`purgeAt`) ; une horloge de démonstration permet de montrer tout cela en direct. Le
 parcours est accessible : tout se fait au clavier, avec un focus géré après chaque action, des libellés associés, des annonces `aria-live` pour
-les changements de statut et `aria-current="step"` sur l'étape courante. Les contrastes sont d'au moins 4,5:1 et les animations respectent
-`prefers-reduced-motion`. Un mode fatigue réduit le bruit visuel et le mouvement. Le backend n'a aucune dépendance npm : Node 22 natif
+les changements de statut et `aria-current="step"` sur l'étape courante. La pause et le refus se distinguent par le texte et un symbole, pas
+par la seule couleur. Les contrastes sont d'au moins 4,5:1 et les animations respectent `prefers-reduced-motion`. Un mode fatigue réduit le bruit. Le backend n'a aucune dépendance npm : Node 22 natif
 (`node:http`, TypeScript exécuté directement) et SQLite intégré (`node:sqlite`), avec des requêtes préparées et des migrations versionnées.
 Le tout tient dans une image Docker minimale et reste simple à auditer.
 
