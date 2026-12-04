@@ -30,6 +30,11 @@ describe('step', () => {
 
   it.each([
     ['c', 'go-cockpit'],
+    ['v', 'go-voyage'],
+    ['m', 'go-montre'],
+    ['q', 'go-hq'],
+    ['a', 'go-acces'],
+    ['e', 'go-equipement'],
     ['j', 'go-log'],
   ])('completes g then %s within the delay', (key, action) => {
     expect(step(armed(0), key, SEQUENCE_TIMEOUT_MS)).toEqual({ state: IDLE, action })

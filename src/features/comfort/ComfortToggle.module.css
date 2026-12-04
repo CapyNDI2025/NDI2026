@@ -1,14 +1,16 @@
 /*
  * Bouton secondaire du langage commun : contour sarcelle, pilule, aplat sarcelle une fois activé.
  * Il lit les jetons génériques, que le bandeau nuit redéfinit (sarcelle 6,2:1 sur la nuit, texte nuit sur l'aplat).
+ * Bouton-icône du bandeau commun : cible carrée de 44 px, nom accessible en texte masqué et en infobulle.
  */
 .toggle {
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
-  padding: 8px 16px;
+  padding: 10px;
   background-color: transparent;
   color: var(--text);
   border: 2px solid var(--accent);

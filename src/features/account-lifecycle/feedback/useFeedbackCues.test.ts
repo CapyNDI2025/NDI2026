@@ -5,7 +5,8 @@ import { makeState, NOW } from '../../../test/lifecycle-fixtures.ts'
 import type { LifecycleClient, LifecycleSnapshot } from '../client.ts'
 import { writeSession } from '../session.ts'
 import type { Notification } from '../types.ts'
-import { SOUND_KEY, useFeedbackCues } from './useFeedbackCues.ts'
+import { SOUND_KEY } from './soundPreference.ts'
+import { useFeedbackCues } from './useFeedbackCues.ts'
 
 const USER = 'account-1'
 
