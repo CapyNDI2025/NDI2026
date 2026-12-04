@@ -46,5 +46,5 @@
 @keyframes draw { from { transform: scaleY(0); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .entry, .entry::after { animation: none; }
+  .entry, .entry:not(:last-child)::after { animation: none; }
 }
