@@ -76,6 +76,10 @@ Mesures tirées de `git log origin/main` et des descriptions de PR citées (#85 
 ### Fiabilité : ne jamais fusionner une combinaison rouge
 - **Jidoka des merges en série** — *Problème* : des PR vertes isolément peuvent être rouges ensemble. *Contre-mesure* : avant chaque série de fusions, les PR en attente sont fusionnées localement et `npm run check` est lancé sur leur combinaison. *Mesure* : la branche des libellés de statut (#115) cassait des tests de parcours ajoutés par #108 ; les tests ont été alignés (`3f05b79`) avant fusion, et la combinaison avec `main`, #113 et #114 passait à 1021 tests verts. Aucun `main` rouge sur la série.
 
+### Livraison et traçabilité : savoir ce qui tourne et ce que chaque déploiement a apporté
+- **Révision exposée et déploiement par tirage** — *Problème* : impossible de savoir quel commit tourne sur une instance, et déployer vers l'instance de test sans clé SSH ni runner. *Contre-mesure* : `/api/health` renvoie la révision en cours d'exécution (`0563b12`) et l'instance de test tire le tag immuable `sha-<commit>` (#85). *Mesure* : diff d'environ 30 lignes hors code applicatif, 0 secret ajouté, `v22.23.5` vérifié dans l'image.
+- **Journal des déploiements `/log`** — *Problème* : aucune trace lisible de ce que chaque déploiement apporte. *Contre-mesure* : page `/log` alimentée par l'historique des merges, extrait par la CI juste avant le build, groupée par jour, avec badge « En ligne » sur la révision de `/api/health` (#118). *Mesure* : 6 commits atomiques, 291 lignes hors tests, 100 % sur `changelog.ts`, `ChangelogPage.tsx` et `App.tsx`, 1077 tests verts ; vérifié dans l'image de prod (`/log` 200, `/changelog.json` sous la CSP).
+
 ---
 
 ## Modèle pour les checkpoints de la nuit
