@@ -1,4 +1,4 @@
-import { formatPercent } from './format.ts'
+import { formatDecimal, formatKm, formatPercent } from './format.ts'
 import type { NamibPulseState } from './types.ts'
 
 /** Colour family of a celebration element, mapped to the Duolingo palette tokens. */
@@ -20,13 +20,11 @@ export interface Spark {
 
 const ACCENTS: readonly VictoryAccent[] = ['gold', 'blue', 'red', 'green']
 
-const FRENCH_NUMBER = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1, useGrouping: false })
-
 /** The four numbers of the end-of-raid summary, each with its own colour like a lesson recap. */
 export function victoryTiles(state: Pick<NamibPulseState, 'stats' | 'watch'>): readonly VictoryTile[] {
   return [
-    { id: 'distance', label: 'Distance', value: `${FRENCH_NUMBER.format(state.stats.distanceKm)} km`, accent: 'gold' },
-    { id: 'water', label: 'Eau bue', value: `${FRENCH_NUMBER.format(state.stats.waterConsumedMl)} ml`, accent: 'blue' },
+    { id: 'distance', label: 'Distance', value: formatKm(state.stats.distanceKm), accent: 'gold' },
+    { id: 'water', label: 'Eau bue', value: `${formatDecimal(state.stats.waterConsumedMl)} ml`, accent: 'blue' },
     { id: 'peak', label: 'Pic maîtrisé', value: `${state.stats.peakBpm} BPM`, accent: 'red' },
     { id: 'vigilance', label: 'Vigilance', value: formatPercent(state.watch.vigilancePct), accent: 'green' },
   ]

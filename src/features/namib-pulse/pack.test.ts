@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialPulseState } from './defaults.ts'
-import { PACK_LIMIT_KG, formatKg, isMissingEssential, isPackReady, packWeightKg } from './pack.ts'
+import { PACK_LIMIT_KG, describePackLoad, formatKg, isMissingEssential, isPackReady, packWeightKg } from './pack.ts'
 import type { PackItem } from './types.ts'
 
 const items = createInitialPulseState('2026-12-04T00:00:00.000Z').packItems
@@ -30,5 +30,12 @@ describe('pack weight', () => {
   it('formats weights the French way', () => {
     expect(formatKg(8.5)).toBe('8,5 kg')
     expect(formatKg(10)).toBe('10 kg')
+  })
+})
+
+describe('describePackLoad', () => {
+  it('states the packed weight against the limit', () => {
+    const items = createInitialPulseState().packItems.map((item) => ({ ...item, checked: item.id === 'kit' }))
+    expect(describePackLoad(items)).toBe('1,5 kg sur 10 kg')
   })
 })
