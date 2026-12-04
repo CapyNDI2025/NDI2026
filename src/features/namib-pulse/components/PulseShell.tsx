@@ -16,7 +16,7 @@ interface PulseShellProps {
 export function PulseShell({ current, children }: PulseShellProps) {
   const comfort = useComfortMode()
   return (
-    <div className={access.namibTheme} data-theme="namib">
+    <div className={access.namibTheme} data-theme="namib" data-comfort={comfort.enabled}>
       <AppShell
         current={current}
         layout="immersive"

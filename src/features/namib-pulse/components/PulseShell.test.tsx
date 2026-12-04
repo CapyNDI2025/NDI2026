@@ -22,13 +22,16 @@ describe('PulseShell', () => {
 
   it('toggles the fatigue mode from the night band and remembers it', async () => {
     const user = userEvent.setup()
-    render(<PulseShell current="hq"><h1>Écran</h1></PulseShell>)
+    const { container } = render(<PulseShell current="hq"><h1>Écran</h1></PulseShell>)
     const stage = screen.getByRole('heading', { name: 'Écran' }).parentElement
+    expect(container.firstChild).toHaveAttribute('data-comfort', 'false')
 
     await user.click(screen.getByRole('button', { name: 'Mode fatigue' }))
 
     expect(screen.getByRole('button', { name: 'Mode fatigue' })).toHaveAttribute('aria-pressed', 'true')
     expect(stage).toHaveClass(String(comfortStyles.comfort))
+    // Le bandeau (hors de la portée de confort) lit cet attribut pour couper ses transitions.
+    expect(container.firstChild).toHaveAttribute('data-comfort', 'true')
     expect(window.localStorage.getItem(COMFORT_STORAGE_KEY)).toBe('true')
   })
 })

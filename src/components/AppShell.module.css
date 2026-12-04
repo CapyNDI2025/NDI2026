@@ -180,3 +180,7 @@
     transition: none;
   }
 }
+
+[data-comfort='true'] .skipLink {
+  transition: none;
+}

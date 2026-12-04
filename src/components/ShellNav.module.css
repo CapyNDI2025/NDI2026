@@ -96,3 +96,13 @@
     transform: none;
   }
 }
+
+/* Mode fatigue : la page pose data-comfort sur son enveloppe ; la barre commune, hors de la portée de confort, s'immobilise aussi. */
+[data-comfort='true'] .link,
+[data-comfort='true'] .link::after {
+  transition: none;
+}
+
+[data-comfort='true'] .link:active {
+  transform: none;
+}

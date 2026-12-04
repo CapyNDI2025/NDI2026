@@ -20,7 +20,7 @@ export function CockpitHome({ visitor, onNavigate }: CockpitHomeProps) {
   const comfort = useComfortMode()
   const welcome = welcomeFor(visitor)
   return (
-    <div className={styles.theme}>
+    <div className={styles.theme} data-comfort={comfort.enabled}>
       <AppShell current="cockpit" headerActions={<ComfortToggle enabled={comfort.enabled} onToggle={comfort.toggle} />}>
         <ComfortScope enabled={comfort.enabled}>
           <div className={styles.page}>
