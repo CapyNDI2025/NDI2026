@@ -6,11 +6,10 @@ import { BRAND, fit, heading, indent } from './layout.ts'
 import { commandsFooter, menuLines, NEW_CHARACTER } from './menu.ts'
 import type { View } from './view.ts'
 
-/** L'histoire du site en quatre lignes de 40 colonnes au plus, pour tenir dans l'encart. */
+/** Le propos en trois lignes, comme l'exige l'énoncé, de 40 colonnes au plus pour tenir dans l'encart. */
 const PURPOSE: readonly string[] = [
-  'Léa Martin traverse le Namib :',
-  'jour 47 sur sa montre NamibPulse X1,',
-  'le robot-mule QrX16 à ses côtés.',
+  'Léa Martin traverse le Namib, jour 47,',
+  'montre NamibPulse X1, robot-mule QrX16.',
   'Le QG Star Command veille sur elle.',
 ]
 

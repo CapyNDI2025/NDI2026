@@ -34,6 +34,7 @@
   align-items: baseline;
   gap: 4px 8px;
   width: 100%;
+  min-height: 44px;
   padding: 12px 0;
   border: 0;
   background: none;

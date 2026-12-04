@@ -9,7 +9,7 @@ interface ShortcutsButtonProps {
   readonly onOpen: () => void
 }
 
-/** Bouton d'en-tête : rend l'aide découvrable sans connaître la touche `?`. */
+/** Bouton d'en-tête, du même gabarit que les bascules Sons et Mode fatigue : rend l'aide découvrable sans la touche `?`. */
 export function ShortcutsButton({ onOpen }: ShortcutsButtonProps) {
   return (
     <button type="button" className={toggle.toggle} aria-keyshortcuts="?" aria-haspopup="dialog" title="Raccourcis clavier (?)" onClick={onOpen}>
@@ -52,7 +52,7 @@ export function ShortcutsDialog({ open, onClose }: ShortcutsDialogProps) {
 
   return (
     <dialog ref={dialog} className={styles.dialog} aria-labelledby={titleId} onClose={handleClose}>
-      <h2 id={titleId} className={styles.title}>
+      <h2 id={titleId} className={shared.title}>
         Raccourcis clavier
       </h2>
       <dl className={styles.list}>

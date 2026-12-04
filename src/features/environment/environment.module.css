@@ -1,0 +1,37 @@
+/* « Environnement du camp » : panneau repliable sous le bloc titre du parcours, carte crème du cockpit ; les états gardent leurs paires namib. Sans mouvement (rien à couper en mode fatigue). */
+.panel { margin: 14px 14px 0; border: 1px solid color-mix(in srgb, var(--cockpit-ink) 14%, transparent); border-radius: var(--cockpit-radius); background-color: var(--cockpit-cream); color: var(--cockpit-ink); box-shadow: var(--cockpit-shadow); }
+
+.summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 48px; padding: 10px 12px; cursor: pointer; list-style: none; font-family: var(--font-display); font-weight: 700; }
+.summary::-webkit-details-marker { display: none; }
+.summary:focus-visible { outline: 3px solid var(--cockpit-teal-ink); outline-offset: 2px; border-radius: var(--cockpit-radius); }
+.summaryTitle { flex: 1 1 auto; font-size: 16px; }
+.chevron { flex: none; }
+.panel[open] .chevron { transform: rotate(180deg); }
+
+.badge { padding: 4px 10px; border-radius: 999px; border: 2px solid currentColor; font-family: var(--font-mono); font-size: 12px; white-space: nowrap; }
+.vigilance { background-color: var(--namib-green-bg); color: var(--namib-green-ink); }
+.danger { background-color: var(--namib-amber-bg); color: var(--namib-amber-ink); }
+.reporter { background-color: var(--namib-red-bg); color: var(--namib-red-ink); }
+
+.body { display: flex; flex-direction: column; gap: 12px; padding: 0 12px 14px; }
+.heading { margin: 0; font-family: var(--font-display); font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: var(--cockpit-teal-ink); }
+.text, .hint { margin: 0; font-size: 14px; line-height: 1.45; }
+.hint { color: var(--cockpit-ink-soft); }
+.headline { margin: 0; font-weight: 700; font-size: 15px; }
+
+.now { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; margin: 0; }
+.now div { padding: 8px; border: 1px solid color-mix(in srgb, var(--cockpit-ink) 14%, transparent); border-radius: var(--radius-sm); background-color: var(--namib-bg); }
+.now dt { font-size: 12px; color: var(--cockpit-ink-soft); }
+.now div:last-child { grid-column: span 2; }
+.now dd { margin: 2px 0 0; font-family: var(--font-mono); font-weight: 700; font-size: 15px; }
+
+.forecast { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.slot { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; border: 1px solid color-mix(in srgb, var(--cockpit-ink) 14%, transparent); border-radius: var(--radius-sm); background-color: var(--namib-bg); font-size: 12px; }
+.slot strong { font-family: var(--font-mono); font-size: 13px; }
+.slotStorm { background-color: var(--namib-blue-bg); color: var(--namib-blue-ink); }
+
+.risk { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: var(--radius-md); border: 2px solid currentColor; }
+.risk .heading { color: inherit; }
+.block { display: flex; flex-direction: column; gap: 8px; }
+.alertLine { font-weight: 700; color: var(--namib-red-ink); }
+.action { min-height: 48px; font-size: 15px; }

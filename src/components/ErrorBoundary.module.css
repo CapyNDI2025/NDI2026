@@ -1,53 +1,80 @@
+/*
+ * Carte d'erreur aux couleurs du cockpit, en paires explicites : elle s'affiche aussi bien hors de toute portée de thème
+ * (racine de l'application) que dans le bandeau nuit ou une page claire. Le titre garde l'encre rouge de l'alerte.
+ */
 .card {
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-  padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  box-sizing: border-box;
+  max-width: min(100% - 32px, 640px);
+  margin: clamp(16px, 4vw, 32px) auto;
+  padding: clamp(16px, 4vw, 24px);
+  border: 1px solid color-mix(in srgb, var(--cockpit-ink) 16%, transparent);
+  border-left: 6px solid var(--namib-red);
+  border-radius: var(--cockpit-radius);
+  background-color: var(--cockpit-cream);
+  box-shadow: var(--cockpit-shadow);
+  color: var(--cockpit-ink);
+  font-family: var(--cockpit-font);
 }
 
 .header {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--accent);
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  color: var(--namib-red-ink);
+  font-size: clamp(16px, 2.4vw, 18px);
+  font-weight: 800;
 }
 
 .message {
   margin: 0;
-  color: var(--text-muted);
+  color: var(--cockpit-ink-soft);
   font-family: var(--font-mono);
   font-size: 13px;
   line-height: 1.5;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
+/* Bouton primaire du langage commun : aplat sarcelle, texte nuit (6,2:1), anneau sarcelle foncé sur la crème (6,4:1). */
 .retry {
   align-self: flex-start;
-  background-color: var(--surface-hover);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 8px 14px;
-  font-family: var(--font-body);
-  font-size: 13px;
-  font-weight: 500;
+  min-height: 44px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--cockpit-teal);
+  color: var(--cockpit-night);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 100ms var(--ease-out);
+  transition: transform 160ms var(--ease-out);
 }
 
-.retry:hover {
-  background-color: var(--surface);
-  border-color: var(--accent);
+.retry:focus-visible {
+  outline: 3px solid var(--cockpit-teal-ink);
+  outline-offset: 3px;
 }
 
 .retry:active {
   transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .retry:hover {
+    background-color: var(--cockpit-teal-ink);
+    color: var(--cockpit-on-dark);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .retry {
+    transition: none;
+  }
+
+  .retry:active {
+    transform: none;
+  }
 }

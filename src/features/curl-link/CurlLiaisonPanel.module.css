@@ -1,49 +1,24 @@
-.panel {
-  display: grid;
-  gap: 12px;
-  width: min(960px, calc(100% - 32px));
-  box-sizing: border-box;
-  margin: 24px auto;
-  padding: 24px;
-  border-radius: var(--cockpit-radius-lg);
-  background: var(--cockpit-night);
-  color: var(--cockpit-on-dark);
-  font-family: var(--cockpit-font);
-  box-shadow: var(--cockpit-shadow);
-}
-
+/* Contenu de la carte crème de Star Command (StarCommand.module.css) ; les commandes gardent l'écran nuit du terminal. */
 .kicker {
   margin: 0;
-  color: var(--cockpit-teal);
-  font-size: 0.8rem;
+  color: var(--cockpit-ink-soft);
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
-.title,
-.subtitle {
-  margin: 0;
-  line-height: 1.15;
-}
-
-.title {
-  font-size: 1.5rem;
-}
-
-.subtitle {
-  margin-top: 8px;
-  color: var(--cockpit-sand);
-  font-size: 1rem;
-}
-
+.subtitle,
 .lead,
 .note {
   margin: 0;
 }
 
+.subtitle {
+  margin-top: 8px;
+  font-size: 16px;
+}
+
 .note {
-  color: var(--cockpit-moon);
+  color: var(--cockpit-ink-soft);
 }
 
 .command {
@@ -72,13 +47,14 @@
   gap: 4px 12px;
   align-items: baseline;
   padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--cockpit-ink) 12%, transparent);
   border-left: 4px solid var(--cockpit-teal);
   border-radius: var(--cockpit-radius);
-  background: var(--cockpit-night-soft);
+  background: var(--namib-bg);
 }
 
 .number {
-  color: var(--cockpit-teal);
+  color: var(--cockpit-teal-ink);
   font-weight: 700;
 }
 
@@ -87,21 +63,27 @@
 }
 
 .detail {
-  color: var(--cockpit-moon);
+  color: var(--cockpit-ink-soft);
 }
 
 .score {
   margin-left: auto;
-  color: var(--cockpit-sand);
+  font-weight: 700;
 }
 
+/* Un imprévu est un état de vigilance : la paire ambre AA, pas une couleur décorative. */
 .alert {
-  border-left-color: var(--cockpit-dune);
+  border-left-color: var(--namib-amber-dark);
+  background: var(--namib-amber-bg);
+  color: var(--namib-amber-ink);
+}
+
+.alert .detail {
+  color: inherit;
 }
 
 .incident {
   flex-basis: 100%;
-  color: var(--cockpit-sand);
   font-weight: 700;
 }
 

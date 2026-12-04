@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { JOURNEY_STEPS, createInitialPulseState, createPulseEventId } from './defaults.ts'
-import { ambientTempC } from './sensors.ts'
+import { weatherAt } from '../environment/weather.ts'
 
-/** 14 h in Namibia, the hottest hour of the day. */
+/** 14 h in Namibia, in the heat of the afternoon. */
 const TWO_PM_IN_NAMIBIA = '2026-12-03T12:00:00.000Z'
 
 describe('namib-pulse defaults', () => {
@@ -24,10 +24,10 @@ describe('namib-pulse defaults', () => {
       bpm: 74,
       hydrationPct: 78,
       energyPct: 82,
-      ambientTempC: ambientTempC(TWO_PM_IN_NAMIBIA, 0),
+      ambientTempC: weatherAt(Date.parse(TWO_PM_IN_NAMIBIA), state.dayNumber).airC,
       vigilancePct: 97,
     })
-    expect(Math.abs(state.watch.ambientTempC - 43)).toBeLessThanOrEqual(1)
+    expect(state.watch.ambientTempC).toBeGreaterThanOrEqual(44)
     expect(state.campTasks).toHaveLength(3)
     expect(state.connectedGear).toHaveLength(3)
     expect(state.packItems).toHaveLength(6)

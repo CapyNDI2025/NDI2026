@@ -1,20 +1,22 @@
 /*
- * Portée du thème Namib Flow sur toute la page /acces, en-tête et pied de page AppShell compris : les
- * jetons génériques sont redéfinis à partir des --namib-* (tokens.css reste intact). Comme sur / et /hq,
- * les cartes blanches se détachent sur le fond de page. La coque repeint fond et texte depuis ces jetons.
+ * Portée du langage du cockpit (palette du sujet 2018) sur toute la page /acces, en-tête et pied de page AppShell
+ * compris : les jetons génériques sont redéfinis à partir des --cockpit-* (tokens.css reste intact), comme sur /.
+ * Les cartes blanches se détachent sur le fond sable ; danger et vigilance gardent leurs paires --namib-* AA.
  */
 .namibTheme {
-  --bg: var(--namib-surface);
+  --bg: color-mix(in srgb, var(--cockpit-sand) 30%, var(--namib-bg));
   --surface: var(--namib-bg);
-  --surface-hover: var(--namib-surface-strong);
-  --text: var(--namib-ink);
-  --text-muted: var(--namib-ink-muted);
-  --accent: var(--namib-green-ink);
+  --surface-hover: var(--cockpit-cream);
+  --text: var(--cockpit-ink);
+  --text-muted: var(--cockpit-ink-soft);
+  --accent: var(--cockpit-teal-ink);
   --danger: var(--namib-red-dark);
   --warning: var(--namib-amber-dark);
-  --border: var(--namib-border-strong);
-  --border-strong: var(--namib-ink-muted);
-  --shadow-card: var(--namib-shadow-card);
+  --border: color-mix(in srgb, var(--cockpit-ink) 16%, transparent);
+  --border-strong: var(--cockpit-ink-soft);
+  --shadow-card: var(--cockpit-shadow);
+  --font-body: var(--cockpit-font);
+  --font-display: var(--cockpit-font);
 
   color-scheme: light;
 }
@@ -22,25 +24,52 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 28px;
 }
 
+/* Bloc titre dans l'esprit du PDF : sur-titre sarcelle en capitales, titre arrondi, phrase d'intro. */
 .intro {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  padding-left: 16px;
+  border-left: 6px solid var(--cockpit-teal);
+}
+
+.kicker {
+  margin: 0;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .title {
+  margin: 0;
   font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-size: clamp(26px, 5vw, 36px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
   line-height: 1.1;
   text-wrap: balance;
 }
 
 .lead {
   max-width: 65ch;
+  font-size: 16px;
   text-wrap: pretty;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro {
+    animation: rise 420ms var(--ease-out) backwards;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
