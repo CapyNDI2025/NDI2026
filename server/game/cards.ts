@@ -116,12 +116,11 @@ const cocher: Handler<'cocher'> = (run, action, nowIso) => {
 /** Batterie de secours (85 %), seulement pour un appareil faible : elle ferait baisser une batterie pleine. */
 const recharger: Handler<'recharger'> = (run, action, nowIso) => {
   if (!at(run, 'pack-check')) return notNow(run)
-  const device = run.mission.connectedDevices.find((candidate) => candidate.id === action.device)
-  if (!device) return refuse(run, `Appareil inconnu : ${action.device}.`)
-  if (device.status === 'ok' && device.batteryPct >= 25) {
-    return refuse(run, `${device.label} : batterie suffisante (${device.batteryPct} %).`)
-  }
-  return accept(withMission(run, restoreConnectedDevice(run.mission, device.id, nowIso)), `${device.label} : batterie de secours à 85 %.`)
+  const targets = run.mission.connectedDevices.filter((candidate) => candidate.id === action.device)
+  const healthy = targets.find((device) => device.status === 'ok' && device.batteryPct >= 25)
+  if (healthy) return refuse(run, `${healthy.label} : batterie suffisante (${healthy.batteryPct} %).`)
+  const label = targets.map((device) => device.label).join('')
+  return accept(withMission(run, restoreConnectedDevice(run.mission, action.device, nowIso)), `${label} : batterie de secours à 85 %.`)
 }
 
 const reporter: Handler<'reporter'> = (run, _action, nowIso) => {
