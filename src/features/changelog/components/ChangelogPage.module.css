@@ -6,6 +6,22 @@
   --danger: var(--namib-red-ink);
   --radius-md: var(--cockpit-radius);
   --shadow-card: var(--cockpit-shadow);
+  --list-gap: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+
+/* Filtre et compteur forment un seul bloc, au-dessus de la frise. */
+.toolbar {
+  display: grid;
+  gap: 12px;
+}
+
+.count {
+  margin: 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
 .intro {
@@ -43,21 +59,38 @@
   }
 }
 
+/* Un déploiement est une ligne de la frise, pas une carte : filet entre deux lignes, aucune ombre. */
 .entry {
-  gap: 12px;
-  border-color: var(--border);
-  background-color: var(--cockpit-cream);
+  gap: 8px;
+  padding: 20px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
 }
 
+.entry:first-child {
+  border-top: 0;
+}
+
+/* Seule la version en ligne ressort : encart crème et liseré sarcelle. */
 .entry[aria-current] {
-  border-color: var(--accent);
-  box-shadow: inset 6px 0 0 var(--cockpit-teal), var(--cockpit-shadow);
+  padding-inline: 20px 16px;
+  border-radius: var(--cockpit-radius);
+  background-color: var(--cockpit-cream);
+  box-shadow: inset 4px 0 0 var(--cockpit-teal);
+}
+
+.entry[aria-current] + .entry {
+  border-top: 0;
 }
 
 .entry time,
 .entry code {
   color: var(--text-muted);
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
 .entry time {
@@ -101,14 +134,33 @@
   padding: 0;
 }
 
-/* Boutons secondaires à contour sarcelle ; le filtre actif devient l'aplat sarcelle à texte nuit (6,2:1). */
+/* Téléphone : les neuf filtres tiennent sur une ligne qui défile, au lieu de cinq lignes avant le premier déploiement. */
+@media (max-width: 640px) {
+  .filter {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    /* Marges négatives : la ligne file jusqu'au bord ; padding-block : place pour l'anneau de focus. */
+    margin: -6px -20px;
+    padding: 6px 20px;
+    scroll-padding-inline: 20px;
+    scrollbar-width: none;
+  }
+
+  .toggle {
+    flex: none;
+  }
+}
+
+/* Filtres discrets (filet fin, texte encre) : seul le filtre actif prend l'aplat sarcelle à texte nuit (6,2:1). */
 .toggle {
   min-height: 44px;
-  border: 2px solid var(--accent);
+  padding-inline: 14px;
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background-color: var(--surface);
-  color: var(--accent);
-  font-weight: 700;
+  background-color: transparent;
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .toggle[aria-pressed='true'] {
@@ -119,8 +171,14 @@
 
 @media (hover: hover) and (pointer: fine) {
   .toggle:hover:not([aria-pressed='true']) {
+    border-color: var(--accent);
     background-color: var(--cockpit-cream);
   }
+}
+
+/* Longueur de ligne lisible pour le titre et la description de la PR. */
+.entry > p {
+  max-width: 68ch;
 }
 
 .title {
@@ -128,6 +186,7 @@
   font-size: 17px;
   font-weight: 700;
   line-height: 1.35;
+  text-wrap: pretty;
 }
 
 .link {

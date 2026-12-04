@@ -1,9 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DecathlonPage } from './DecathlonPage.tsx'
 
 describe('DecathlonPage', () => {
+  afterEach(() => window.history.replaceState({}, '', '/'))
+
   it('starts in light theme with expert level by default and never mentions AI in the UI', () => {
     render(<DecathlonPage />)
 

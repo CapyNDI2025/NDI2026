@@ -131,6 +131,11 @@ export function recommendBikeSize(heightCm: number): string {
   return 'XXL'
 }
 
+/** Index of the size advised for this height, or the first size when the model does not offer it. */
+export function recommendedSkuIndex(skus: readonly ProductSku[], heightCm: number): number {
+  return Math.max(0, skus.findIndex((sku) => sku.size === recommendBikeSize(heightCm)))
+}
+
 export function computePackPrice(
   unitPrice: number,
   packCount: number,

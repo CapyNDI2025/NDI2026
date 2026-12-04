@@ -41,3 +41,11 @@ export function readPackItemId(search: string): string | null {
 export function initialArticle(): ProductId {
   return readArticle(window.location.search)
 }
+
+/** Puts the shown article in the address (`?article=`), keeping the other parameters, without a history entry. */
+export function rememberArticle(productId: ProductId): void {
+  const { pathname, search, hash } = window.location
+  const query = new URLSearchParams(search)
+  query.set(ARTICLE_PARAM, productId)
+  window.history.replaceState(window.history.state, '', `${pathname}?${query.toString()}${hash}`)
+}

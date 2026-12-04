@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { simplifyForAge, simplifyTextWithAI, type BrowserAIProvider } from './aiSimplifier.ts'
+import { FRENCH_TEXT, simplifyForAge, simplifyTextWithAI, type BrowserAIProvider } from './aiSimplifier.ts'
 
 describe('aiSimplifier', () => {
   it('keeps text unchanged at step 0 and replaces jargon at step 1 without dropping facts', () => {
@@ -12,6 +12,12 @@ describe('aiSimplifier', () => {
     expect(step1).not.toContain('tubeless-ready')
     expect(step1.toLowerCase()).toContain('sans chambre à air')
     expect(step1).toContain('45mm')
+  })
+
+  it('swallows the « v » of « 1x12v » in the product title instead of leaving « levierv »', () => {
+    expect(simplifyForAge('Vélo gravel SRAM Apex 1x12v, GRVL AF Beige', 1)).toBe(
+      'Vélo gravel 12 vitesses simples sur un seul levier, GRVL AF Beige',
+    )
   })
 
   it('progresses through kid and toddler stages and turns into gougougaga at step 4+', () => {
@@ -43,6 +49,8 @@ describe('aiSimplifier', () => {
 
     expect(result.source).toBe('browser-ai')
     expect(result.text).toBe('Vélo trop cool avec 12 vitesses faciles.')
+    expect(provider.availability).toHaveBeenCalledWith(FRENCH_TEXT)
+    expect(provider.create).toHaveBeenCalledWith(expect.objectContaining(FRENCH_TEXT))
   })
 
   it('falls back to deterministic age engine when browser AI is unavailable or throws', async () => {
