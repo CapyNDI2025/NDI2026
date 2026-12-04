@@ -1,4 +1,3 @@
-import { Backpack, IdCard, ListChecks, RadioTower, SatelliteDish, Watch, type LucideIcon } from 'lucide-react'
 import { ACTOR_ROLE_LABELS, STATUS_LABELS } from '../account-lifecycle/labels.ts'
 import { seedState } from '../account-lifecycle/seed.ts'
 import type { CockpitVisitor } from './types.ts'
@@ -6,7 +5,6 @@ import type { CockpitVisitor } from './types.ts'
 export interface TileCopy {
   readonly title: string
   readonly text: string
-  readonly icon: LucideIcon
 }
 
 type LinkTileId = 'voyage' | 'montre' | 'hq' | 'acces' | 'decathlon'
@@ -14,16 +12,15 @@ type TileId = LinkTileId | 'terminal'
 
 /** Les axes du sujet 2018, chacun branché sur l'écran qui y répond. */
 export const TILES: Readonly<Record<LinkTileId, TileCopy & { readonly href: string }>> = {
-  voyage: { href: '/voyage', icon: ListChecks, title: 'Check-list & paquetage', text: 'Vérifier le camp, peser le sac, valider les étapes du jour.' },
-  montre: { href: '/montre', icon: Watch, title: 'Montre NamibPulse X1', text: 'Pouls, eau, énergie et alertes au poignet de Léa.' },
-  hq: { href: '/hq', icon: RadioTower, title: 'Star Command, le QG', text: 'Le pouls et la vigilance de Léa, suivis en direct.' },
-  acces: { href: '/acces', icon: IdCard, title: "Comptes de l'expédition", text: 'Demander un accès, le faire valider, préparer son départ.' },
-  decathlon: { href: '/decathlon', icon: Backpack, title: 'Équipement', text: 'Les fiches produit Decathlon du matériel emporté.' },
+  voyage: { href: '/voyage', title: 'Check-list & paquetage', text: 'Vérifier le camp, peser le sac, valider les étapes du jour.' },
+  montre: { href: '/montre', title: 'Montre NamibPulse X1', text: 'Pouls, eau, énergie et alertes au poignet de Léa.' },
+  hq: { href: '/hq', title: 'Star Command, le QG', text: 'Le pouls et la vigilance de Léa, suivis en direct.' },
+  acces: { href: '/acces', title: "Comptes de l'expédition", text: 'Demander un accès, le faire valider, préparer son départ.' },
+  decathlon: { href: '/decathlon', title: 'Équipement', text: 'Les fiches produit Decathlon du matériel emporté.' },
 }
 
 /** Le jeu en 80 colonnes du serveur (server/terminal) : même cockpit, mêmes comptes, en radio bas débit. */
 export const SATELLITE_TILE: TileCopy = {
-  icon: SatelliteDish,
   title: 'Liaison satellite (terminal)',
   text: 'Le même cockpit en 80 colonnes : créez votre aventurier et jouez sa journée depuis un terminal.',
 }
