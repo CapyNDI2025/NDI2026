@@ -9,6 +9,7 @@ import { DAY_MS } from '../config.ts'
 import { formatDateTime, isoDateToEpoch } from '../format.ts'
 import { readDraft, writeDraft } from '../request-draft.ts'
 import { readSession, writeSession } from '../session.ts'
+import type { Notification } from '../types.ts'
 import { EMPTY_DRAFT } from '../validation.ts'
 import type { LifecycleView } from '../useLifecycle.ts'
 import { AccountLifecycle } from './AccountLifecycle.tsx'
@@ -46,6 +47,14 @@ const NEWCOMER = makeRequest({
 })
 
 type User = ReturnType<typeof userEvent.setup>
+
+const mail = (id: string, to: string, subject: string): Notification => ({
+  id, at: NOW, kind: 'closure_reminder', accountId: ACTIVE.id, to: [to], subject, lines: [],
+})
+/** Messages déjà reçus au chargement : ils ne font apparaître aucun toast. */
+const MAILED = { ...STATE, notifications: [mail('old', ACTIVE.id, 'Message déjà lu'), mail('hq', ADMIN.id, 'Note du QG')] }
+const withMail = (...added: readonly Notification[]) => ({ state: { ...MAILED, notifications: [...MAILED.notifications, ...added] }, now: NOW })
+const toasts = () => screen.queryByRole('list', { name: 'Nouveaux messages' })
 
 const refuse = () => {
   throw new Error('Accès au stockage refusé')
@@ -350,6 +359,33 @@ describe('AccountLifecycle', () => {
     setup({ load: () => Promise.reject(new ClientError(0, 'network_error')) })
     expect(await screen.findByText(/Connexion au serveur impossible/)).toHaveAttribute('role', 'alert')
     expect(screen.getByText('Chargement de l’expédition…')).toBeInTheDocument()
+  })
+
+  it('raises a toast for a new message to the signed-in member only, and opens it in the inbox', async () => {
+    const { user, push } = setup({ userId: ACTIVE.id, load: () => Promise.resolve({ state: MAILED, now: NOW }) })
+    expect(await screen.findByRole('heading', { name: 'Bonjour Léa' })).toBeInTheDocument()
+    expect(toasts()).not.toBeInTheDocument()
+
+    push(withMail(mail('other', ADMIN.id, 'Pour le QG'), mail('fresh', ACTIVE.id, 'Rappel de départ')))
+    expect(toasts()).toHaveTextContent('Rappel de départ')
+    expect(toasts()).not.toHaveTextContent('Pour le QG')
+
+    await user.click(screen.getByRole('button', { name: 'Voir' }))
+    expect(toasts()).not.toBeInTheDocument()
+    expect(screen.getByText('Rappel de départ', { selector: 'span' }).closest('summary')).toHaveFocus()
+  })
+
+  it('clears the toasts when switching account, without replaying the messages already there', async () => {
+    const { user, push } = setup({ userId: ACTIVE.id, load: () => Promise.resolve({ state: MAILED, now: NOW }) })
+    await screen.findByRole('heading', { name: 'Bonjour Léa' })
+    push(withMail(mail('fresh', ACTIVE.id, 'Rappel de départ')))
+    await user.click(screen.getByRole('button', { name: 'Changer de compte' }))
+    expect(toasts()).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Camille Durand/ }))
+    expect(toasts()).not.toBeInTheDocument()
+    push(withMail(mail('fresh', ACTIVE.id, 'Rappel de départ'), mail('hq-new', ADMIN.id, 'Nouvelle note du QG')))
+    expect(toasts()).toHaveTextContent('Nouvelle note du QG')
   })
 
   it('shows the login panel for an unknown session without forgetting it', async () => {

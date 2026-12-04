@@ -15,6 +15,7 @@ import { LoginPanel } from './LoginPanel.tsx'
 import { MemberSpace } from './MemberSpace.tsx'
 import { RequestForm } from './RequestForm.tsx'
 import { RequestSubmitted } from './RequestSubmitted.tsx'
+import { Toaster } from './Toaster.tsx'
 import styles from './AccountLifecycle.module.css'
 
 type TabStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -220,6 +221,7 @@ export function AccountLifecycle({ client, storage }: AccountLifecycleProps) {
         <Screen state={snapshot.state} now={snapshot.now} client={client} storage={storage} run={run} busy={busy} onSwitch={switchUser}
           onNavigate={navigate} titleRef={titleRef} session={session} />
       )}
+      {snapshot && session && <Toaster key={session.userId} recipientId={session.userId} notifications={snapshot.state.notifications} />}
     </div>
   )
 }
