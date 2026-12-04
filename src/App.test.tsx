@@ -60,6 +60,14 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1, name: /Star Command/ })).toBeInTheDocument()
   })
 
+  it('renders the Decathlon smart description page on /decathlon', () => {
+    window.history.pushState({}, '', '/decathlon')
+    render(<App />)
+
+    expect(screen.getByTestId('decathlon-view')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /Chaussettes de sport hautes RS 100/i })).toBeInTheDocument()
+  })
+
   it('does not stack a history entry for the address already shown', async () => {
     const user = userEvent.setup()
     window.history.pushState({}, '', '/montre')

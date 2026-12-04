@@ -1,0 +1,194 @@
+import { useState, type ReactElement } from 'react'
+import { simplifyForAge, simplifyTextWithAI } from './aiSimplifier.ts'
+import { DECATHLON_CATALOG } from './catalog.ts'
+import { DecathlonToolbar, ProductVisual } from './DecathlonControls.tsx'
+import { ProductMainCard, SecondaryModules, type ResolvedSelection } from './DecathlonModules.tsx'
+import {
+  buildAdaptedCopy,
+  buildVisualTheme,
+  filterCatalog,
+  recommendBikeSize,
+  type ExpertiseLevel,
+  type ProductId,
+  type ReadingMode,
+  type WearZone,
+} from './logic.ts'
+import styles from './DecathlonPage.module.css'
+
+const WEAR_LABELS: Readonly<Record<WearZone, string>> = {
+  feet: 'Ancré aux pieds · Formes souples',
+  ride: 'Horizon Vélo · Formes angulaires',
+  head: 'Couronne Tête · Formes dôme',
+  camp: 'Abri Bivouac · Formes tente',
+  wrist: 'Cadran Poignet · Formes circulaires',
+  back: 'Portage Dos · Silhouette verticale',
+}
+
+function resolveSelection(
+  productId: ProductId,
+  modelIndex: number,
+  skuIndex: number,
+): ResolvedSelection | null {
+  const product = DECATHLON_CATALOG.find((item) => item.id === productId) ?? DECATHLON_CATALOG[0]
+  const model = product?.models[modelIndex] ?? product?.models[0]
+  const sku = model?.skus[skuIndex] ?? model?.skus[0]
+  if (!product || !model || !sku) return null
+  return { product, model, sku }
+}
+
+function speakText(text: string): void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
+  if (window.speechSynthesis.speaking) {
+    window.speechSynthesis.cancel()
+    return
+  }
+  const utterance = new SpeechSynthesisUtterance(text)
+  utterance.lang = 'fr-FR'
+  window.speechSynthesis.speak(utterance)
+}
+
+export function DecathlonPage(): ReactElement {
+  const [productId, setProductId] = useState<ProductId>('chaussettes')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [level, setLevel] = useState<ExpertiseLevel>('expert')
+  const [readingMode, setReadingMode] = useState<ReadingMode>('standard')
+  const [modelIndex, setModelIndex] = useState(0)
+  const [skuIndex, setSkuIndex] = useState(0)
+  const [packCount, setPackCount] = useState(1)
+  const [heightCm, setHeightCm] = useState(176)
+  const [activeSpecId, setActiveSpecId] = useState('transmission')
+  const [simplifyStep, setSimplifyStep] = useState(0)
+  const [simplifiedPitch, setSimplifiedPitch] = useState<string | null>(null)
+  const [isSimplifying, setIsSimplifying] = useState(false)
+
+  const visibleProducts = filterCatalog(DECATHLON_CATALOG, searchQuery)
+  const selection = resolveSelection(productId, modelIndex, skuIndex)
+  if (!selection) {
+    return <p>Catalogue indisponible.</p>
+  }
+
+  const { product, model } = selection
+  const adapted = buildAdaptedCopy(product, level, readingMode)
+  const theme = buildVisualTheme(product, model, readingMode)
+  const t = (text: string): string => simplifyForAge(text, simplifyStep)
+  const displayedText = simplifiedPitch ?? t(adapted.pitch)
+
+  const resetSimplification = (): void => {
+    setSimplifyStep(0)
+    setSimplifiedPitch(null)
+  }
+
+  const handleSelectProduct = (nextId: ProductId): void => {
+    setProductId(nextId)
+    setModelIndex(0)
+    setSkuIndex(0)
+    setPackCount(1)
+    resetSimplification()
+  }
+
+  const handleSelectLevel = (nextLevel: ExpertiseLevel): void => {
+    setLevel(nextLevel)
+    resetSimplification()
+  }
+
+  const handleHeightChange = (nextHeight: number): void => {
+    setHeightCm(nextHeight)
+    const targetSize = recommendBikeSize(nextHeight)
+    const matchIndex = model.skus.findIndex((item) => item.size === targetSize)
+    if (matchIndex >= 0) {
+      setSkuIndex(matchIndex)
+    }
+  }
+
+  const handleSimplify = async (): Promise<void> => {
+    setIsSimplifying(true)
+    const nextStep = simplifyStep + 1
+    const result = await simplifyTextWithAI(adapted.pitch, nextStep)
+    setSimplifiedPitch(result.text)
+    setSimplifyStep(nextStep)
+    setIsSimplifying(false)
+  }
+
+  return (
+    <section
+      className={styles.page}
+      data-testid="decathlon-view"
+      data-theme="light"
+      data-layout={product.kind}
+      data-reading-mode={readingMode}
+      data-expertise={level}
+      data-wear-zone={theme.wearZone}
+      data-shape={theme.shapeProfile}
+      data-media-placement={theme.mediaPlacement}
+      data-surface-mood={theme.surfaceMood}
+      data-simplify-step={simplifyStep}
+    >
+      <DecathlonToolbar
+        productId={product.id}
+        visibleProducts={visibleProducts}
+        searchQuery={searchQuery}
+        level={level}
+        readingMode={readingMode}
+        onSearchChange={setSearchQuery}
+        onSelectProduct={handleSelectProduct}
+        onSelectLevel={handleSelectLevel}
+        onToggleReading={() => setReadingMode((prev) => (prev === 'standard' ? 'easy' : 'standard'))}
+        onSpeak={() => speakText(`${t(product.name)}. ${displayedText}`)}
+        t={t}
+      />
+
+      <div className={styles.banner}>
+        <span className={styles.badge}>{t(WEAR_LABELS[theme.wearZone])}</span>
+        <span>
+          {t(
+            `Coloris ${model.colorLabel} · Profil ${level === 'debutant' ? 'Débutant' : 'Expert'} · Lecture ${readingMode === 'easy' ? 'épurée' : 'standard'}`,
+          )}
+        </span>
+      </div>
+
+      <div className={styles.stageGrid}>
+        <div className={`${styles.card} ${styles.mediaArea}`}>
+          <ProductVisual product={product} model={model} t={t} />
+        </div>
+
+        <div className={styles.detailsArea}>
+          <ProductMainCard
+            selection={selection}
+            level={level}
+            readingMode={readingMode}
+            modelIndex={modelIndex}
+            skuIndex={skuIndex}
+            packCount={packCount}
+            heightCm={heightCm}
+            displayedText={displayedText}
+            simplifyStep={simplifyStep}
+            isSimplifying={isSimplifying}
+            onSelectModel={(idx) => {
+              setModelIndex(idx)
+              setSkuIndex(0)
+            }}
+            onSelectSku={setSkuIndex}
+            onSelectPack={setPackCount}
+            onChangeHeight={handleHeightChange}
+            onSimplify={() => {
+              void handleSimplify()
+            }}
+            onResetSimplify={resetSimplification}
+            t={t}
+          />
+        </div>
+      </div>
+
+      {readingMode === 'standard' ? (
+        <SecondaryModules
+          product={product}
+          model={model}
+          level={level}
+          activeSpecId={activeSpecId}
+          onSelectSpec={setActiveSpecId}
+          t={t}
+        />
+      ) : null}
+    </section>
+  )
+}

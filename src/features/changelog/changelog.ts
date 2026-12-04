@@ -58,7 +58,7 @@ export function formatTime(ms: number): string {
   return timeFormatter.format(ms)
 }
 
-function isChangeType(value: string): value is ChangeType {
+export function isChangeType(value: string): value is ChangeType {
   return Object.hasOwn(TYPE_LABELS, value)
 }
 
