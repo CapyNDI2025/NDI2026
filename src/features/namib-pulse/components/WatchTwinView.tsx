@@ -2,7 +2,7 @@ import { ArrowLeft } from 'lucide-react'
 import { formatPercent } from '../format.ts'
 import type { BreachScenario } from '../types.ts'
 import { useNamibPulse } from '../useNamibPulse.ts'
-import { energyTone, hydrationTone, namibClock } from '../vitals.ts'
+import { ALERT_THRESHOLDS, energyTone, hydrationTone, namibClock } from '../vitals.ts'
 import pulse from '../pulse.module.css'
 import { MetricIcon } from './IllustratedIcons.tsx'
 import { LifeAlerts } from './LifeAlerts.tsx'
@@ -21,9 +21,9 @@ interface Scenario {
 }
 
 const SCENARIOS: readonly Scenario[] = [
-  { id: 'stress', label: 'Pouls qui s’emballe', threshold: 'au-dessus de 130 BPM', icon: 'heart' },
-  { id: 'thirst', label: 'Gourde vide', threshold: 'eau sous 30 %', icon: 'drop' },
-  { id: 'hunger', label: 'Coup de fatigue', threshold: 'énergie sous 25 %', icon: 'bolt' },
+  { id: 'stress', label: 'Pouls qui s’emballe', threshold: `au-dessus de ${ALERT_THRESHOLDS.bpm} BPM`, icon: 'heart' },
+  { id: 'thirst', label: 'Gourde vide', threshold: `eau sous ${ALERT_THRESHOLDS.hydrationPct} %`, icon: 'drop' },
+  { id: 'hunger', label: 'Coup de fatigue', threshold: `énergie sous ${ALERT_THRESHOLDS.energyPct} %`, icon: 'bolt' },
   { id: 'immobility', label: 'Plus de mouvement', threshold: '15 s sans bouger', icon: 'watch' },
 ]
 
