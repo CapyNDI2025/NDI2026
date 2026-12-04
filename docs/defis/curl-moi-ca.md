@@ -3,12 +3,12 @@
 ## La commande du jury
 
 ```
-curl -sL --max-time 10 https://pixelpostmortem-hq.tail2479d8.ts.net:10000/
+curl -sL --max-time 10 https://ndi2026.picokeebs.fr/
 ```
 
 C'est NamibPulse, le même site que dans le navigateur, servi par le même serveur Node et avec les mêmes données. Seul le client change. Dans l'histoire du site, c'est la **liaison satellite bas débit** : le cockpit de l'expédition en texte, pour un terminal au milieu du désert.
 
-> **Version décrite.** Cette page décrit le terminal de `main` depuis la fusion de la PR #168 (`feat/terminal-cockpit-coherence`), le 4/12 vers 05 h 30. Cette PR apporte l'écran fixe par défaut, `?anime`, `?nocolor`, le nom NAMIBPULSE, les alias `/hq` et `/acces` et la route `GET /api/game/board`. Avant elle, l'accueil s'appelait « NAMIB FLOW » et l'animation était servie par défaut (`?fixe` pour l'écran fixe). Pour connaître la version en ligne : `curl -s https://pixelpostmortem-hq.tail2479d8.ts.net:10000/api/health` renvoie sa `revision`.
+> **Version décrite.** Cette page décrit le terminal de `main` depuis la fusion de la PR #168 (`feat/terminal-cockpit-coherence`), le 4/12 vers 05 h 30. Cette PR apporte l'écran fixe par défaut, `?anime`, `?nocolor`, le nom NAMIBPULSE, les alias `/hq` et `/acces` et la route `GET /api/game/board`. Avant elle, l'accueil s'appelait « NAMIB FLOW » et l'animation était servie par défaut (`?fixe` pour l'écran fixe). Pour connaître la version en ligne : `curl -s https://ndi2026.picokeebs.fr/api/health` renvoie sa `revision`.
 
 ## Comment le serveur reconnaît un terminal
 
@@ -23,7 +23,7 @@ Les commandes affichées à l'écran reprennent l'adresse par laquelle on est ve
 
 ## Palier 1 : l'accueil
 
-`curl -sL https://pixelpostmortem-hq.tail2479d8.ts.net:10000/` (`server/terminal/home.ts`) affiche, sans aucune balise HTML :
+`curl -sL https://ndi2026.picokeebs.fr/` (`server/terminal/home.ts`) affiche, sans aucune balise HTML :
 
 - le nom de l'application, **NAMIBPULSE**, dans un cadre sarcelle, avec le sous-titre « Liaison satellite bas débit » ;
 - le propos en quatre lignes courtes : « Léa Martin traverse le Namib : jour 47 sur sa montre NamibPulse X1, le robot-mule QrX16 à ses côtés. Le QG Star Command veille sur elle. » ;
@@ -44,7 +44,7 @@ Chaque écran se termine par cette même liste de commandes (`commandsFooter` da
 | `curl -sL …/aventurier/1` | Fiche de l'aventurier n°1 (Léa Martin dans la démo) | Dossier, suivi de la demande, historique, décisions du QG possibles selon le statut. Pour Léa, un rappel précise qu'elle vit son jour 47 sur sa montre (`/montre`) et que sa partie d'entraînement repart du jour 1 |
 | `curl -sL …/aventurier/1/journee` | Journée de l'aventurier n°1 | Jour en cours, constantes, imprévu éventuel, « Que faire maintenant » (commandes prêtes), derniers événements |
 
-`…` vaut `https://pixelpostmortem-hq.tail2479d8.ts.net:10000`. Un chemin inconnu répond 404 avec « Écran inconnu » et la liste des commandes. Une méthode autre que GET, HEAD ou un POST prévu répond 405. Les aventuriers sont numérotés dans l'ordre d'arrivée des comptes (`dossiers.ts`).
+`…` vaut `https://ndi2026.picokeebs.fr`. Un chemin inconnu répond 404 avec « Écran inconnu » et la liste des commandes. Une méthode autre que GET, HEAD ou un POST prévu répond 405. Les aventuriers sont numérotés dans l'ordre d'arrivée des comptes (`dossiers.ts`).
 
 ## Palier 3 : l'interaction (écritures POST)
 
@@ -83,7 +83,7 @@ Vérification faite le 4/12 vers 05 h sur un serveur local construit depuis `mai
 | Moins de 10 s | Écran fixe immédiat ; l'animation dure 1,5 s |
 | Pas d'authentification | Tous les écrans sont publics ; les décisions du terminal sont prises au nom de l'administration du QG |
 | UTF-8, pas de HTML | `text/plain; charset=utf-8` |
-| En ligne jusqu'au 11 décembre | Instance publique (Tailscale Funnel) déployée depuis `main` |
+| En ligne jusqu'au 11 décembre | Instance de production (VPS de l'équipe) déployée depuis `main` |
 | Lien avec le sujet national | Le terminal est la liaison satellite de l'explorateur : mêmes comptes, même QG Star Command, même robot QrX16, journée en 6 étapes comme `/voyage` |
 
 ## Code et tests

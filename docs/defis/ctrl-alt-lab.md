@@ -2,7 +2,7 @@
 
 ## Lien
 
-**https://pixelpostmortem-hq.tail2479d8.ts.net:10000/montre**, à ouvrir à côté de **https://pixelpostmortem-hq.tail2479d8.ts.net:10000/hq** (Star Command) dans un autre onglet du même navigateur.
+**https://ndi2026.picokeebs.fr/montre**, à ouvrir à côté de **https://ndi2026.picokeebs.fr/hq** (Star Command) dans un autre onglet du même navigateur.
 
 ## Texte de présentation (2 à 3 phrases)
 

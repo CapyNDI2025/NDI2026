@@ -4,7 +4,7 @@
 
 | Quoi | Lien |
 |---|---|
-| Page en ligne | https://pixelpostmortem-hq.tail2479d8.ts.net:10000/decathlon |
+| Page en ligne | https://ndi2026.picokeebs.fr/decathlon |
 | Dépôt | https://github.com/CapyNDI2025/NDI2026 |
 | Code | `src/features/decathlon/` |
 | Données fournies par Decathlon | https://github.com/Weamix/nuit_info_2026_decathlon_smart_description (`chaussettes.json`, `velo.json`) |

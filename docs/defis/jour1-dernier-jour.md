@@ -6,10 +6,10 @@ Le parcours est sur la route `/acces` de NamibPulse.
 
 | Environnement | Lien | Remarque |
 |---|---|---|
-| **En ligne (public)** | **https://pixelpostmortem-hq.tail2479d8.ts.net:10000/acces** | Tailscale Funnel en HTTPS, dernière version de `main` déployée |
+| **En ligne (public)** | **https://ndi2026.picokeebs.fr/acces** | Production (VPS de l'équipe), en HTTPS |
 | En local | http://localhost:5173/acces | `docker compose up` |
 
-Le compte choisi sur `/acces` vaut pour tout l'onglet (session propre à l'onglet, `session.ts`) : la barre commune des autres écrans (`/`, `/voyage`, `/montre`, `/hq`, `/decathlon`) affiche qui est connecté. Les mêmes dossiers sont lisibles en terminal (`curl -sL https://pixelpostmortem-hq.tail2479d8.ts.net:10000/equipe`), et un dossier créé en terminal (`POST /nouveau`, validé aussitôt au nom du QG) ou une décision prise en terminal (`POST /aventurier/<n>`) passe par le même service serveur et arrive sur `/acces` sans recharger, par le flux SSE : voir [curl-moi-ca.md](curl-moi-ca.md).
+Le compte choisi sur `/acces` vaut pour tout l'onglet (session propre à l'onglet, `session.ts`) : la barre commune des autres écrans (`/`, `/voyage`, `/montre`, `/hq`, `/decathlon`) affiche qui est connecté. Les mêmes dossiers sont lisibles en terminal (`curl -sL https://ndi2026.picokeebs.fr/equipe`), et un dossier créé en terminal (`POST /nouveau`, validé aussitôt au nom du QG) ou une décision prise en terminal (`POST /aventurier/<n>`) passe par le même service serveur et arrive sur `/acces` sans recharger, par le flux SSE : voir [curl-moi-ca.md](curl-moi-ca.md).
 
 **Vidéo de démonstration** : enregistrée, 1 min 33 s, écran partagé entre le membre et le QG. Elle est téléversée dans le formulaire de rendu et n'est pas versionnée dans le dépôt. Son déroulé suit le [scénario de vidéo](#scénario-de-vidéo-2-minutes-maximum) ci-dessous.
 

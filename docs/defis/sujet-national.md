@@ -4,9 +4,9 @@
 
 | Quoi | Lien |
 |---|---|
-| Site (application web, visitable sans installation) | https://pixelpostmortem-hq.tail2479d8.ts.net:10000/ |
+| Site (application web, visitable sans installation) | https://ndi2026.picokeebs.fr/ |
 | Dépôt | https://github.com/CapyNDI2025/NDI2026 |
-| Version terminal (même application) | `curl -sL --max-time 10 https://pixelpostmortem-hq.tail2479d8.ts.net:10000/` |
+| Version terminal (même application) | `curl -sL --max-time 10 https://ndi2026.picokeebs.fr/` |
 
 ## L'histoire de Léa
 

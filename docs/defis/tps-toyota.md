@@ -7,8 +7,8 @@
 | Dépôt public | https://github.com/CapyNDI2025/NDI2026 |
 | Classement du défi (mis à jour toutes les 15 min) | https://haingue.github.io/nuitdelinfo2026/ |
 | Énoncé et barème | https://github.com/Haingue/nuitdelinfo2026 |
-| Produit livré | https://pixelpostmortem-hq.tail2479d8.ts.net:10000/ (NamibPulse, sujet national 2018) |
-| Ce que chaque merge a mis en ligne | https://pixelpostmortem-hq.tail2479d8.ts.net:10000/log |
+| Produit livré | https://ndi2026.picokeebs.fr/ (NamibPulse, sujet national 2018) |
+| Ce que chaque merge a mis en ligne | https://ndi2026.picokeebs.fr/log |
 
 L'évaluation est continue et automatique : chaque push sur `main` déclenche l'usine qualité du défi.
 

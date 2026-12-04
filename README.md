@@ -2,7 +2,7 @@
 
 L'assistance numérique d'un explorateur en conditions extrêmes (sujet national 2018), par l'équipe **Capybariste X Carre VIP**. Le dépôt est construit selon les principes du **Toyota Production System (TPS)** : **Sécurité, Qualité intégrée (*Jidoka*), zéro gaspillage (*Muda*) et amélioration continue (*Kaizen*)**.
 
-> **Tester en ligne : <https://pixelpostmortem-hq.tail2479d8.ts.net:10000/>**, dans un navigateur ou avec `curl -sL --max-time 10 https://pixelpostmortem-hq.tail2479d8.ts.net:10000/`. Écrans, comptes de démo et parcours : [Tester l'application](#tester-lapplication). Pages de rendu de chaque défi : [Défis relevés](#défis-relevés).
+> **Tester en ligne : <https://ndi2026.picokeebs.fr/>**, dans un navigateur ou avec `curl -sL --max-time 10 https://ndi2026.picokeebs.fr/`. Écrans, comptes de démo et parcours : [Tester l'application](#tester-lapplication). Pages de rendu de chaque défi : [Défis relevés](#défis-relevés).
 
 > [!CAUTION]
 > **NE PAS TOUCHER : alerte SonarCloud acceptée sur le fichier d'appel Toyota.**
@@ -51,12 +51,12 @@ Chaque défi a sa page de rendu dans [docs/defis/](docs/defis/). Tous partagent 
 
 | Défi | Où le voir | Page de rendu |
 |---|---|---|
-| Sujet national 2018 : l'explorateur en conditions extrêmes | [`/`](https://pixelpostmortem-hq.tail2479d8.ts.net:10000/), `/voyage`, `/montre`, `/hq` | [docs/defis/sujet-national.md](docs/defis/sujet-national.md) |
+| Sujet national 2018 : l'explorateur en conditions extrêmes | [`/`](https://ndi2026.picokeebs.fr/), `/voyage`, `/montre`, `/hq` | [docs/defis/sujet-national.md](docs/defis/sujet-national.md) |
 | Développez façon TPS (Toyota) | Le dépôt lui-même ; [classement](https://haingue.github.io/nuitdelinfo2026/) | [docs/defis/tps-toyota.md](docs/defis/tps-toyota.md) |
-| curl-moi ça (Othila Academy) | `curl -sL --max-time 10 https://pixelpostmortem-hq.tail2479d8.ts.net:10000/` | [docs/defis/curl-moi-ca.md](docs/defis/curl-moi-ca.md) |
-| Ctrl+Alt+Lab (myDiL) | [`/montre`](https://pixelpostmortem-hq.tail2479d8.ts.net:10000/montre) | [docs/defis/ctrl-alt-lab.md](docs/defis/ctrl-alt-lab.md) |
-| Description Produit Caméléon (Decathlon Digital) | [`/decathlon`](https://pixelpostmortem-hq.tail2479d8.ts.net:10000/decathlon) | [docs/defis/decathlon-cameleon.md](docs/defis/decathlon-cameleon.md) (le README détaillé du défi) |
-| Jour 1 → Dernier jour (FläktGroup) | [`/acces`](https://pixelpostmortem-hq.tail2479d8.ts.net:10000/acces) | [docs/defis/jour1-dernier-jour.md](docs/defis/jour1-dernier-jour.md) |
+| curl-moi ça (Othila Academy) | `curl -sL --max-time 10 https://ndi2026.picokeebs.fr/` | [docs/defis/curl-moi-ca.md](docs/defis/curl-moi-ca.md) |
+| Ctrl+Alt+Lab (myDiL) | [`/montre`](https://ndi2026.picokeebs.fr/montre) | [docs/defis/ctrl-alt-lab.md](docs/defis/ctrl-alt-lab.md) |
+| Description Produit Caméléon (Decathlon Digital) | [`/decathlon`](https://ndi2026.picokeebs.fr/decathlon) | [docs/defis/decathlon-cameleon.md](docs/defis/decathlon-cameleon.md) (le README détaillé du défi) |
+| Jour 1 → Dernier jour (FläktGroup) | [`/acces`](https://ndi2026.picokeebs.fr/acces) | [docs/defis/jour1-dernier-jour.md](docs/defis/jour1-dernier-jour.md) |
 
 - **Toyota** : chaque push sur `main` appelle l'usine qualité du défi (`.github/workflows/appeler-tps-challenge.yml`, jamais modifié) ; `main` est protégée par la CI et le Quality Gate SonarCloud, et les PR sont fusionnées en merge commit.
 - **curl-moi ça** : `curl` reçoit le même cockpit en texte sur 80 colonnes, sans HTML. Les écrans `/equipe`, `/qg` et `/aventurier/<n>` lisent les mêmes comptes que `/acces`, et `curl -d … /nouveau` crée un dossier qui apparaît aussitôt sur le site, dans `/acces` et dans le panneau « Liaison satellite bas débit » de `/hq`.
@@ -75,18 +75,20 @@ Chaque défi a sa page de rendu dans [docs/defis/](docs/defis/). Tous partagent 
 
 ### En ligne
 
-Adresse publique (Tailscale Funnel, en HTTPS) : **<https://pixelpostmortem-hq.tail2479d8.ts.net:10000/>**. Elle sert la dernière version de `main` déployée ; `GET /api/health` renvoie sa révision.
+Adresse de production (VPS de l'équipe, en HTTPS) : **<https://ndi2026.picokeebs.fr/>**. `GET /api/health` renvoie la révision de `main` en ligne.
+
+Miroir de secours, à n'utiliser que si la production ne répond pas : <https://pixelpostmortem-hq.tail2479d8.ts.net:10000/> (Tailscale Funnel).
 
 | Écran | Lien | Ce qu'on y fait | Défi |
 |---|---|---|---|
-| `/` | <https://pixelpostmortem-hq.tail2479d8.ts.net:10000/> | Accueil du cockpit : il s'adapte au compte connecté dans l'onglet et mène aux autres écrans | Sujet national |
-| `/voyage` | <https://pixelpostmortem-hq.tail2479d8.ts.net:10000/voyage> | La journée de Léa en 6 étapes : check-lists, paquetage, sorties, constantes | Sujet national |
-| `/montre` | <https://pixelpostmortem-hq.tail2479d8.ts.net:10000/montre> | Le jumeau numérique de la montre NamibPulse X1 et « Simuler un dépassement » | Ctrl+Alt+Lab |
-| `/hq` | <https://pixelpostmortem-hq.tail2479d8.ts.net:10000/hq> | Star Command, le QG : constantes, alertes de la montre, équipe d'expédition | Sujet national |
-| `/acces` | <https://pixelpostmortem-hq.tail2479d8.ts.net:10000/acces> | Connexion, demande d'accès, validation par le QG, cycle de vie du compte | Jour 1 → Dernier jour |
-| `/decathlon` | <https://pixelpostmortem-hq.tail2479d8.ts.net:10000/decathlon> | La fiche produit Caméléon, d'un article à l'autre | Description Produit Caméléon |
-| `/log` | <https://pixelpostmortem-hq.tail2479d8.ts.net:10000/log> | Ce que chaque merge sur `main` a mis en ligne | Toyota (traçabilité) |
-| terminal | `curl -sL --max-time 10 https://pixelpostmortem-hq.tail2479d8.ts.net:10000/` | Le même cockpit en texte sur 80 colonnes ; l'accueil liste les commandes | curl-moi ça |
+| `/` | <https://ndi2026.picokeebs.fr/> | Accueil du cockpit : il s'adapte au compte connecté dans l'onglet et mène aux autres écrans | Sujet national |
+| `/voyage` | <https://ndi2026.picokeebs.fr/voyage> | La journée de Léa en 6 étapes : check-lists, paquetage, sorties, constantes | Sujet national |
+| `/montre` | <https://ndi2026.picokeebs.fr/montre> | Le jumeau numérique de la montre NamibPulse X1 et « Simuler un dépassement » | Ctrl+Alt+Lab |
+| `/hq` | <https://ndi2026.picokeebs.fr/hq> | Star Command, le QG : constantes, alertes de la montre, équipe d'expédition | Sujet national |
+| `/acces` | <https://ndi2026.picokeebs.fr/acces> | Connexion, demande d'accès, validation par le QG, cycle de vie du compte | Jour 1 → Dernier jour |
+| `/decathlon` | <https://ndi2026.picokeebs.fr/decathlon> | La fiche produit Caméléon, d'un article à l'autre | Description Produit Caméléon |
+| `/log` | <https://ndi2026.picokeebs.fr/log> | Ce que chaque merge sur `main` a mis en ligne | Toyota (traçabilité) |
+| terminal | `curl -sL --max-time 10 https://ndi2026.picokeebs.fr/` | Le même cockpit en texte sur 80 colonnes ; l'accueil liste les commandes | curl-moi ça |
 
 `/voyage`, `/montre` et `/hq` partagent leur état entre les onglets d'un même navigateur : ouvrez-les côte à côte. Le compte choisi sur `/acces` vaut pour tout l'onglet (session propre à l'onglet) : la barre commune affiche qui est connecté.
 
