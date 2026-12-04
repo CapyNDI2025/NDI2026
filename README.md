@@ -82,12 +82,12 @@ Miroir de secours, à n'utiliser que si la production ne répond pas : <https://
 | Écran | Lien | Ce qu'on y fait | Défi |
 |---|---|---|---|
 | `/` | <https://ndi2026.picokeebs.fr/> | Accueil du cockpit : il s'adapte au compte connecté dans l'onglet et mène aux autres écrans | Sujet national |
-| `/voyage` | <https://ndi2026.picokeebs.fr/voyage> | La journée de Léa en 6 étapes : check-lists, paquetage, sorties, constantes | Sujet national |
+| `/voyage` | <https://ndi2026.picokeebs.fr/voyage> | La journée de Léa en 6 étapes : check-lists, paquetage, sorties, constantes. Compte d'expédition actif requis, ou « Explorer en démo avec Léa Martin » | Sujet national |
 | `/montre` | <https://ndi2026.picokeebs.fr/montre> | Le jumeau numérique de la montre NamibPulse X1 et « Simuler un dépassement » | Ctrl+Alt+Lab |
 | `/hq` | <https://ndi2026.picokeebs.fr/hq> | Star Command, le QG : constantes, alertes de la montre, équipe d'expédition | Sujet national |
 | `/acces` | <https://ndi2026.picokeebs.fr/acces> | Connexion, demande d'accès, validation par le QG, cycle de vie du compte | Jour 1 → Dernier jour |
 | `/decathlon` | <https://ndi2026.picokeebs.fr/decathlon> | La fiche produit Caméléon, d'un article à l'autre | Description Produit Caméléon |
-| `/log` | <https://ndi2026.picokeebs.fr/log> | Ce que chaque merge sur `main` a mis en ligne | Toyota (traçabilité) |
+| `/log` | <https://ndi2026.picokeebs.fr/log> | Ce que chaque merge sur `main` a mis en ligne. Réservé à l'administration du QG (Camille Durand) | Toyota (traçabilité) |
 | terminal | `curl -sL --max-time 10 https://ndi2026.picokeebs.fr/` | Le même cockpit en texte sur 80 colonnes ; l'accueil liste les commandes | curl-moi ça |
 
 `/voyage`, `/montre` et `/hq` partagent leur état entre les onglets d'un même navigateur : ouvrez-les côte à côte. Le compte choisi sur `/acces` vaut pour tout l'onglet (session propre à l'onglet) : la barre commune affiche qui est connecté.
