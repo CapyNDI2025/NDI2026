@@ -19,8 +19,8 @@
   padding: 16px;
   background-color: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
+  border-radius: var(--cockpit-radius);
+  box-shadow: var(--cockpit-shadow);
   font-size: 14px;
   line-height: 1.5;
 }
