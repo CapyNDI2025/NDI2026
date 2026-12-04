@@ -36,13 +36,13 @@ type Audience = CockpitVisitor['kind'] | 'guest'
 
 /** Le chef de mission suit son équipe (LeadView de /acces : arrivées, prises en main, départs) ; /hq est la télémétrie de Léa. */
 const BY_AUDIENCE: Readonly<Record<Audience, Omit<CockpitWelcome, 'greeting'>>> = {
-  guest: { message: "Entrez avec un compte de démo : Léa sur le terrain, Sacha à la tête de l'équipe, Camille au QG.", cta: { label: 'Se connecter', href: '/acces' }, tiles: ['acces', 'voyage', 'montre', 'hq', 'terminal', 'decathlon'] },
-  member: { message: 'Jour 47 dans le Namib : votre check-list et votre paquetage vous attendent.', cta: { label: 'Reprendre ma traversée', href: '/voyage' }, tiles: ['voyage', 'montre', 'decathlon', 'terminal', 'hq', 'acces'] },
-  lead: { message: 'Votre équipe vous attend : arrivées à accueillir, prises en main à relancer, départs à préparer.', cta: { label: 'Suivre mon équipe', href: '/acces' }, tiles: ['acces', 'hq', 'voyage', 'montre', 'terminal', 'decathlon'] },
-  admin: { message: "Star Command veille sur Léa et sur les demandes d'accès de l'expédition.", cta: { label: 'Ouvrir Star Command', href: '/hq' }, tiles: ['hq', 'acces', 'montre', 'voyage', 'terminal', 'decathlon'] },
-  pending: { message: "Votre demande est en cours d'examen par le QG : un message vous attendra dès sa validation.", cta: { label: 'Suivre ma demande', href: '/acces' }, tiles: ['acces', 'voyage', 'decathlon', 'terminal', 'montre', 'hq'] },
-  paused: { message: 'Votre accès est en pause : le QG vous recontactera. Vos données restent conservées.', cta: { label: "Voir l'état de mon compte", href: '/acces' }, tiles: ['acces', 'decathlon', 'voyage', 'terminal', 'montre', 'hq'] },
-  closed: { message: "Ce compte n'ouvre plus la traversée : la demande a été refusée ou le compte est fermé. Son dossier et la suite possible sont dans « Accès ».", cta: { label: 'Voir mon dossier', href: '/acces' }, tiles: ['acces', 'decathlon', 'terminal', 'voyage', 'montre', 'hq'] },
+  guest: { message: "Entrez avec un compte de démo : Léa sur le terrain, Sacha à la tête de l'équipe, Camille au QG.", cta: { label: 'Se connecter', href: '/acces' }, tiles: ['acces', 'voyage', 'montre', 'hq', 'decathlon', 'terminal'] },
+  member: { message: 'Jour 47 dans le Namib : votre check-list et votre paquetage vous attendent.', cta: { label: 'Reprendre ma traversée', href: '/voyage' }, tiles: ['voyage', 'montre', 'decathlon', 'hq', 'acces', 'terminal'] },
+  lead: { message: 'Votre équipe vous attend : arrivées à accueillir, prises en main à relancer, départs à préparer.', cta: { label: 'Suivre mon équipe', href: '/acces' }, tiles: ['acces', 'hq', 'voyage', 'montre', 'decathlon', 'terminal'] },
+  admin: { message: "Star Command veille sur Léa et sur les demandes d'accès de l'expédition.", cta: { label: 'Ouvrir Star Command', href: '/hq' }, tiles: ['hq', 'acces', 'montre', 'voyage', 'decathlon', 'terminal'] },
+  pending: { message: "Votre demande est en cours d'examen par le QG : un message vous attendra dès sa validation.", cta: { label: 'Suivre ma demande', href: '/acces' }, tiles: ['acces', 'voyage', 'decathlon', 'montre', 'hq', 'terminal'] },
+  paused: { message: 'Votre accès est en pause : le QG vous recontactera. Vos données restent conservées.', cta: { label: "Voir l'état de mon compte", href: '/acces' }, tiles: ['acces', 'decathlon', 'voyage', 'montre', 'hq', 'terminal'] },
+  closed: { message: "Ce compte n'ouvre plus la traversée : la demande a été refusée ou le compte est fermé. Son dossier et la suite possible sont dans « Accès ».", cta: { label: 'Voir mon dossier', href: '/acces' }, tiles: ['acces', 'decathlon', 'voyage', 'montre', 'hq', 'terminal'] },
 }
 
 /** Salut, appel à l'action et ordre des tuiles selon le visiteur. */
