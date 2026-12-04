@@ -27,7 +27,7 @@ describe('WatchTwinView', () => {
 
     expect(screen.getByText('Cockpit numérique portable — Ctrl+Alt+Lab')).toBeInTheDocument()
     const card = screen.getByRole('region', { name: 'Fiche de la montre' })
-    expect(within(card).getByText('Ce qu’elle mesure').nextElementSibling).toHaveTextContent(/pouls.+eau.+énergie.+vigilance/)
+    expect(within(card).getByText('Ce qu’elle mesure').nextElementSibling).toHaveTextContent(/pouls.+eau.+énergie.+vigilance.+température de l’air/)
     expect(within(card).getByText('Où on la porte').nextElementSibling).toHaveTextContent(/poignet de Léa/)
     expect(within(card).getByText('À quoi elle sert').nextElementSibling).toHaveTextContent(/prévient le QG sans intervention humaine/)
   })
