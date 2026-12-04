@@ -103,7 +103,7 @@ export function HqSpace({
       </h2>
       <div className={styles.layout}>
         <section aria-label="File des demandes">
-          <AdminQueue accounts={accounts} selectedId={selected?.id ?? null} onSelect={handleSelect} />
+          <AdminQueue accounts={accounts} selectedId={selected?.id ?? null} onSelect={handleSelect} now={now} />
         </section>
         <section className={shared.stack} aria-label="Fiche de la demande">
           <output className={shared.muted}>

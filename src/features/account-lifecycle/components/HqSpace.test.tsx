@@ -55,6 +55,12 @@ describe('HqSpace', () => {
     expect(screen.getByText(/Seule dans le Namib/)).toBeInTheDocument()
   })
 
+  it('ages the queue badges on the demo clock, not on the mount time', () => {
+    setup(ADMIN, [makeAccount({ id: 'account-1', createdAt: NOW - 5 * 3_600_000 })])
+
+    expect(screen.getByText('en attente depuis 5 h 0 min')).toHaveAttribute('data-level', 'warn')
+  })
+
   it('changes the sheet when another request is selected', async () => {
     const user = userEvent.setup()
     setup()
