@@ -18,25 +18,26 @@ NamibPulse accompagne un explorateur seul pendant 121 jours dans le désert du N
 
 | Axe du sujet national | Ce que fait l'application | Où |
 |---|---|---|
-| 1. Check-lists, planification et suivi | Journée en 6 étapes : Camp, Sac 4x4, Dune Est, Cagnard, Cap Erg, Hélisurface. Check-list du camp (panneaux solaires, éolienne, périmètre) et du sac (gourdes, rations, connectique, secours), choix de la sortie (Recon 3 h ou Raid 4 j), batterie du matériel connecté. « VALIDER » refuse l'étape et dit ce qui manque. Bilan à l'arrivée : distance, pic de pouls, eau bue. | `/` : `JourneyPathView`, `StepSheet`, `simulation.ts` (`canCompleteStep`) |
-| 2. Cockpit numérique portable | Bandeau permanent en haut de l'écran : pouls, eau, énergie, température, état d'alerte ; un appui ouvre la montre. Étape Cap Erg : cap, coordonnées GPS et température (valeurs simulées), boutons qui déclenchent une alerte orage ou vipère, avec la consigne en plein écran puis la confirmation de mise en sécurité. | `/` : `WatchHudBar`, `StepSheet`, `simulation.ts` (`triggerEnvHazard`) |
+| 1. Check-lists, planification et suivi | Journée en 6 étapes : Camp, Sac 4x4, Dune Est, Cagnard, Cap Erg, Hélisurface. Check-list du camp (panneaux solaires, éolienne, périmètre) et du sac (gourdes, rations, connectique, secours), choix de la sortie (Recon 3 h ou Raid 4 j), batterie du matériel connecté. « VALIDER » refuse l'étape et dit ce qui manque. Bilan à l'arrivée : distance, pic de pouls, eau bue. | `/voyage` : `JourneyPathView`, `StepSheet`, `simulation.ts` (`canCompleteStep`) |
+| 2. Cockpit numérique portable | Bandeau permanent en haut de l'écran : pouls, eau, énergie, température, état d'alerte ; un appui ouvre la montre. Étape Cap Erg : cap, coordonnées GPS et température (valeurs simulées), boutons qui déclenchent une alerte orage ou vipère, avec la consigne en plein écran puis la confirmation de mise en sécurité. | `/voyage` : `WatchHudBar`, `StepSheet`, `simulation.ts` (`triggerEnvHazard`) |
 | 3. Télé-assistance vie | L'eau et l'énergie baissent chaque seconde, plus vite pendant l'effort. Au-delà d'un seuil (pouls > 130, eau < 30 %, énergie < 25 %), une alerte s'affiche ; respiration guidée, boire ou manger ramènent la constante dans le vert. Le scénario « Immobilité 15 s » ouvre « Tout va bien ? » : sans réponse en 15 s, l'écran affiche « SOS transmis au QG » avec la position. Le QG voit, dans un autre onglet du même navigateur, pouls, tracé ECG, constantes, progression et journal des événements. | `/montre` : `WatchTwinView` ; `/hq` : `StarCommandLiveView` ; `simulation.ts` (`tickWatchSimulation`) |
 | 4. Ergonomie en état de fatigue extrême | Une seule étape affichée à la fois, avec un seul bouton de validation. Boutons d'action d'au moins 52 px de haut, cases de check-list de 58 px, nœuds du chemin de 78 px. La mascotte QrX16 donne la prochaine action en une phrase. « Tout va bien ? » se confirme en glissant le doigt, pas d'un simple appui. Bip et vibration sur alerte, si l'appareil le permet. Palette claire et contrastée prévue pour le plein soleil ; avec `prefers-reduced-motion`, le tracé ECG et le battement du cœur s'arrêtent. Sur `/acces`, le bouton « Mode fatigue » agrandit l'interface, impose des cibles de 44 px, renforce le texte secondaire et coupe toutes les animations. | `pulse.module.css`, `simulation.ts` (`getPulseMascot`), `SlideToConfirm`, `namib-flow/feedback.ts`, `src/styles/tokens.css`, `src/features/comfort/` |
 
 ### Les écrans
 
-- `/` : le chemin de la journée, vu par l'explorateur sur son téléphone.
+- `/` : l'accueil du cockpit, qui s'adapte au compte connecté dans l'onglet (salut, rôle, appel à l'action, ordre des axes du sujet).
+- `/voyage` : le chemin de la journée, vu par l'explorateur sur son téléphone.
 - `/montre` : le jumeau numérique de la montre NamibPulse X1, avec le bouton « Simuler un dépassement » (stress, soif, faim, immobilité).
 - `/hq` : Star Command, la vue du QG, en lecture seule.
 - `/acces` : le parcours « Jour 1 → Dernier jour » d'un membre d'expédition, de la demande d'accès à la fermeture programmée de son compte.
 - `/log` : le journal des déploiements, ce que chaque merge sur `main` a mis en ligne, jour par jour : description de la PR, commits apportés avec leur heure, et version actuellement en ligne.
 
-`/`, `/montre` et `/hq` partagent le même état.
+`/voyage`, `/montre` et `/hq` partagent le même état.
 
 ### Parcours de démonstration
 
-1. Ouvrir `/` et `/hq` dans deux onglets du même navigateur.
-2. Sur `/`, valider Camp puis Sac 4x4 : « VALIDER » refuse tant qu'une case reste vide.
+1. Ouvrir `/voyage` et `/hq` dans deux onglets du même navigateur.
+2. Sur `/voyage`, valider Camp puis Sac 4x4 : « VALIDER » refuse tant qu'une case reste vide.
 3. Ouvrir Dune Est : le pouls passe à 142 BPM et l'étape reste bloquée. « RESPIRER / SE CALMER » le ramène sous 100 BPM.
 4. Ouvrir la montre (bandeau du haut), choisir « Immobilité 15 s » puis « SIMULER UN DÉPASSEMENT ». Revenir au chemin et glisser pour confirmer, ou laisser le délai expirer et voir « SOS TRANSMIS » sur `/hq`.
 
@@ -48,7 +49,7 @@ NamibPulse accompagne un explorateur seul pendant 121 jours dans le désert du N
 
 ### Architecture
 
-- **Front** : React 19 et TypeScript, construit par Vite. NamibPulse (`/`, `/montre`, `/hq`) tourne entièrement dans le navigateur : l'état est gardé dans `localStorage` et partagé entre onglets par `BroadcastChannel` (`src/lib/tab-sync.ts`). Il ne passe pas par le serveur.
+- **Front** : React 19 et TypeScript, construit par Vite. NamibPulse (`/voyage`, `/montre`, `/hq`) tourne entièrement dans le navigateur : l'état est gardé dans `localStorage` et partagé entre onglets par `BroadcastChannel` (`src/lib/tab-sync.ts`). Il ne passe pas par le serveur.
 - **Serveur** : Node 22 sans dépendance npm (`node:http`, TypeScript exécuté directement, dossier `server/`). Il sert le front, l'API `/api/lifecycle/*` et un flux temps réel SSE (`/api/lifecycle/stream`) qui diffuse l'état de `/acces` à chaque changement. Il réutilise la machine à états du front (`src/features/account-lifecycle/engine.ts`). Santé : `/healthz` et `/api/health` (révision en ligne).
 - **Données** : SQLite intégré (`node:sqlite`), requêtes préparées et migrations versionnées, dans le volume `/app/data`. Si l'API ne répond pas, `/acces` bascule sur une démo locale dans le navigateur.
 - **Livraison** : `Dockerfile.prod` (Node 22 alpine épinglé par digest, utilisateur non-root `node`, `HEALTHCHECK`). Chaque push sur `main` relance `npm run check` et l'audit des dépendances, puis publie l'image sur GHCR (`latest` et `sha-<commit>`). Watchtower sur le VPS, ou une tâche cron sur l'instance de test, la met en ligne : voir [DEPLOY.md](DEPLOY.md).
@@ -61,7 +62,7 @@ NamibPulse accompagne un explorateur seul pendant 121 jours dans le désert du N
 docker compose up
 ```
 
-L'application est servie sur <http://localhost:5173> (service `web`, qui attend que l'API soit saine). Les écrans `/`, `/montre`, `/hq`, `/acces` et `/log` sont décrits dans [Les écrans](#les-écrans). L'image de production est publiée sur GHCR à chaque push sur `main` : voir [DEPLOY.md](DEPLOY.md). L'instance de test n'est joignable que depuis le tailnet de l'équipe.
+L'application est servie sur <http://localhost:5173> (service `web`, qui attend que l'API soit saine). Les écrans `/`, `/voyage`, `/montre`, `/hq`, `/acces` et `/log` sont décrits dans [Les écrans](#les-écrans). L'image de production est publiée sur GHCR à chaque push sur `main` : voir [DEPLOY.md](DEPLOY.md). L'instance de test n'est joignable que depuis le tailnet de l'équipe.
 
 ### Comptes de test de `/acces`
 
