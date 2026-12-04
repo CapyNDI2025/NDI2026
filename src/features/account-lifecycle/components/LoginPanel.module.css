@@ -1,12 +1,37 @@
 .notice {
   margin: 0;
-  padding: 12px 14px;
-  border-left: 4px solid var(--cockpit-teal);
-  border-radius: var(--cockpit-radius);
-  background-color: var(--surface-hover);
-  color: var(--text);
+  max-width: 60ch;
+  color: var(--text-muted);
   font-size: 14px;
   line-height: 1.5;
+}
+
+.notice strong {
+  color: var(--text);
+}
+
+/* Les comptes forment une liste à filets, comme un annuaire, plutôt qu'une pile de cartes. */
+.accounts {
+  --list-gap: 0;
+
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--cockpit-radius);
+}
+
+.accounts li + li {
+  border-top: 1px solid var(--border);
+}
+
+.accounts button {
+  border: 0;
+  border-radius: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .accounts button:hover {
+    background-color: var(--surface-hover);
+  }
 }
 
 .heading {
