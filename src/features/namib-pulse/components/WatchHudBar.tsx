@@ -8,7 +8,7 @@ interface WatchHudBarProps {
   readonly onOpenWatch: () => void
 }
 
-/** Permanent top bar with the live NamibPulse X1 vitals and a dedicated button to open /montre. */
+/** Permanent top bar with the live NamibPulse X1 vitals and a dedicated button to open /montre. Only the beating heart and the watch keep an icon: water and energy are spelled out. */
 export function WatchHudBar({ state, onOpenWatch }: WatchHudBarProps) {
   const { watch, activeAlert, deadMan } = state
   const beatDuration = `${Number((60 / Math.max(40, watch.bpm)).toFixed(2))}s`
@@ -26,15 +26,9 @@ export function WatchHudBar({ state, onOpenWatch }: WatchHudBarProps) {
         <span><span className={styles.srOnly}>Pouls </span>{watch.bpm}<span className={styles.srOnly}> BPM</span></span>
       </span>
 
-      <span className={`${styles.hudPill} ${waterClass}`}>
-        <MetricIcon kind="drop" />
-        <span><span className={styles.srOnly}>Eau </span>{formatPercent(watch.hydrationPct)}</span>
-      </span>
+      <span className={`${styles.hudPill} ${waterClass}`}>Eau {formatPercent(watch.hydrationPct)}</span>
 
-      <span className={`${styles.hudPill} ${energyClass}`}>
-        <MetricIcon kind="bolt" />
-        <span><span className={styles.srOnly}>Énergie </span>{formatPercent(watch.energyPct)}</span>
-      </span>
+      <span className={`${styles.hudPill} ${energyClass}`}>Énergie {formatPercent(watch.energyPct)}</span>
 
       <span className={`${styles.hudPill} ${qgAlert ? styles.hudDanger : styles.hudOk}`}>
         {qgAlert ? 'ALERTE' : 'QG OK'}
