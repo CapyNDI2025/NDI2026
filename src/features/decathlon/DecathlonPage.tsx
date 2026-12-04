@@ -5,6 +5,7 @@ import { DECATHLON_CATALOG } from './catalog.ts'
 import { DecathlonToolbar, ProductVisual } from './DecathlonControls.tsx'
 import { ProductMainCard, SecondaryModules, type ResolvedSelection } from './DecathlonModules.tsx'
 import { initialArticle } from './gearLink.ts'
+import { WatchDemoLink } from './WatchDemoLink.tsx'
 import {
   buildAdaptedCopy,
   buildVisualTheme,
@@ -181,6 +182,7 @@ export function DecathlonPage(): ReactElement {
               onResetSimplify={resetSimplification}
               t={t}
             />
+            <WatchDemoLink productId={product.id} />
           </div>
         </div>
 
