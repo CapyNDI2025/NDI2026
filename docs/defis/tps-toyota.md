@@ -8,7 +8,7 @@
 | Classement du défi (mis à jour toutes les 15 min) | https://haingue.github.io/nuitdelinfo2026/ |
 | Énoncé et barème | https://github.com/Haingue/nuitdelinfo2026 |
 | Produit livré | https://ndi2026.picokeebs.fr/ (NamibPulse, sujet national 2018) |
-| Ce que chaque merge a mis en ligne | https://ndi2026.picokeebs.fr/log |
+| Ce que chaque merge a mis en ligne | https://ndi2026.picokeebs.fr/log (compte admin : se connecter sur `/acces` comme Camille Durand) |
 
 L'évaluation est continue et automatique : chaque push sur `main` déclenche l'usine qualité du défi.
 
@@ -57,7 +57,7 @@ Règles de code tenues pour Sonar (voir [AGENTS.md](../../AGENTS.md)) : aucun `a
 ## Amélioration continue
 
 - [KAIZEN.md](../../KAIZEN.md) : le journal des itérations de la nuit, chacune décrite par un problème, une contre-mesure et une mesure.
-- `/log` : ce que chaque merge sur `main` a mis en ligne, avec la version actuellement déployée (`/api/health` renvoie la révision).
+- `/log` : ce que chaque merge sur `main` a mis en ligne, avec la version actuellement déployée (`/api/health` renvoie la révision). L'écran est réservé à l'administration du QG : se connecter d'abord sur `/acces` comme Camille Durand.
 - Livraison continue par tirage : l'instance publique déploie l'image `sha-<commit>` de `main` dès que la CI l'a publiée, et revient à la version précédente si la nouvelle n'est pas saine ([DEPLOY.md](../../DEPLOY.md)).
 
 ## Lien avec le sujet
