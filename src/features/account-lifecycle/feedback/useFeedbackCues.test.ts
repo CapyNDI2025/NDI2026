@@ -33,6 +33,22 @@ function setup(first: LifecycleSnapshot = snapshot(pause('n0')), load?: Lifecycl
   return { client, ctx: mock, createContext, emit, unsubscribe }
 }
 
+interface MountOptions {
+  readonly signedIn?: boolean
+  readonly soundOn?: boolean
+}
+
+/** Monte le hook sur un client factice et laisse passer le premier chargement. */
+async function mount({ signedIn = true, soundOn = true }: MountOptions = {}) {
+  if (signedIn) writeSession(sessionStorage, { userId: USER })
+  if (soundOn) sessionStorage.setItem(SOUND_KEY, 'true')
+  const harness = setup()
+  const { client, createContext } = harness
+  const hook = renderHook(() => useFeedbackCues({ client, storage: sessionStorage, createContext }))
+  await act(() => Promise.resolve())
+  return { ...harness, ...hook }
+}
+
 describe('useFeedbackCues', () => {
   afterEach(() => {
     sessionStorage.clear()
@@ -63,11 +79,7 @@ describe('useFeedbackCues', () => {
   })
 
   it('plays only for a new notification of the signed-in user, never on the first load', async () => {
-    writeSession(sessionStorage, { userId: USER })
-    sessionStorage.setItem(SOUND_KEY, 'true')
-    const { client, ctx, createContext, emit } = setup()
-    renderHook(() => useFeedbackCues({ client, storage: sessionStorage, createContext }))
-    await act(() => Promise.resolve())
+    const { ctx, emit } = await mount()
     expect(ctx.createOscillator).not.toHaveBeenCalled()
 
     await emit(snapshot(pause('n0')))
@@ -79,10 +91,7 @@ describe('useFeedbackCues', () => {
   })
 
   it('stays silent while disabled but still learns the seen ids', async () => {
-    writeSession(sessionStorage, { userId: USER })
-    const { client, ctx, createContext, emit } = setup()
-    const { result } = renderHook(() => useFeedbackCues({ client, storage: sessionStorage, createContext }))
-    await act(() => Promise.resolve())
+    const { ctx, emit, result } = await mount({ soundOn: false })
 
     await emit(snapshot(pause('n0'), pause('n1')))
     expect(ctx.createOscillator).not.toHaveBeenCalled()
@@ -93,14 +102,10 @@ describe('useFeedbackCues', () => {
   })
 
   it('vibrates unless the user asks for reduced motion', async () => {
-    writeSession(sessionStorage, { userId: USER })
-    sessionStorage.setItem(SOUND_KEY, 'true')
     const vibrate = vi.fn<(pattern: number[]) => boolean>(() => true)
     vi.stubGlobal('navigator', { vibrate })
     vi.stubGlobal('matchMedia', vi.fn<() => { matches: boolean }>(() => ({ matches: false })))
-    const { client, createContext, emit } = setup()
-    renderHook(() => useFeedbackCues({ client, storage: sessionStorage, createContext }))
-    await act(() => Promise.resolve())
+    const { emit } = await mount()
 
     await emit(snapshot(pause('n0'), pause('n1')))
     expect(vibrate).toHaveBeenCalledWith([60, 60, 60])
@@ -112,10 +117,7 @@ describe('useFeedbackCues', () => {
   })
 
   it('plays nothing for a visitor', async () => {
-    sessionStorage.setItem(SOUND_KEY, 'true')
-    const { client, ctx, createContext, emit } = setup()
-    renderHook(() => useFeedbackCues({ client, storage: sessionStorage, createContext }))
-    await act(() => Promise.resolve())
+    const { ctx, emit } = await mount({ signedIn: false })
     await emit(snapshot(pause('n0'), pause('n1')))
     expect(ctx.createOscillator).not.toHaveBeenCalled()
   })
