@@ -61,7 +61,8 @@ describe('cardPattern', () => {
   it('draws three closed dune layers spanning the whole card width', () => {
     const { dunes } = cardPattern('lea.martin')
     expect(dunes).toHaveLength(3)
-    for (const dune of dunes) {
+    expect(dunes.map((dune) => dune.opacity)).toEqual([0.3, 0.6, 1])
+    for (const { d: dune } of dunes) {
       expect(dune).toMatch(/^M-?[\d.]+ 300V[\d.]+(C[\d. -]+){6}V300Z$/)
       const [start, , firstY, ...rest] = numbersOf(dune)
       const curves = rest.slice(0, -1)

@@ -1,42 +1,15 @@
 import { formatDate, isoDateToEpoch } from './format.ts'
 import { EQUIPMENT_LABELS, EXPEDITION_ROLE_LABELS } from './labels.ts'
-import type { Account, EquipmentId } from './types.ts'
+import type { Account } from './types.ts'
 
 /** Dimensions de la carte d'expédition, en unités SVG (format carte bancaire agrandi). */
 export const CARD_WIDTH = 480
 export const CARD_HEIGHT = 300
 
-const DUNE_LAYERS = [
-  { baseline: 236, amplitude: 40 },
-  { baseline: 262, amplitude: 32 },
-  { baseline: 290, amplitude: 24 },
-] as const
 const DUNE_CRESTS = 5
-const STAR_COUNT = 6
-const SKY = { left: 324, top: 58, width: 132, height: 92 } as const
+const DUNE_OPACITIES = [0.3, 0.6, 1] as const
 /** Propriétés résolues depuis les jetons CSS pour que le fichier téléchargé se suffise à lui-même. */
-const PAINT_PROPERTIES = ['fill', 'stroke', 'color', 'opacity', 'font-family', 'font-size', 'font-weight', 'letter-spacing'] as const
-
-export interface Star {
-  readonly x: number
-  readonly y: number
-  readonly r: number
-}
-
-export interface CardPattern {
-  readonly dunes: readonly string[]
-  readonly stars: readonly Star[]
-  readonly constellation: string
-}
-
-export interface CardFacts {
-  readonly name: string
-  readonly login: string
-  readonly role: string
-  readonly number: string
-  readonly mission: string
-  readonly equipment: readonly EquipmentId[]
-}
+const PAINT_PROPERTIES = ['fill', 'stroke', 'color', 'opacity', 'font-family'] as const
 
 type StyleSource = (element: Element) => Pick<CSSStyleDeclaration, 'getPropertyValue'>
 
@@ -78,16 +51,16 @@ function dunePath(random: () => number, baseline: number, amplitude: number): st
   return `${path}V${CARD_HEIGHT}Z`
 }
 
-/** Motif génératif unique et déterministe d'un identifiant : trois dunes et une constellation. */
-export function cardPattern(seed: string): CardPattern {
+/** Motif génératif unique et déterministe d'un identifiant : trois dunes et une constellation dans le ciel. */
+export function cardPattern(seed: string) {
   const random = seededRandom(hashString(seed))
-  const stars = Array.from({ length: STAR_COUNT }, () => ({
-    x: round(SKY.left + random() * SKY.width),
-    y: round(SKY.top + random() * SKY.height),
+  const stars = Array.from({ length: 6 }, () => ({
+    x: round(324 + random() * 132),
+    y: round(58 + random() * 92),
     r: round(1.2 + random() * 1.6),
   })).toSorted((a, b) => a.x - b.x)
   return {
-    dunes: DUNE_LAYERS.map(({ baseline, amplitude }) => dunePath(random, baseline, amplitude)),
+    dunes: DUNE_OPACITIES.map((opacity, layer) => ({ opacity, d: dunePath(random, 236 + 27 * layer, 40 - 8 * layer) })),
     stars,
     constellation: stars.map((star, index) => `${index === 0 ? 'M' : 'L'}${star.x} ${star.y}`).join(''),
   }
@@ -104,7 +77,7 @@ function displayDate(iso: string): string {
   return epoch === null ? iso : formatDate(epoch)
 }
 
-export function cardFacts(account: Account, login: string): CardFacts {
+export function cardFacts(account: Account, login: string) {
   const { request } = account
   return {
     name: request.fullName,
@@ -116,12 +89,12 @@ export function cardFacts(account: Account, login: string): CardFacts {
   }
 }
 
+export type CardFacts = Readonly<ReturnType<typeof cardFacts>>
+
 /** Équivalent texte complet de la carte, pour les lecteurs d'écran et le `<title>` du fichier. */
 export function cardLabel(facts: CardFacts): string {
-  const equipment =
-    facts.equipment.length === 0
-      ? 'aucun équipement déclaré'
-      : `équipement : ${facts.equipment.map((id) => EQUIPMENT_LABELS[id]).join(', ')}`
+  const items = facts.equipment.map((id) => EQUIPMENT_LABELS[id]).join(', ')
+  const equipment = items === '' ? 'aucun équipement déclaré' : `équipement : ${items}`
   return `Carte d'expédition de ${facts.name}, identifiant ${facts.login}, ${facts.role}, membre n° ${facts.number}, mission ${facts.mission}, ${equipment}.`
 }
 
@@ -132,11 +105,7 @@ export function cardFileName(login: string): string {
 const ratio = (offset: number, size: number) => (size > 0 ? Math.min(1, Math.max(0, offset / size)) : 0.5)
 
 /** Position du pointeur dans la carte, de 0 à 1 sur chaque axe (centre si la boîte est vide). */
-export function pointerRatio(
-  clientX: number,
-  clientY: number,
-  box: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>,
-): { readonly x: number; readonly y: number } {
+export function pointerRatio(clientX: number, clientY: number, box: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>) {
   return { x: ratio(clientX - box.left, box.width), y: ratio(clientY - box.top, box.height) }
 }
 
@@ -145,9 +114,7 @@ function withPaint(source: Element, getStyle: StyleSource): Element {
   const style = getStyle(source)
   const declarations = PAINT_PROPERTIES.map((name) => [name, style.getPropertyValue(name)] as const)
   const css = declarations.filter(([, value]) => value !== '').map(([name, value]) => `${name}:${value}`).join(';')
-  if (css !== '') {
-    copy.setAttribute('style', css)
-  }
+  copy.setAttribute('style', css)
   for (const child of source.childNodes) {
     copy.append(child instanceof Element ? withPaint(child, getStyle) : child.cloneNode())
   }
