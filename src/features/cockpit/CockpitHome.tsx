@@ -6,6 +6,7 @@ import { useComfortMode } from '../comfort/useComfortMode.ts'
 import styles from './CockpitHome.module.css'
 import { CockpitLink } from './CockpitLink.tsx'
 import { SatelliteTile, TileBody } from './CockpitTiles.tsx'
+import { ExplorerDiagram } from './ExplorerDiagram.tsx'
 import type { CockpitVisitor } from './types.ts'
 import { DEMO_ACCOUNTS, TILES, welcomeFor } from './welcome.ts'
 
@@ -59,11 +60,15 @@ export function CockpitHome({ visitor, onNavigate }: CockpitHomeProps) {
               </blockquote>
               <p>Léa Martin, traversée du Namib</p>
             </section>
+            <section className={styles.connected} aria-labelledby="cockpit-connected" style={{ animationDelay: '240ms' }}>
+              <h2 id="cockpit-connected" className={styles.heading}>L'explorateur connecté</h2>
+              <ExplorerDiagram />
+            </section>
             <section aria-labelledby="cockpit-axes">
               <h2 id="cockpit-axes" className={styles.heading}>Les axes du sujet</h2>
               <ul className={styles.tiles}>
                 {welcome.tiles.map((id, index) => (
-                  <li key={id} style={{ animationDelay: `${240 + index * 60}ms` }}>
+                  <li key={id} className={id === 'terminal' ? styles.wide : undefined} style={{ animationDelay: `${300 + index * 60}ms` }}>
                     {id === 'terminal' ? (
                       <SatelliteTile />
                     ) : (
