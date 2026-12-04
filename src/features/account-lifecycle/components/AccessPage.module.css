@@ -22,9 +22,26 @@
 }
 
 .page {
+  /*
+   * Hiérarchie propre à /acces (shared.module.css garde ses valeurs ailleurs) : panneaux à plat, bordés,
+   * sans ombre ; titres de section en casse normale ; boutons secondaires discrets pour laisser
+   * l'action principale, seule en aplat sarcelle, sortir du lot.
+   */
+  --panel-shadow: none;
+  --panel-radius: var(--cockpit-radius);
+  --section-title-color: var(--text);
+  --section-title-size: 22px;
+  --subsection-title-size: 17px;
+  --section-title-tracking: -0.01em;
+  --section-title-case: none;
+  --button-color: var(--text);
+  --button-border: var(--border-strong);
+  --button-border-width: 1px;
+
   display: flex;
   flex-direction: column;
   gap: 32px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* En-tête de l'écran : un titre franc, une phrase qui dit ce qui va se passer, pas de décor. */

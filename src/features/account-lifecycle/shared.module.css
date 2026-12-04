@@ -1,8 +1,8 @@
 .panel {
   background-color: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--cockpit-radius-lg);
-  box-shadow: var(--cockpit-shadow);
+  border-radius: var(--panel-radius, var(--cockpit-radius-lg));
+  box-shadow: var(--panel-shadow, var(--cockpit-shadow));
   padding: clamp(16px, 4vw, 24px);
   display: flex;
   flex-direction: column;
@@ -34,15 +34,15 @@
 /* Intertitres de section en capitales sarcelle, comme « CHECK-LIST, PLANIFICATION, SUIVI » dans le PDF. */
 h2.title,
 h3.title {
-  color: var(--cockpit-teal-ink);
-  font-size: 15px;
+  color: var(--section-title-color, var(--cockpit-teal-ink));
+  font-size: var(--section-title-size, 15px);
   font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: var(--section-title-tracking, 0.1em);
+  text-transform: var(--section-title-case, uppercase);
 }
 
 h3.title {
-  font-size: 13px;
+  font-size: var(--subsection-title-size, 13px);
 }
 
 .muted {
@@ -55,8 +55,8 @@ h3.title {
 .button {
   appearance: none;
   background-color: var(--surface);
-  color: var(--cockpit-teal-ink);
-  border: 2px solid var(--cockpit-teal-ink);
+  color: var(--button-color, var(--cockpit-teal-ink));
+  border: var(--button-border-width, 2px) solid var(--button-border, var(--cockpit-teal-ink));
   border-radius: 999px;
   min-height: 44px;
   padding: 8px 18px;
