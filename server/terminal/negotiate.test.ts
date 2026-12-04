@@ -32,16 +32,17 @@ describe('siteUrl', () => {
   it('ignores a missing or suspicious host', () => {
     expect(siteUrl({})).toBe('http://localhost:8080')
     expect(siteUrl({ host: 'evil.example/"; rm -rf' })).toBe('http://localhost:8080')
-    expect(siteUrl({ host: `${'a'.repeat(29)}.org` })).toBe('http://localhost:8080')
+    expect(siteUrl({ host: `${'a'.repeat(39)}.org` })).toBe('http://localhost:8080')
   })
 })
 
 describe('longest accepted host', () => {
-  it('keeps the longest command on screen within 80 columns', () => {
-    const site = siteUrl({ host: `${'a'.repeat(28)}.org:65535`, 'x-forwarded-proto': 'https' })
+  it('keeps the public Funnel address whole and its longest command within 80 columns', () => {
+    const host = 'pixelpostmortem-hq.tail2479d8.ts.net:10000'
+    const site = siteUrl({ host })
     const entry = { label: 'Santé', path: '/aventurier/1234/journee', form: 'action=sante&fatigue=frais&hydratation=bonne' }
 
-    expect(site).toBe(`https://${'a'.repeat(28)}.org:65535`)
+    expect(site).toBe(`https://${host}`)
     for (const line of commandLines(site, entry)) expect(4 + line.length).toBeLessThanOrEqual(80)
   })
 })
