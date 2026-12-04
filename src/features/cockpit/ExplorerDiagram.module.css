@@ -121,6 +121,28 @@
 }
 
 /*
+ * PC, schéma à côté du journal : marges intérieures resserrées et lecture en 14 px, pour que la plus longue
+ * (« Batteries du matériel 91 % ») tienne sur une ligne à 1 440 px.
+ */
+@media (min-width: 1100px) {
+  .figure {
+    padding: 24px;
+  }
+
+  .left {
+    padding-right: 4%;
+  }
+
+  .right {
+    padding-left: 4%;
+  }
+
+  .value {
+    font-size: 14px;
+  }
+}
+
+/*
  * Téléphone : les fils deviendraient illisibles entre des colonnes trop étroites. Les capteurs passent en deux
  * colonnes de fiches empilées (icône, domaine, lecture), sans fils : chaque texte garde toute la largeur de sa
  * colonne, donc aucun mot ne se coupe, même à 320 px. Léa ferme le schéma sur toute la largeur.

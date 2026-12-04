@@ -239,7 +239,6 @@
 
 .tiles {
   grid-template-columns: minmax(0, 1fr);
-  grid-auto-flow: dense;
   gap: 0 32px;
   margin: 0;
   padding: 0;
@@ -247,8 +246,8 @@
 }
 
 /*
- * Une colonne sur téléphone, deux sur tablette, trois sur PC. La tuile terminal prend toute la rangée pour que la
- * commande curl reste lisible en entier ; « dense » remonte la tuile suivante dans le trou qu'elle laisserait.
+ * Une colonne sur téléphone, deux sur tablette, trois sur PC. La tuile terminal, toujours dernière de la liste
+ * (welcome.ts), prend toute la rangée pour que la commande curl reste lisible en entier.
  */
 @media (min-width: 640px) {
   .tiles {
