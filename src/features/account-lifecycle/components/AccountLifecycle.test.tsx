@@ -211,6 +211,18 @@ describe('AccountLifecycle', () => {
     expect(screen.getByRole('heading', { name: 'Connexion' })).not.toHaveFocus()
   })
 
+  it('hides the ring on a title focused after a click, keeps it after a keyboard switch', async () => {
+    const { user } = setup()
+    await user.click(await screen.findByRole('button', { name: /Léa Martin/ }))
+    expect(screen.getByRole('heading', { name: 'Bonjour Léa' })).toHaveAttribute('data-pointer-focus')
+
+    screen.getByRole('button', { name: 'Changer de compte' }).focus()
+    await user.keyboard('{Enter}')
+    const title = screen.getByRole('heading', { name: 'Connexion' })
+    expect(title).toHaveFocus()
+    expect(title).not.toHaveAttribute('data-pointer-focus')
+  })
+
   it('reports a refused action in the alert region, then clears it when switching account', async () => {
     const { client, user } = setup({ userId: ADMIN.id })
     client.dispatch.mockRejectedValueOnce(new ClientError(403, 'forbidden'))
