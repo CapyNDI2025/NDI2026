@@ -34,5 +34,5 @@ echo "ℹ️  [TPS Init] Branche : $branch | Commits sur origin/main : $main_com
 if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
   echo "✅ Mode autonome GitHub actif (gh prêt)."
 else
-  echo "⚠️  [TPS Init] GitHub CLI non authentifié : installez 'gh' puis exécutez 'gh auth login' pour activer PR + merge auto."
+  echo "⚠️  [TPS Init] GitHub CLI absent ou non authentifié : PR à ouvrir et fusionner depuis l'interface web (« Create a merge commit »), ou 'gh auth login' pour le merge auto."
 fi
