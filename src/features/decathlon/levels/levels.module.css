@@ -1,6 +1,19 @@
 /* Ajouts « niveaux » de la fiche Decathlon : héritent des variables de .page (DecathlonPage.module.css). */
 .wide { margin-top: 16px; }
 
+.typo {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  margin-bottom: 4px;
+}
+.typoLabel { float: left; padding: 0; }
+.typoLabel,
 .source {
   font-family: var(--font-mono);
   font-size: 0.74rem;
@@ -8,6 +21,8 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+.typoStatus { color: var(--ink-muted); font-size: 0.85rem; }
+.typo button[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 
 .tableScroll {
   max-width: 100%;
