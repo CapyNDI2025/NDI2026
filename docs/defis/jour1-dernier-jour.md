@@ -154,16 +154,26 @@ Les boutons de l'horloge sont « +1 heure », « +1 jour » et « +3 jours » (`
 | Tests de composants | Un test par composant, dont l'accessibilité du focus et la garde contre la double soumission | `src/features/account-lifecycle/components/` |
 | Tests du serveur | Dépôt SQLite, routes REST, service, y compris le refus d'une base corrompue | `server/lifecycle/repository.test.ts`, `routes.test.ts`, `service.test.ts` |
 | Test d'intégration par HTTP | Parcours complet sur le vrai serveur : demande, prise en charge, pause et reprise, activation, fermeture programmée, rappel, fermeture, puis réinitialisation de la démo par l'admin | `server/lifecycle/flow.test.ts` |
-| Couverture | 100 % des instructions, branches, fonctions et lignes sur `src/features/account-lifecycle/` et `server/lifecycle/` | Commande ci-dessous |
+| Parcours complets par l'interface | Trois scénarios sur `/acces` (jsdom, deux onglets) : demande en 3 étapes, pause avec motif, reprise, validation, prise en main ; refus avec motif lu à la reconnexion ; fermeture programmée avec rappel et fermeture en direct, puis annulation. Ils sont stabilisés pour une machine chargée : saisie par collage (`pasteInto`), `userEvent.setup({ delay: null })` et délai local de 15 s sur les parcours les plus longs | `journey.test.tsx`, `journey-closure.test.tsx`, `src/test/journey-steps.ts` |
+| Journal des déploiements | La page `/log` liste chaque merge sur `main`, avec son type, sa PR et la mention « En ligne » pour la révision déployée. La CI exporte l'historique dans `public/changelog.json` à chaque déploiement | `src/features/changelog/`, `.github/workflows/deploy.yml` |
+| Couverture | 100 % des instructions (1233/1233), branches (569/569), fonctions (475/475) et lignes (1099/1099) sur `src/features/account-lifecycle/` et `server/lifecycle/` | Commandes ci-dessous |
 
-Mesure faite sur cette branche, avec Vitest et le fournisseur v8 :
+Mesures faites dans Docker, sur cette branche d'`origin/main` (commit `3da3272`), avec Vitest et le fournisseur v8 :
 
 ```
-npx vitest run --coverage \
+docker run --rm -v "$PWD":/app -v /app/node_modules -w /app ndi2026-web \
+  npx vitest run src/features/account-lifecycle server/lifecycle
+```
+
+Résultat : 46 fichiers de test et 736 tests réussis sur le module (client et serveur).
+
+```
+docker run --rm -v "$PWD":/app -v /app/node_modules -w /app ndi2026-web \
+  npx vitest run --coverage \
   --coverage.include='src/features/account-lifecycle/**' \
   --coverage.include='server/lifecycle/**'
 ```
 
-Résultat : 100 % sur chaque fichier de code (`.ts` et `.tsx`). Les feuilles de style et `types.ts` n'ont pas de code exécutable.
+Cette seconde commande lance toute la suite du dépôt (113 fichiers, 1097 tests réussis) et mesure la couverture du module : 100 % sur chaque fichier de code (`.ts` et `.tsx`). Les feuilles de style et `types.ts` n'ont pas de code exécutable.
 
-Le contrôle complet du dépôt est `npm run check` : lint, typecheck, tests avec couverture et build.
+Le contrôle complet du dépôt est `npm run check` : lint, typecheck, tests avec couverture et build. Il n'a pas été relancé pour cette mise à jour.
