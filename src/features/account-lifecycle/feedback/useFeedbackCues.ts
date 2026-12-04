@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { LifecycleClient, LifecycleSnapshot } from '../client.ts'
-import { attemptRead, attemptWrite, readSession } from '../session.ts'
+import { readSession } from '../session.ts'
 import { createAudioEngine, vibrate } from './audio.ts'
 import type { AudioContextLike } from './audio.ts'
 import { CUES, newCue, notificationIds } from './cues.ts'
-
-export const SOUND_KEY = 'ndi2026.account-lifecycle.sound'
+import { useSoundPreference } from './soundPreference.ts'
 
 type TabStorage = Pick<Storage, 'getItem' | 'setItem'>
 
@@ -28,10 +27,10 @@ const prefersReducedMotion = (): boolean =>
 /**
  * Joue un signal quand une nouvelle notification de décision arrive pour l'utilisateur connecté.
  * La comparaison porte sur les ids déjà vus (cumulés) : le premier instantané et les changements
- * de compte ne déclenchent rien. Désactivé par défaut, mémorisé par onglet.
+ * de compte ne déclenchent rien. Suit la préférence « Sons » unique de l'onglet (bouton du bandeau commun).
  */
 export function useFeedbackCues({ client, storage, createContext }: FeedbackCuesOptions): FeedbackCues {
-  const [enabled, setEnabled] = useState(() => attemptRead(() => storage.getItem(SOUND_KEY)) === 'true')
+  const { enabled, toggle: togglePreference } = useSoundPreference(storage)
   const engine = useMemo(() => createAudioEngine(createContext), [createContext])
   const enabledRef = useRef(enabled)
   const seen = useRef<ReadonlySet<string> | null>(null)
@@ -73,11 +72,9 @@ export function useFeedbackCues({ client, storage, createContext }: FeedbackCues
   }, [client, storage, engine])
 
   const toggle = useCallback(() => {
-    const next = !enabled
-    setEnabled(next)
-    attemptWrite(() => storage.setItem(SOUND_KEY, String(next)))
-    if (next) engine.unlock()
-  }, [enabled, storage, engine])
+    togglePreference()
+    if (!enabled) engine.unlock()
+  }, [enabled, togglePreference, engine])
 
   return { enabled, toggle }
 }
