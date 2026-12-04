@@ -30,7 +30,7 @@ Restitution : vidéo ou GIF de 2 min max, lien de l'application, 2 comptes de te
 - Accessibilité : `<label>` associé (via `useId`), `aria-live="polite"` sur les changements de statut, `aria-current="step"` sur l'étape courante, focus visible, navigation au clavier, bouton principal = texte `var(--bg)` sur `var(--accent)` (contraste ≥ 4.5:1).
 - Animations (skill `emil-design-eng`) : `transform` / `opacity` uniquement, ≤ 250 ms, `var(--ease-out)`, `:active` scale(0.97), survol derrière `@media (hover: hover) and (pointer: fine)`, `prefers-reduced-motion` respecté.
 - Vérification : `docker run --rm -v "$PWD:/app" -v /app/node_modules -w /app ndi2026-web npm run check` doit passer sans warning. Couverture ≥ 90 % par nouveau fichier.
-- Diff ≤ 300 lignes hors tests par PR. Conventional Commits `feat(lifecycle): …`, `test(lifecycle): …`.
+- Une responsabilité par PR (la limite de 300 lignes hors tests est retirée depuis la PR #162). Conventional Commits `feat(lifecycle): …`, `test(lifecycle): …`.
 
 ## Review Focus
 
