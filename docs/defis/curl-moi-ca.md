@@ -8,7 +8,7 @@ curl -sL --max-time 10 https://pixelpostmortem-hq.tail2479d8.ts.net:10000/
 
 C'est NamibPulse, le même site que dans le navigateur, servi par le même serveur Node et avec les mêmes données. Seul le client change. Dans l'histoire du site, c'est la **liaison satellite bas débit** : le cockpit de l'expédition en texte, pour un terminal au milieu du désert.
 
-> **Version décrite.** Cette page décrit le terminal après la fusion de la PR #168 (`feat/terminal-cockpit-coherence`). Cette PR apporte l'écran fixe par défaut, `?anime`, `?nocolor`, le nom NAMIBPULSE, les alias `/hq` et `/acces` et la route `GET /api/game/board`. Avant elle, l'accueil s'appelait « NAMIB FLOW » et l'animation était servie par défaut (`?fixe` pour l'écran fixe). Pour connaître la version en ligne : `curl -s https://pixelpostmortem-hq.tail2479d8.ts.net:10000/api/health` renvoie sa `revision`.
+> **Version décrite.** Cette page décrit le terminal de `main` depuis la fusion de la PR #168 (`feat/terminal-cockpit-coherence`), le 4/12 vers 05 h 30. Cette PR apporte l'écran fixe par défaut, `?anime`, `?nocolor`, le nom NAMIBPULSE, les alias `/hq` et `/acces` et la route `GET /api/game/board`. Avant elle, l'accueil s'appelait « NAMIB FLOW » et l'animation était servie par défaut (`?fixe` pour l'écran fixe). Pour connaître la version en ligne : `curl -s https://pixelpostmortem-hq.tail2479d8.ts.net:10000/api/health` renvoie sa `revision`.
 
 ## Comment le serveur reconnaît un terminal
 
@@ -30,7 +30,7 @@ Les commandes affichées à l'écran reprennent l'adresse par laquelle on est ve
 - **QG EN DIRECT** : le nombre de dossiers, d'actifs, d'attentes et de pauses, lus dans l'état partagé avec `/acces` ;
 - « Comment jouer » en 6 lignes, puis la commande « Créer son perso » ;
 - « Le même cockpit dans un navigateur » : `/montre`, `/hq` et `/acces`, avec les prénoms des comptes de démo ;
-- **Commandes** : la liste des écrans, chacun avec sa commande `curl` prête à copier.
+- **Commandes** : registre, salle du QG, création de son perso (puis sa journée sur `/aventurier/N/journee`), `?anime`, `?nocolor` et retour à l'accueil, chacun avec sa commande `curl` prête à copier.
 
 Chaque écran se termine par cette même liste de commandes (`commandsFooter` dans `menu.ts`). Le jury n'est donc jamais sans suite.
 
@@ -41,7 +41,7 @@ Chaque écran se termine par cette même liste de commandes (`commandsFooter` da
 | `curl -sL …/` | Accueil | Présentation, QG en direct, commandes |
 | `curl -sL …/equipe` (alias `…/acces`) | Registre de l'expédition | Les membres de l'expédition : les mêmes comptes que `/acces` sur le site, avec leur statut |
 | `curl -sL …/qg` (alias `…/hq`) | Salle du QG | Imprévus en cours, classement des aventuriers, interventions possibles |
-| `curl -sL …/aventurier/1` | Fiche de l'aventurier n°1 | Dossier, suivi de la demande, historique, décisions du QG possibles selon le statut |
+| `curl -sL …/aventurier/1` | Fiche de l'aventurier n°1 (Léa Martin dans la démo) | Dossier, suivi de la demande, historique, décisions du QG possibles selon le statut. Pour Léa, un rappel précise qu'elle vit son jour 47 sur sa montre (`/montre`) et que sa partie d'entraînement repart du jour 1 |
 | `curl -sL …/aventurier/1/journee` | Journée de l'aventurier n°1 | Jour en cours, constantes, imprévu éventuel, « Que faire maintenant » (commandes prêtes), derniers événements |
 
 `…` vaut `https://pixelpostmortem-hq.tail2479d8.ts.net:10000`. Un chemin inconnu répond 404 avec « Écran inconnu » et la liste des commandes. Une méthode autre que GET, HEAD ou un POST prévu répond 405. Les aventuriers sont numérotés dans l'ordre d'arrivée des comptes (`dossiers.ts`).
