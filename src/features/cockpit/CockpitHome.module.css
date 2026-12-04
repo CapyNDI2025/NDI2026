@@ -105,8 +105,14 @@
   transition: transform 160ms var(--ease-out);
 }
 
+.demoTitle {
+  padding-top: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .demo {
-  margin: 8px 0 0;
+  margin: 4px 0 0;
   padding-left: 20px;
   font-size: 14px;
   overflow-wrap: anywhere;
@@ -246,16 +252,23 @@
 .copy:focus-visible,
 .commandField:focus-visible,
 .tile:focus-visible {
-  outline: 3px solid var(--c-teal);
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 
+/* Sur le bandeau nuit, l'anneau passe au sarcelle clair (6,2:1) ; ailleurs, le sarcelle foncé tient le 3:1. */
+.cta:focus-visible {
+  outline-color: var(--c-teal);
+}
+
 /* Entrée échelonnée « depuis » seulement : sans animation (mode fatigue, mouvement réduit), tout reste à sa place. */
-.hero > *,
-.journal,
-.connected,
-.tiles > li {
-  animation: rise 520ms var(--ease-out) backwards;
+@media (prefers-reduced-motion: no-preference) {
+  .hero > *,
+  .journal,
+  .connected,
+  .tiles > li {
+    animation: rise 520ms var(--ease-out) backwards;
+  }
 }
 
 @keyframes rise {

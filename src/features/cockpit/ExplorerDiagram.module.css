@@ -28,13 +28,11 @@
   overflow: visible;
 }
 
-/* Trait d'épaisseur constante : le tiret (400 px, plus long que tout fil) part décalé, puis se trace jusqu'au centre. */
+/* pathLength=1 : un tiret de la longueur exacte du fil, décalé d'une longueur au départ, puis tracé jusqu'au centre. */
 .wires line {
   stroke: var(--c-teal);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-dasharray: 400;
-  vector-effect: non-scaling-stroke;
+  stroke-width: 0.6;
+  stroke-dasharray: 1;
   animation: wire 900ms var(--ease-out) backwards;
 }
 
@@ -122,7 +120,7 @@
 
 @keyframes wire {
   from {
-    stroke-dashoffset: 400;
+    stroke-dashoffset: 1;
   }
 }
 

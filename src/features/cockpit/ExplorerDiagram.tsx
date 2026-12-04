@@ -16,7 +16,7 @@ export function ExplorerDiagram() {
         <svg className={styles.wires} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {links.map((link, index) => {
             const start = wireStart(link)
-            return <line key={link.id} x1={start.x} y1={start.y} x2={50} y2={50} style={{ animationDelay: `${200 + index * 90}ms` }} />
+            return <line key={link.id} x1={start.x} y1={start.y} x2={50} y2={50} pathLength={1} style={{ animationDelay: `${200 + index * 90}ms` }} />
           })}
         </svg>
         {links.map((link) => (
