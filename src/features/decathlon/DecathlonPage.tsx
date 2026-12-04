@@ -18,6 +18,7 @@ import {
 import styles from './DecathlonPage.module.css'
 import { PackOriginBanner } from './PackOriginBanner.tsx'
 import { GravelGeometry } from './levels/GravelGeometry.tsx'
+import { PartnerHeader } from './levels/PartnerHeader.tsx'
 import { SecondLifePanel } from './levels/SecondLifePanel.tsx'
 import { TypographyControls } from './levels/TypographyControls.tsx'
 import { useTypography } from './levels/useTypography.ts'
@@ -133,6 +134,7 @@ export function DecathlonPage(): ReactElement {
         data-simplify-step={simplifyStep}
         style={typography.style}
       >
+        <PartnerHeader />
         <PackOriginBanner />
         <DecathlonToolbar
           productId={product.id}

@@ -46,3 +46,10 @@
 .lifeGrid p { margin: 0; }
 .lifeGrid > li[data-source='service'],
 .lifeGrid > li[data-source='conseil'] { border-inline-start: 3px solid var(--accent); }
+
+/* Cadre commun du cockpit (palette du sujet) ; l'orange reste celui de Decathlon. */
+.partner { margin-bottom: 16px; font-family: var(--cockpit-font); }
+.partnerKicker { margin: 0; color: var(--cockpit-teal-ink); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.partnerTitle { margin: 6px 0 8px; color: var(--cockpit-ink); font-size: clamp(1.5rem, 4vw, 2.2rem); font-weight: 800; line-height: 1.15; }
+.partnerTitle::after { content: ''; display: block; width: 56px; height: 4px; margin-top: 10px; border-radius: 2px; background: var(--accent); }
+.partnerIntro { margin: 0; max-width: 62ch; color: var(--cockpit-ink-soft); }
