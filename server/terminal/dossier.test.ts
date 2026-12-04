@@ -23,6 +23,7 @@ describe('dossierScreen', () => {
     expect(text).toMatch(/\[✓\] Validation du compte/)
     expect(text).toMatch(/\[▸\] Prise en main/)
     expect(text).toMatch(/Compte actif +Camille Durand \(QG\)/)
+    expect(text).toMatch(/En attente de prise en charge +Léa Martin/)
     expect(text).not.toContain('Motif du QG')
   })
 
