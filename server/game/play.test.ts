@@ -212,7 +212,8 @@ describe('availableActions: every reachable state', () => {
 
     for (const run of states) expectEveryHintAccepted(run)
     expect(new Set(keys).size).toBe(keys.length)
-    expect(states.at(-1)).toMatchObject({ phase: 'mission-over', day: days })
+    expect(Math.max(...states.map((run) => run.stats.daysLived))).toBeLessThanOrEqual(days)
+    expect(states.at(-1)).toMatchObject({ phase: 'mission-over', day: days, stats: { daysLived: days } })
   })
 
   it('jumps one day at a time, four after a raid, and never past the last day', () => {

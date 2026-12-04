@@ -40,11 +40,15 @@ function drain(devices: readonly ConnectedDevice[], run: RunState): readonly Con
   })
 }
 
-/** `dormir` : jour suivant (4 après un raid), ou fin de mission une fois le dernier jour passé. */
+/**
+ * `dormir` : jour suivant (4 après un raid), ou fin de mission une fois le dernier jour passé.
+ * Les jours vécus s'arrêtent avec la mission : un raid lancé à 1 à 3 jours de la fin n'en compte que le reste.
+ */
 export function sleep(run: RunState, nowIso: string): RunState {
   const added = raidDone(run) ? RAID_DAYS : 1
+  const lived = Math.min(added, run.totalDays - run.day + 1)
   const reset = {
-    stats: { ...run.stats, daysLived: run.stats.daysLived + added },
+    stats: { ...run.stats, daysLived: run.stats.daysLived + lived },
     hqUsed: { resupply: false, helico: false },
     outcome: 'none',
     pending: [],

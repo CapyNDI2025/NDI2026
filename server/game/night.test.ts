@@ -56,13 +56,22 @@ describe('sleep', () => {
   })
 
   it('ends the mission on the last day when the jump overshoots it', () => {
-    const raid = sleep(evening({ profile: 'raid-4d', day: 5 }), GAME_NOW)
-    const last = sleep(evening({ day: 7 }), GAME_NOW)
-
-    expect(raid).toMatchObject({ day: 7, phase: 'mission-over', outcome: 'none', pending: [] })
-    expect(raid.stats.daysLived).toBe(4)
-    expect(last).toMatchObject({ day: 7, phase: 'mission-over' })
+    expect(sleep(evening({ profile: 'raid-4d', day: 5 }), GAME_NOW)).toMatchObject({ day: 7, phase: 'mission-over', outcome: 'none', pending: [] })
+    expect(sleep(evening({ day: 7 }), GAME_NOW)).toMatchObject({ day: 7, phase: 'mission-over' })
     expect(sleep(evening({ profile: 'raid-4d', day: 3 }), GAME_NOW)).toMatchObject({ day: 7, phase: 'cards' })
+  })
+
+  it.each([
+    ['raid-4d', 3, 2, 6],
+    ['raid-4d', 4, 3, 7],
+    ['raid-4d', 5, 4, 7],
+    ['raid-4d', 7, 6, 7],
+    ['recon-3h', 7, 6, 7],
+  ] as const)('counts days lived up to the end of the mission only (%s on day %d: %d → %d)', (profile, day, before, after) => {
+    const run = evening({ profile, day })
+    const next = sleep({ ...run, stats: { ...run.stats, daysLived: before } }, GAME_NOW)
+
+    expect(next.stats.daysLived).toBe(after)
   })
 
   it.each([
