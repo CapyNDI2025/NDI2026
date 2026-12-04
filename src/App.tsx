@@ -4,6 +4,7 @@ import { AccessPage } from './features/account-lifecycle/components/AccessPage.t
 import { connectBrowserClient } from './features/account-lifecycle/create-client.ts'
 import { isAccessRoute } from './features/account-lifecycle/route.ts'
 import { ChangelogPage } from './features/changelog/components/ChangelogPage.tsx'
+import { CockpitRoute } from './features/cockpit/CockpitRoute.tsx'
 import { DecathlonPage } from './features/decathlon/DecathlonPage.tsx'
 import { JourneyPathView } from './features/namib-pulse/components/JourneyPathView.tsx'
 import { StarCommandLiveView } from './features/namib-pulse/components/StarCommandLiveView.tsx'
@@ -60,14 +61,22 @@ function App() {
   if (isRoute(pathname, '/hq')) {
     return (
       <ErrorBoundary label="Star Command">
-        <StarCommandLiveView onNavigate={navigate} />
+        <StarCommandLiveView onNavigate={navigate} connect={connectBrowserClient} />
+      </ErrorBoundary>
+    )
+  }
+
+  if (isRoute(pathname, '/voyage')) {
+    return (
+      <ErrorBoundary label="NamibPulse">
+        <JourneyPathView onNavigate={navigate} />
       </ErrorBoundary>
     )
   }
 
   return (
-    <ErrorBoundary label="NamibPulse">
-      <JourneyPathView onNavigate={navigate} />
+    <ErrorBoundary label="Cockpit d'expédition">
+      <CockpitRoute onNavigate={navigate} />
     </ErrorBoundary>
   )
 }

@@ -18,6 +18,7 @@ describe('StarCommandHq', () => {
     expect(screen.getByRole('heading', { name: /Star Command/ })).toBeInTheDocument()
     expect(screen.getByText(/Étape 1\/6/)).toBeInTheDocument()
     expect(screen.getByText('Aucune alerte vie')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ouvrir la vue explorateur' })).toHaveAttribute('href', '/voyage')
 
     const log = within(screen.getByRole('region', { name: 'Historique des événements' }))
 
@@ -55,6 +56,9 @@ describe('StarCommandHq', () => {
     expect(screen.getByText(/Étape 4\/6/)).toBeInTheDocument()
     expect(screen.getByText('FATIGUE')).toBeInTheDocument()
     expect(screen.getByText(/SOS transmis au QG/)).toBeInTheDocument()
+
+    publish({ ...base, physicalItems: base.physicalItems.map((item) => ({ ...item, checked: true })) })
+    expect(screen.getByText('Décision de départ : GO')).toBeInTheDocument()
 
     publish({ ...base, evacuation: { active: true, destination: 'camp', dispatchedAt: NOW } })
     expect(screen.getByText('Évacuation QrX16 en cours')).toBeInTheDocument()
