@@ -69,15 +69,33 @@ describe('HQ decisions on /aventurier/<n>', () => {
 })
 
 describe('playing a day on /aventurier/<n>/journee', () => {
-  it('plays a whole 3-day mission from curl, following the first proposed command', async () => {
-    const { url } = await startStation()
+  it('plays a whole 3-day mission from curl, then refuses anything but recommencer', async () => {
+    const { url, game } = await startStation()
     expect((await curlPost(`${url}/nouveau`, 'nom=Ada Lovelace&role=science&jours=3')).status).toBe(201)
 
     const last = await playUntil(`${url}/aventurier/4/journee`, (text) => text.includes('Mission accomplie'), 200)
+    const finished = onlyRun(game)
+    const refused = await curlPost(`${url}/aventurier/4/journee`, 'action=valider')
 
     expect(last).toContain('Ada Lovelace · Jour 3/3')
     expect(last).toMatch(/Jours vécus +3/)
     expect(last).toContain('curl -sL -d "action=recommencer"')
+    expect(refused.status).toBe(409)
+    expect(refused.text).toContain('Mission accomplie : la partie est finie.')
+    expect(refused.text).toContain('curl -sL -d "action=recommencer"')
+    expect(onlyRun(game)).toBe(finished)
+  })
+
+  it('refuses a repair without a system with 400 and the right example, and an unknown system with 409', async () => {
+    const { url } = await startStation()
+
+    const missing = await curlPost(`${url}/aventurier/1/journee`, 'action=reparer')
+    const unknown = await curlPost(`${url}/aventurier/1/journee`, 'action=reparer&systeme=lune')
+
+    expect(missing.status).toBe(400)
+    expect(missing.text).toContain('Commande inconnue. Exemple : action=reparer&systeme=solar')
+    expect(unknown.status).toBe(409)
+    expect(unknown.text).toContain('Système inconnu : lune. Systèmes : solar, wind, qrx16, ch2019.')
   })
 
   it('refuses an unknown action with 400 and creates no run', async () => {
@@ -173,6 +191,18 @@ describe('HQ interventions on /qg', () => {
     expect(second.status).toBe(409)
     expect(second.text).toContain('Ravitaillement déjà largué aujourd’hui.')
     expect(second.text).toContain('SALLE DU QG')
+  })
+
+  it('shows the new run in the register and on the sheet', async () => {
+    const { url } = await startStation()
+    await curlPost(`${url}/nouveau`, 'nom=Ada Lovelace&role=science&jours=7')
+
+    const register = await curlGet(`${url}/equipe?fixe`)
+    const sheet = await curlGet(`${url}/aventurier/4?fixe`)
+
+    expect(register.text).toMatch(/ 1 +Léa Martin +.+ +— +—\n/)
+    expect(register.text).toMatch(/ 4 +Ada Lovelace +Science +.+ +1\/7 +Santé\n/)
+    expect(sheet.text).toMatch(/▌ PARTIE\n {2}Jour {8}1\/7 · Santé\n/)
   })
 
   it.each([
