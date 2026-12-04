@@ -1,21 +1,19 @@
 .ring {
-  --ring-color: var(--accent);
-
   position: relative;
   display: grid;
   place-items: center;
   flex: none;
   width: 140px;
   aspect-ratio: 1;
-  color: var(--ring-color);
+  color: var(--accent);
 }
 
 .ring[data-urgency='reminder'] {
-  --ring-color: var(--warning, var(--accent));
+  color: var(--warning, var(--accent));
 }
 
 .ring[data-urgency='imminent'] {
-  --ring-color: var(--danger, var(--accent));
+  color: var(--danger, var(--accent));
 }
 
 .svg {

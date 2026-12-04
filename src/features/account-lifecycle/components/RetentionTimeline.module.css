@@ -1,12 +1,7 @@
-.timeline {
+.list {
   container-type: inline-size;
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.list {
-  display: grid;
+  flex-wrap: wrap;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -15,12 +10,11 @@
 .item {
   position: relative;
   display: flex;
+  flex: 1 0 100%;
   gap: 12px;
   padding-bottom: 16px;
-}
-
-.item:last-child {
-  padding-bottom: 0;
+  font-size: 14px;
+  line-height: 1.4;
 }
 
 .item:not(:last-child)::after {
@@ -28,18 +22,15 @@
   position: absolute;
   inset: 22px auto 4px 6px;
   width: 6px;
-  border-radius: 3px;
   background-color: var(--border);
 }
 
 .item[data-milestone='closure']::after,
-.item[data-milestone='closure'] ~ .item::after,
-.swatch {
+.item[data-milestone='closure'] ~ .item::after {
   background: repeating-linear-gradient(-45deg, var(--text-muted) 0 2px, transparent 2px 5px);
 }
 
 .dot {
-  position: relative;
   display: grid;
   place-items: center;
   flex: none;
@@ -51,6 +42,10 @@
   color: var(--surface);
   font-size: 11px;
   font-weight: 700;
+}
+
+.item[data-milestone='today'] {
+  font-weight: 600;
 }
 
 .item[data-milestone='today'] .dot,
@@ -66,49 +61,9 @@
   content: '\2713';
 }
 
-.item[data-milestone='today'] .dot::before {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  background-color: var(--accent);
-  opacity: 0;
-  animation: pulse 2s var(--ease-out) infinite;
-}
-
-.text {
-  font-size: 14px;
-  line-height: 1.4;
-  text-wrap: pretty;
-  animation: reveal 240ms var(--ease-out);
-}
-
-.item[data-milestone='today'] .text {
-  font-weight: 600;
-}
-
-.legend {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.swatch {
-  width: 24px;
-  height: 8px;
-  border-radius: 2px;
-}
-
 @container (min-width: 30rem) {
-  .list {
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-  }
-
   .item {
+    flex-basis: 0;
     flex-direction: column;
     align-items: center;
     padding: 0 6px;
@@ -119,31 +74,5 @@
     inset: 6px auto auto calc(50% + 13px);
     width: calc(100% - 26px);
     height: 6px;
-  }
-}
-
-@keyframes pulse {
-  from {
-    opacity: 0.45;
-    transform: scale(1);
-  }
-
-  to {
-    opacity: 0;
-    transform: scale(2.4);
-  }
-}
-
-@keyframes reveal {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .text,
-  .item[data-milestone='today'] .dot::before {
-    animation: none;
   }
 }

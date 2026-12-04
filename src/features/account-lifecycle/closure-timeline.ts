@@ -5,12 +5,6 @@ import type { Account, RetentionPolicy } from './types.ts'
 /** Couleur de l'anneau : vert, ambre dès le moment du rappel (J-2), rouge sous 24 h. */
 export type Urgency = 'calm' | 'reminder' | 'imminent'
 
-export interface RingView {
-  /** Part du délai restant, de 0 (échéance) à 1 (délai entier depuis la programmation). */
-  readonly fraction: number
-  readonly urgency: Urgency
-}
-
 export type MilestoneId = 'today' | 'reminder' | 'closure' | 'purge'
 
 export interface Milestone {
@@ -32,15 +26,12 @@ export function urgencyOf(remainingMs: number): Urgency {
   return remainingMs <= REMINDER_BEFORE_MS ? 'reminder' : 'calm'
 }
 
-/** Dernière programmation de la fermeture (une étape de prise en main modifie `updatedAt` entre-temps). */
-function scheduledSince(account: Account): number {
-  return account.history.findLast((entry) => entry.to === 'closure_scheduled')?.at ?? account.updatedAt
-}
-
-export function ringView(account: Account, closeAt: number, now: number): RingView {
+/** Part du délai restant depuis la dernière programmation (une étape de prise en main modifie `updatedAt`). */
+export function ringView(account: Account, closeAt: number, now: number) {
+  const scheduledAt = account.history.findLast((entry) => entry.to === 'closure_scheduled')?.at ?? account.updatedAt
   const remaining = closeAt - now
-  const total = Math.max(closeAt - scheduledSince(account), 1)
-  return { fraction: Math.min(1, Math.max(0, remaining / total)), urgency: urgencyOf(remaining) }
+  const fraction = remaining / Math.max(closeAt - scheduledAt, 1)
+  return { fraction: Math.min(1, Math.max(0, fraction)), urgency: urgencyOf(remaining) }
 }
 
 /** Purge définitive des données : fermeture + durée de conservation choisie. */
@@ -56,13 +47,8 @@ function chronological(milestones: readonly Milestone[]): readonly Milestone[] {
   return milestones.toSorted((a, b) => a.at - b.at)
 }
 
-/** Jalons d'une fermeture à venir (programmée, ou aperçu du formulaire avec `reminderSentAt` à `null`). */
-export function plannedMilestones(
-  now: number,
-  closeAt: number,
-  retention: RetentionPolicy,
-  reminderSentAt: number | null,
-): readonly Milestone[] {
+/** Jalons d'une fermeture à venir : programmée, ou aperçu du formulaire (`reminderSentAt` à `null`). */
+export function plannedMilestones(now: number, closeAt: number, retention: RetentionPolicy, reminderSentAt: number | null) {
   const reminder =
     reminderSentAt === null
       ? milestone('reminder', closeAt - REMINDER_BEFORE_MS, 'Rappel J-2 prévu le', false)
@@ -75,7 +61,7 @@ export function plannedMilestones(
   ])
 }
 
-export function closedMilestones(now: number, closedAt: number, purgeAt: number): readonly Milestone[] {
+export function closedMilestones(now: number, closedAt: number, purgeAt: number) {
   return chronological([
     milestone('closure', closedAt, 'Fermé le', true),
     milestone('today', now, TODAY_LABEL, false),
