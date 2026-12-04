@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import { AppShell } from '../../../components/AppShell.tsx'
+import { ComfortScope } from '../../comfort/ComfortScope.tsx'
+import { ComfortToggle } from '../../comfort/ComfortToggle.tsx'
+import { useComfortMode } from '../../comfort/useComfortMode.ts'
 import { formatDate } from '../../account-lifecycle/format.ts'
 import shared from '../../account-lifecycle/shared.module.css'
 import cockpit from '../../cockpit/CockpitHome.module.css'
@@ -125,6 +128,7 @@ function Body({ state }: { readonly state: State }) {
 /** Journal des déploiements (`/log`) : `fetchFn` est injectable, la garde ignore les réponses après démontage. */
 export function ChangelogPage({ fetchFn = fetch }: { readonly fetchFn?: FetchFn }) {
   const [state, setState] = useState<State>('loading')
+  const comfort = useComfortMode()
   useEffect(() => {
     let active = true
     const settle = (next: State) => {
@@ -145,18 +149,20 @@ export function ChangelogPage({ fetchFn = fetch }: { readonly fetchFn?: FetchFn 
   }, [fetchFn])
   return (
     <div className={cockpit.theme} data-theme="cockpit">
-      <AppShell current="log">
-        <div className={styles.page}>
-          <div className={styles.intro}>
-            <p className={cockpit.heading}>Défi Toyota · développez façon TPS</p>
-            <h1 className={cockpit.title}>Journal des déploiements</h1>
-            <p className={styles.lead}>
-              Chaque fusion sur main part en production sans intervention. Ici, ce qu’elle a changé, la plus récente en haut ;
-              la version en ligne est surlignée.
-            </p>
+      <AppShell current="log" headerActions={<ComfortToggle enabled={comfort.enabled} onToggle={comfort.toggle} />}>
+        <ComfortScope enabled={comfort.enabled}>
+          <div className={styles.page}>
+            <div className={styles.intro}>
+              <p className={cockpit.heading}>Défi Toyota · développez façon TPS</p>
+              <h1 className={cockpit.title}>Journal des déploiements</h1>
+              <p className={styles.lead}>
+                Chaque fusion sur main part en production sans intervention. Ici, ce qu’elle a changé, la plus récente en haut ;
+                la version en ligne est surlignée.
+              </p>
+            </div>
+            <Body state={state} />
           </div>
-          <Body state={state} />
-        </div>
+        </ComfortScope>
       </AppShell>
     </div>
   )
