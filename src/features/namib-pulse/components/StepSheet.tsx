@@ -195,7 +195,14 @@ export function StepSheet(props: StepSheetProps) {
           </button>
           {stepId !== 'helipad-finish' && (
             <>
-              <h2 className={styles.title}>{meta?.title}</h2>
+              <div className={styles.sheetHead}>
+                {meta && (
+                  <p className={styles.kicker}>
+                    Étape {JOURNEY_STEPS.indexOf(meta) + 1} sur {JOURNEY_STEPS.length}
+                  </p>
+                )}
+                <h2 className={styles.title}>{meta?.title}</h2>
+              </div>
               <StepIllustration stepId={stepId} />
             </>
           )}

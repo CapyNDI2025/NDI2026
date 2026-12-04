@@ -66,6 +66,27 @@
 .journey .btn:not(.btnPrimary, .btnDanger, .btnBlue, .btnGold) { border-color: var(--cockpit-teal-ink); background-color: var(--namib-bg); color: var(--cockpit-teal-ink); }
 .journey :is(.btn, .tile, .nodeBtn, .hudButton):focus-visible { outline: 3px solid var(--cockpit-teal-ink); outline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) { .tile:not(.tileDone, .tileAlert):hover { border-color: var(--cockpit-teal-ink); } }
+/* Check-list de terrain : une seule carte, des lignes réglées de 48 px, la case à gauche, l'état en toutes lettres à droite. */
+.journey .card:has(> .tile) { padding: 0; gap: 0; overflow: clip; }
+.journey .card > .tile { min-height: 48px; padding: 8px 14px; gap: 12px; justify-content: flex-start; border: 0; border-bottom: 1px solid var(--journey-line); border-radius: 0; background-color: transparent; transition: background-color 150ms ease; }
+.journey .card > .tile:last-child, .journey .card > .tile:has(+ a) { border-bottom: 0; }
+.journey .card > .tile > :first-child { flex: 1; }
+.journey .card > .tile::before { content: ''; flex: none; box-sizing: border-box; width: 20px; height: 20px; border: 2px solid var(--cockpit-ink-soft); border-radius: 4px; background-color: var(--namib-bg); }
+.journey .card > .tile:active:not(:disabled) { transform: none; background-color: color-mix(in srgb, var(--cockpit-teal) 14%, transparent); }
+.journey .card > .tileDone { background-color: var(--namib-green-bg); color: var(--namib-green-ink); }
+.journey .card > .tileDone::before { border-color: var(--namib-green-dark); background-color: var(--namib-green-dark); box-shadow: inset 0 0 0 3px var(--namib-green-bg); }
+.journey .card > .tile .hudPill { padding: 0; border: 0; background-color: transparent; color: var(--cockpit-ink-soft); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+.journey .card > .tileDone .hudPill { color: var(--namib-green-ink); }
+.journey .card > a { align-self: stretch; justify-content: flex-end; margin: 0; padding-inline: 14px; border-bottom: 1px solid var(--journey-line); border-radius: 0; }
+.journey .card > a:last-child { border-bottom: 0; }
+@media (hover: hover) and (pointer: fine) { .journey .card > .tile:not(.tileDone):hover { background-color: color-mix(in srgb, var(--cockpit-teal) 8%, transparent); } }
+/* En-tête de fiche : retour compact, rang de l'étape puis titre, alignés à gauche comme une fiche d'intervention. */
+.journey .sheetBody > .sheetTop { justify-content: flex-start; gap: 12px; }
+.journey .sheetTop > .fit { flex: none; width: 44px; min-height: 44px; padding: 0; }
+.sheetHead { flex: 1; min-width: 0; }
+.sheetHead > .kicker { margin: 0 0 2px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.journey .sheetHead > .title { font-size: clamp(24px, 4vw, 30px); font-weight: 800; line-height: 1.1; }
+.journey .goal { text-align: start; font-variant-numeric: tabular-nums; }
 .journey > .drawer { margin: 14px 14px 0; border-radius: var(--cockpit-radius); }
 /* Tablette : colonne plus large. PC : bloc titre et compagnon à gauche, arbre du voyage à droite, fiche d'étape centrée à largeur lisible. */
 @media (min-width: 720px) { .journey { max-width: 640px; } }
