@@ -88,6 +88,12 @@
 .sheetHead > .kicker { margin: 0 0 2px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .journey .sheetHead > .title { font-size: clamp(24px, 4vw, 30px); font-weight: 800; line-height: 1.1; }
 .journey .goal { text-align: start; font-variant-numeric: tabular-nums; }
+/* Choix de l'expédition : contrôle segmenté de 48 px ; la sélection passe en nuit, le vert reste réservé aux états OK. */
+.journey .gridTwo > .tile { min-height: 48px; justify-content: center; font-weight: 700; }
+.journey .gridTwo > .tileDone { border-color: var(--cockpit-night); background-color: var(--cockpit-night); color: var(--cockpit-on-dark); }
+/* Matériel connecté : relevé compact en ligne, sans carte surélevée. */
+.journey .card:has(> .hudPill) { flex-flow: row wrap; align-items: center; gap: 6px 8px; box-shadow: none; }
+.journey .card:has(> .hudPill) > .kicker { flex-basis: 100%; margin: 0 0 2px; }
 .journey > .drawer { margin: 14px 14px 0; border-radius: var(--cockpit-radius); }
 /* Tablette : colonne plus large. PC : bloc titre et compagnon à gauche, arbre du voyage à droite, fiche d'étape centrée à largeur lisible. */
 @media (min-width: 720px) { .journey { max-width: 640px; } }

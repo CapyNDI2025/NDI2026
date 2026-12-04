@@ -96,7 +96,7 @@ function renderBody(props: StepSheetProps) {
           ))}
         </div>
         <div className={styles.card}>
-          <strong className={styles.kicker}>Équipement connecté (auto-vérifié)</strong>
+          <strong className={styles.kicker}>Matériel connecté · batterie lue par la montre</strong>
           {state.connectedGear.map((g) => (
             <span key={g.id} className={`${styles.hudPill} ${styles.hudOk}`}>{g.label} · {g.batteryPct} %</span>
           ))}
