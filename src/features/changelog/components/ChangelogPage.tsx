@@ -146,8 +146,8 @@ export function ChangelogPage({ fetchFn = fetch }: { readonly fetchFn?: FetchFn 
       <AppShell current="log">
         <div className={`${cockpit.page} ${styles.page}`}>
           <div className={styles.intro}>
-            <p className={cockpit.heading}>Journal des déploiements</p>
-            <h1 className={cockpit.title}>Ce que chaque fusion a mis en ligne</h1>
+            <p className={cockpit.heading}>Défi Toyota · développez façon TPS</p>
+            <h1 className={cockpit.title}>Journal des déploiements</h1>
             <p className={styles.lead}>
               Chaque fusion sur main est déployée automatiquement : voici ce que chacune a apporté, de la plus récente à la plus ancienne.
             </p>

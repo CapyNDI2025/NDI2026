@@ -75,8 +75,8 @@ describe('ChangelogPage', () => {
   it('announces the loading under the page title', () => {
     render(<ChangelogPage fetchFn={fakeFetch(pending, { '/api/health': pending })} />)
 
-    expect(screen.getByText('Journal des déploiements')).toHaveClass(String(cockpit.heading))
-    expect(screen.getByRole('heading', { level: 1, name: 'Ce que chaque fusion a mis en ligne' })).toBeInTheDocument()
+    expect(screen.getByText('Défi Toyota · développez façon TPS')).toHaveClass(String(cockpit.heading))
+    expect(screen.getByRole('heading', { level: 1, name: 'Journal des déploiements' })).toHaveClass(String(cockpit.title))
     expect(screen.getByRole('status')).toHaveTextContent('Chargement du journal…')
   })
 
