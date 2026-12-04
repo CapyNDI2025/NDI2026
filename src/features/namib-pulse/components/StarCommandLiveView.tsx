@@ -1,3 +1,4 @@
+import { HqWatchAlerts } from '../alerts/HqWatchAlerts.tsx'
 import { JOURNEY_STEPS } from '../defaults.ts'
 import { formatPercent } from '../format.ts'
 import { useNamibPulse } from '../useNamibPulse.ts'
@@ -60,6 +61,8 @@ export function StarCommandLiveView({ onNavigate }: StarCommandLiveViewProps) {
           <span>GPS : {state.gpsCoords}</span>
         </section>
       </div>
+
+      <HqWatchAlerts />
 
       <section className={styles.card} aria-label="Journal temps réel">
         <strong>Événements reçus de NamibPulse X1</strong>

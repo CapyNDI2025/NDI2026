@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { triggerAlertFeedback } from '../namib-flow/feedback.ts'
+import { publishWatchAlert } from './alerts/channel.ts'
+import { detectWatchAlert } from './alerts/watch-alert.ts'
 import { settleJourney } from './auto-advance.ts'
 import {
   acknowledgeEnvHazard,
@@ -40,7 +42,7 @@ export interface NamibPulseHook {
   readonly actions: NamibPulseActions
 }
 
-/** Live NamibPulse X1 hook driving the 1 Hz sensor stream and cross-tab sync. */
+/** Live NamibPulse X1 hook driving the 1 Hz sensor stream, cross-tab sync and the alerts sent to Star Command. */
 export function useNamibPulse(
   options: { readonly audible?: boolean; readonly simulating?: boolean } = {},
 ): NamibPulseHook {
@@ -49,12 +51,17 @@ export function useNamibPulse(
   const [state, setState] = useState<NamibPulseState>(() => pulseStore.load())
   const stateRef = useRef(state)
 
-  const apply = useCallback((reducer: PulseReducer): void => {
+  const apply = useCallback((reducer: PulseReducer, simulated = false): void => {
     const nowIso = new Date().toISOString()
-    const next = settleJourney(reducer(stateRef.current, nowIso), nowIso)
+    const previous = stateRef.current
+    const next = settleJourney(reducer(previous, nowIso), nowIso)
     stateRef.current = next
     setState(next)
     pulseStore.publish(next)
+    const alert = detectWatchAlert(previous, next, simulated)
+    if (alert) {
+      publishWatchAlert(alert)
+    }
   }, [])
 
   useEffect(
@@ -100,7 +107,7 @@ export function useNamibPulse(
       setBreathing: (active) => apply((s, now) => setBreathing(s, active, now)),
       drink: () => apply(startDrinking),
       eat: () => apply(startEating),
-      breach: (scenario) => apply((s, now) => triggerBreach(s, scenario, now)),
+      breach: (scenario) => apply((s, now) => triggerBreach(s, scenario, now), true),
       ackHazard: () => apply(acknowledgeEnvHazard),
       confirmAlive: () => apply(confirmAlive),
       reset: () => apply((_s, now) => resetJourney(now)),

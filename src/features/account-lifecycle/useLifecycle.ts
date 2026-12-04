@@ -46,12 +46,14 @@ const isNetworkError = (failure: unknown): boolean => failure instanceof ClientE
 const dropErrorClearedBySnapshot = (current: ViewError | null): ViewError | null =>
   current?.clearedBySnapshot ? null : current
 
-export function useLifecycle(client: LifecycleClient): LifecycleView {
+/** Sans client (`null`, connexion en cours ou inutile), rien n'est chargé ni suivi. */
+export function useLifecycle(client: LifecycleClient | null): LifecycleView {
   const [snapshot, setSnapshot] = useState<LifecycleSnapshot | null>(null)
   const [error, setError] = useState<ViewError | null>(null)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
+    if (client === null) return
     let cancelled = false
     client
       .load()

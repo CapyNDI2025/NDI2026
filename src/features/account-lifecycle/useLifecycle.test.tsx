@@ -22,6 +22,13 @@ function fakeClient(load: () => Promise<LifecycleSnapshot>) {
 }
 
 describe('useLifecycle', () => {
+  it('stays idle without a client', () => {
+    const { result } = renderHook(() => useLifecycle(null))
+
+    expect(result.current.snapshot).toBeNull()
+    expect(result.current.error).toBeNull()
+  })
+
   it('loads the snapshot on mount then applies pushed snapshots', async () => {
     const { client, emit } = fakeClient(() => Promise.resolve(snapshot()))
     const { result } = renderHook(() => useLifecycle(client))
