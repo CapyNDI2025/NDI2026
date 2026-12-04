@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
-import type { Account } from '../../src/features/account-lifecycle/types.ts'
-import { demoState, expectTerminalText, TEST_NOW } from '../testing/terminal.ts'
+import { demoState, expectTerminalText } from '../testing/terminal.ts'
+import { crowdedState } from '../testing/terminal-runs.ts'
 import { homeView, liveSummaryLines } from './home.ts'
 import { stillText } from './view.ts'
 
@@ -36,15 +36,7 @@ describe('homeView', () => {
   })
 
   it('shortens the account list when the register is crowded', () => {
-    const state = demoState()
-    const [template] = state.accounts
-    const crowd: Account[] = Array.from({ length: 12 }, (_, index) => ({
-      ...template!,
-      id: `crowd-${index}`,
-      createdAt: TEST_NOW + index,
-      request: { ...template!.request, fullName: `Bénévole${index} Désert` },
-    }))
-    const text = expectTerminalText(stillText(homeView(SITE, { ...state, accounts: [...state.accounts, ...crowd] })))
+    const text = expectTerminalText(stillText(homeView(SITE, crowdedState(12, (index) => `Bénévole${index} Désert`))))
 
     expect(text).toMatch(/Comptes Camille, Sacha, Léa, .+… · aussi en curl\n/)
   })
