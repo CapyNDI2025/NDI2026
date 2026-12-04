@@ -1,4 +1,5 @@
 import { CROSSING_TICKS, JOURNEY_STEPS, createInitialPulseState, createPulseEventId } from './defaults.ts'
+import { isMissingEssential, isPackReady } from './pack.ts'
 import type {
   BreachScenario,
   EnvHazard,
@@ -265,8 +266,8 @@ const STEP_RULES: Readonly<Partial<Record<JourneyStepId, StepRule>>> = {
     blocker: () => 'Cochez toutes les vérifications physiques du camp.',
   },
   'pack-prep': {
-    isMet: (s) => s.packItems.every((i) => i.checked),
-    blocker: () => 'Cochez tout le matériel physique du sac.',
+    isMet: (s) => isPackReady(s.packItems),
+    blocker: (s) => (isMissingEssential(s.packItems) ? 'Mettez tout l’essentiel dans le sac.' : 'Sac trop lourd : retirez le superflu.'),
   },
   'dune-stress': {
     isMet: (s) => s.watch.bpm < 100,

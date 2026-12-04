@@ -2,7 +2,7 @@ import { createTabStore } from '../../lib/tab-sync.ts'
 import { createInitialPulseState } from './defaults.ts'
 import type { NamibPulseState } from './types.ts'
 
-export const PULSE_STORAGE_KEY = 'namib-pulse:state:v2'
+export const PULSE_STORAGE_KEY = 'namib-pulse:state:v3'
 export const PULSE_CHANNEL = 'namib-pulse-sync'
 
 function isPulseState(value: unknown): value is NamibPulseState {

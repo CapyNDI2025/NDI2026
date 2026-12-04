@@ -3,8 +3,3 @@
   padding-top: 16px;
   border-top: 1px solid var(--border);
 }
-
-.danger {
-  border-color: var(--danger, var(--accent));
-  color: var(--danger, var(--accent));
-}

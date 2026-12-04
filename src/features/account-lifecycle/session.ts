@@ -38,11 +38,11 @@ function parseSession(raw: string): DemoSession | null {
   return { userId: parsed.userId }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-function attemptParse(raw: string): unknown {
+export function attemptParse(raw: string): unknown {
   try {
     return JSON.parse(raw)
   } catch {
@@ -50,7 +50,7 @@ function attemptParse(raw: string): unknown {
   }
 }
 
-function attemptRead(read: () => string | null): string | null {
+export function attemptRead(read: () => string | null): string | null {
   try {
     return read()
   } catch {
@@ -59,7 +59,7 @@ function attemptRead(read: () => string | null): string | null {
 }
 
 /** Renvoie `false` si le stockage a refusé l'écriture (quota, accès bloqué) : la démo continue sans persistance. */
-function attemptWrite(write: () => void): boolean {
+export function attemptWrite(write: () => void): boolean {
   try {
     write()
     return true

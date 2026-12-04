@@ -1,10 +1,12 @@
 import { ArrowLeft, Check } from 'lucide-react'
 import { CROSSING_TICKS, JOURNEY_STEPS } from '../defaults.ts'
+import { PACK_LIMIT_KG, formatKg, packWeightKg } from '../pack.ts'
 import { describeStepGoal } from '../progress.ts'
-import type { ChecklistItem, ExpeditionMode, JourneyStepId, NamibPulseState } from '../types.ts'
+import type { ChecklistItem, ExpeditionMode, JourneyStepId, NamibPulseState, PackItem } from '../types.ts'
 import styles from '../pulse.module.css'
-import { HydrationEnergyStep, RaidVictoryStep, StressLockStep } from './BiometricSteps.tsx'
+import { HydrationEnergyStep, StressLockStep } from './BiometricSteps.tsx'
 import { MetricIcon, StepIllustration } from './IllustratedIcons.tsx'
+import { RaidVictory } from './RaidVictory.tsx'
 
 export interface StepSheetProps {
   readonly state: NamibPulseState
@@ -17,6 +19,17 @@ export interface StepSheetProps {
   readonly onDrink: () => void
   readonly onEat: () => void
   readonly onReset: () => void
+}
+
+/** Weight gauge of the pack, red once the load is over the limit. */
+function PackWeight({ items }: { readonly items: readonly PackItem[] }) {
+  const kg = packWeightKg(items)
+  const over = kg > PACK_LIMIT_KG
+  return (
+    <div className={styles.gaugeTrack} aria-hidden="true">
+      <div className={`${styles.gaugeFill} ${over ? styles.fillRed : styles.fillGreen}`} style={{ transform: `scaleX(${Math.min(1, kg / PACK_LIMIT_KG)})` }} />
+    </div>
+  )
 }
 
 function ChecklistTiles({
@@ -74,7 +87,8 @@ function renderBody(props: StepSheetProps) {
             <span key={g.id} className={`${styles.hudPill} ${styles.hudOk}`}>{g.label} · {g.batteryPct} %</span>
           ))}
         </div>
-        <ChecklistTiles items={state.packItems} onToggle={props.onTogglePack} />
+        <PackWeight items={state.packItems} />
+        <ChecklistTiles items={state.packItems.map((i) => ({ ...i, label: `${i.label} (${formatKg(i.weightKg)})` }))} onToggle={props.onTogglePack} />
       </>
     )
   }
@@ -108,7 +122,7 @@ function renderBody(props: StepSheetProps) {
       </div>
     )
   }
-  return <RaidVictoryStep state={state} />
+  return <RaidVictory state={state} />
 }
 
 interface StepFooterProps {
@@ -157,8 +171,12 @@ export function StepSheet(props: StepSheetProps) {
           <button type="button" className={`${styles.btn} ${styles.fit}`} onClick={props.onClose} aria-label="Retour au parcours">
             <ArrowLeft size={18} aria-hidden="true" />
           </button>
-          <h2 className={styles.title}>{meta?.title}</h2>
-          <StepIllustration stepId={stepId} />
+          {stepId !== 'helipad-finish' && (
+            <>
+              <h2 className={styles.title}>{meta?.title}</h2>
+              <StepIllustration stepId={stepId} />
+            </>
+          )}
         </div>
         {renderBody(props)}
       </div>

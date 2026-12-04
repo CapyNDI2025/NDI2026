@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode, Ref } from 'react'
 import type { LifecycleClient } from '../client.ts'
 import { inboxFor } from '../engine.ts'
 import { epochToIsoDate } from '../format.ts'
+import { clearDraft, readDraft, writeDraft } from '../request-draft.ts'
+import type { SavedDraft } from '../request-draft.ts'
 import { readSession, writeSession } from '../session.ts'
 import type { DemoSession } from '../session.ts'
 import type { AccessRequest, Account, LifecycleEvent, LifecycleState, StaffMember } from '../types.ts'
@@ -30,6 +32,8 @@ interface ViewProps {
   readonly state: LifecycleState
   readonly now: number
   readonly client: LifecycleClient
+  /** Stockage de l'onglet : session et brouillon de la demande d'accès. */
+  readonly storage: TabStorage
   readonly run: Run
   /** Une action est en cours : ses boutons d'envoi sont désactivés. */
   readonly busy: boolean
@@ -41,16 +45,24 @@ interface ViewProps {
 }
 
 type GuestStep =
-  | { readonly kind: 'login' | 'request' }
+  | { readonly kind: 'login' }
+  | { readonly kind: 'request'; readonly initial?: SavedDraft }
   | { readonly kind: 'submitted'; readonly accountId: string; readonly fullName: string }
 
+/** Après un rechargement, un brouillon de demande enregistré dans l'onglet rouvre directement le formulaire. */
+function openingStep(storage: TabStorage): GuestStep {
+  const initial = readDraft(storage)
+  return initial === null ? { kind: 'login' } : { kind: 'request', initial }
+}
+
 /** Connexion → demande → confirmation. Le suivi s'ouvre dès que le compte créé arrive dans l'état. */
-function GuestFlow({ state, now, client, run, busy, onSwitch, onNavigate, titleRef }: ViewProps) {
-  const [step, setStep] = useState<GuestStep>({ kind: 'login' })
+function GuestFlow({ state, now, client, storage, run, busy, onSwitch, onNavigate, titleRef }: ViewProps) {
+  const [step, setStep] = useState<GuestStep>(openingStep(storage))
   const show = (kind: 'login' | 'request') => {
     onNavigate()
     setStep({ kind })
   }
+  const saveDraft = useCallback((saved: SavedDraft) => writeDraft(storage, saved), [storage])
   if (step.kind === 'submitted') {
     return <RequestSubmitted fullName={step.fullName} accountId={step.accountId} onTrack={() => onSwitch(step.accountId)} />
   }
@@ -58,12 +70,16 @@ function GuestFlow({ state, now, client, run, busy, onSwitch, onNavigate, titleR
     const submit = (request: AccessRequest) => {
       void run(async () => {
         const accountId = await client.submitRequest(request)
+        clearDraft(storage)
         setStep({ kind: 'submitted', accountId, fullName: request.fullName })
       })
     }
     return (
-      <RequestForm titleRef={titleRef} today={epochToIsoDate(now)} busy={busy} onSubmit={submit}
-        onCancel={() => show('login')} />
+      <RequestForm titleRef={titleRef} initial={step.initial} today={epochToIsoDate(now)} busy={busy} onSubmit={submit}
+        onDraftChange={saveDraft} onCancel={() => {
+          clearDraft(storage)
+          show('login')
+        }} />
     )
   }
   return (
@@ -201,7 +217,7 @@ export function AccountLifecycle({ client, storage }: AccountLifecycleProps) {
       {snapshot === null ? (
         <p className={shared.muted}>Chargement de l’expédition…</p>
       ) : (
-        <Screen state={snapshot.state} now={snapshot.now} client={client} run={run} busy={busy} onSwitch={switchUser}
+        <Screen state={snapshot.state} now={snapshot.now} client={client} storage={storage} run={run} busy={busy} onSwitch={switchUser}
           onNavigate={navigate} titleRef={titleRef} session={session} />
       )}
     </div>

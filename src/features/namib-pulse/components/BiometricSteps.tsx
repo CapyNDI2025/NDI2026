@@ -1,8 +1,7 @@
-import type { NamibPulseState } from '../types.ts'
 import { formatPercent } from '../format.ts'
 import styles from '../pulse.module.css'
 import { EcgWaveform } from './EcgWaveform.tsx'
-import { MetricIcon, StepIllustration } from './IllustratedIcons.tsx'
+import { MetricIcon } from './IllustratedIcons.tsx'
 
 interface StressLockStepProps {
   readonly bpm: number
@@ -112,40 +111,6 @@ export function HydrationEnergyStep({
           <MetricIcon kind="bolt" />
           <span>{eating ? 'Je mange…' : 'Manger une ration'}</span>
         </button>
-      </div>
-    </div>
-  )
-}
-
-/** Card 6: Duolingo-style automatic watch summary on arrival at helipad. */
-export function RaidVictoryStep({ state }: { readonly state: NamibPulseState }) {
-  return (
-    <div className={styles.card}>
-      <div className={styles.sheetTop}>
-        <StepIllustration stepId="helipad-finish" />
-        <div>
-          <strong>Hélisurface atteinte !</strong>
-          <p className={styles.muted}>Bilan transmis au QG par NamibPulse X1</p>
-        </div>
-      </div>
-
-      <div className={styles.gridTwo}>
-        <div className={styles.card}>
-          <small>Distance</small>
-          <strong>{state.stats.distanceKm} km</strong>
-        </div>
-        <div className={styles.card}>
-          <small>Pic BPM maîtrisé</small>
-          <strong>{state.stats.peakBpm} BPM</strong>
-        </div>
-        <div className={styles.card}>
-          <small>Eau bue</small>
-          <strong>{state.stats.waterConsumedMl} ml</strong>
-        </div>
-        <div className={styles.card}>
-          <small>Vigilance QG</small>
-          <strong>{formatPercent(state.watch.vigilancePct)}</strong>
-        </div>
       </div>
     </div>
   )
