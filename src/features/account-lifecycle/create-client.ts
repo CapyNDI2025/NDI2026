@@ -4,9 +4,8 @@ import type { HttpClientOptions, LifecycleClient } from './client.ts'
 import { createLocalClient } from './client-local.ts'
 import type { LocalClientOptions } from './client-local.ts'
 import { CHANNEL_NAME, STORAGE_KEY } from './config.ts'
-import { bootstrapState } from './engine.ts'
+import { resetDemo } from './engine.ts'
 import { randomId } from './ids.ts'
-import { seedState } from './seed.ts'
 import { createBrowserStore, createMemoryStore } from './store.ts'
 import type { MessageChannelLike } from './store.ts'
 import type { LifecycleStore } from './types.ts'
@@ -54,7 +53,7 @@ export async function createClient(env: ClientEnvironment): Promise<LifecycleCli
     return createHttpClient(env)
   }
   const { ids, realNow } = env
-  const fallback = () => bootstrapState(seedState(realNow()), ids, realNow())
+  const fallback = () => resetDemo(ids, realNow())
   const storage = openStorageOrNull(env)
   const channel = storage === null ? null : openChannelOrNull(env)
   const store: LifecycleStore =

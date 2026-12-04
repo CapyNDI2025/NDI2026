@@ -30,7 +30,7 @@ describe('autoCompleteStep', () => {
     expect(autoCompleteStep(state, NOW)).toBe(state)
   })
 
-  it('ignores the path, already shown feedback and steps validated by hand', () => {
+  it('ignores the path, already shown feedback and a crossing not yet walked', () => {
     const idle = createInitialPulseState(NOW)
     expect(autoCompleteStep(idle, NOW)).toBe(idle)
 

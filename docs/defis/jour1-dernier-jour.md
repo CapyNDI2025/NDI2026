@@ -123,7 +123,7 @@ Deux onglets côte à côte sur `/acces` : le demandeur à gauche (nouvelle dema
 
 Les boutons de l'horloge sont « +1 heure », « +1 jour » et « +3 jours » (`DemoClock.tsx`).
 
-Avant d'enregistrer, supprimer `./data` pour repartir de la base de démonstration, puis relancer l'application. L'horloge peut aussi être remise à zéro avec « Revenir au présent ».
+**Avant d'enregistrer**, se connecter en admin (Camille Durand) et cliquer sur « Réinitialiser la démo », dans le panneau « Horloge de démonstration », puis sur « Confirmer la réinitialisation ». Les comptes créés pendant les répétitions (homonymes, comptes fermés) disparaissent. Les données de démonstration reviennent, l'horloge repart du présent, et tous les onglets ouverts se mettent à jour. « Revenir au présent » ne remet que l'horloge à zéro.
 
 ## Preuves de qualité
 
@@ -132,7 +132,7 @@ Avant d'enregistrer, supprimer `./data` pour repartir de la base de démonstrati
 | Tests unitaires | Un fichier `*.test.ts` par module : machine à états, moteur, notifications, planification, validation, seed, stores et clients | `src/features/account-lifecycle/` |
 | Tests de composants | Un test par composant, dont l'accessibilité du focus et la garde contre la double soumission | `src/features/account-lifecycle/components/` |
 | Tests du serveur | Dépôt SQLite, routes REST, service, y compris le refus d'une base corrompue | `server/lifecycle/repository.test.ts`, `routes.test.ts`, `service.test.ts` |
-| Test d'intégration par HTTP | Parcours complet sur le vrai serveur : demande, prise en charge, pause et reprise, activation, fermeture programmée, rappel, fermeture | `server/lifecycle/flow.test.ts` |
+| Test d'intégration par HTTP | Parcours complet sur le vrai serveur : demande, prise en charge, pause et reprise, activation, fermeture programmée, rappel, fermeture, puis réinitialisation de la démo par l'admin | `server/lifecycle/flow.test.ts` |
 | Couverture | 100 % des instructions, branches, fonctions et lignes sur `src/features/account-lifecycle/` et `server/lifecycle/` | Commande ci-dessous |
 
 Mesure faite sur cette branche, avec Vitest et le fournisseur v8 :

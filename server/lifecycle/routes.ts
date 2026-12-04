@@ -25,6 +25,7 @@ export interface LifecycleService {
   readonly completeOnboarding: (accountId: string, stepId: OnboardingStepId, userId: string) => ServiceResult
   readonly advanceClock: (userId: string, ms: number) => ServiceResult
   readonly resetClock: (userId: string) => ServiceResult
+  readonly resetDemo: (userId: string) => ServiceResult
 }
 
 const BASE = '/api/lifecycle'
@@ -125,6 +126,11 @@ function clockHandler(service: LifecycleService): RouteHandler {
   }
 }
 
+/** Remise à zéro de la démo (corps ignoré) : réservée à l'administrateur, 403 pour tout autre rôle. */
+function resetHandler(service: LifecycleService): RouteHandler {
+  return (req, res) => respondResult(res, service, service.resetDemo(demoUser(req)))
+}
+
 export function registerLifecycleRoutes(router: Router, service: LifecycleService, hub: EventHub): void {
   router
     .get(`${BASE}/state`, (_req, res) => respondSnapshot(res, service, 200))
@@ -132,5 +138,6 @@ export function registerLifecycleRoutes(router: Router, service: LifecycleServic
     .post(`${BASE}/accounts/:id/events`, eventHandler(service))
     .post(`${BASE}/accounts/:id/onboarding`, onboardingHandler(service))
     .post(`${BASE}/clock`, clockHandler(service))
+    .post(`${BASE}/reset`, resetHandler(service))
     .get(`${BASE}/stream`, (req, res) => hub.connect(req, res))
 }

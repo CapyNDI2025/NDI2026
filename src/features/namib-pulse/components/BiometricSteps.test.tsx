@@ -11,7 +11,7 @@ describe('BiometricSteps', () => {
 
     const { rerender } = render(<StressLockStep bpm={142} breathing={false} onToggleBreathing={onToggle} />)
     expect(screen.getByText('142 BPM')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /RESPIRER/i }))
+    await user.click(screen.getByRole('button', { name: 'Respirer calmement' }))
     expect(onToggle).toHaveBeenCalledWith(true)
     expect(screen.getByText('Descendez sous 100 BPM pour déverrouiller la suite.')).toBeInTheDocument()
 
@@ -21,7 +21,7 @@ describe('BiometricSteps', () => {
     expect(screen.getByText('Inspirez quand l’anneau grandit, expirez quand il se resserre.')).toBeInTheDocument()
 
     rerender(<StressLockStep bpm={92} breathing onToggleBreathing={onToggle} />)
-    expect(screen.getByText('CALME OK')).toBeInTheDocument()
+    expect(screen.getByText('Pouls calme')).toBeInTheDocument()
     expect(screen.getByText('Rythme cardiaque stabilisé !')).toBeInTheDocument()
   })
 
@@ -33,8 +33,8 @@ describe('BiometricSteps', () => {
     render(
       <HydrationEnergyStep hydrationPct={24} energyPct={22} drinking={false} eating={false} onDrink={onDrink} onEat={onEat} />,
     )
-    await user.click(screen.getByRole('button', { name: /BOIRE 500 ML/i }))
-    await user.click(screen.getByRole('button', { name: /MANGER RATION/i }))
+    await user.click(screen.getByRole('button', { name: 'Boire 500 ml' }))
+    await user.click(screen.getByRole('button', { name: 'Manger une ration' }))
     expect(onDrink).toHaveBeenCalledTimes(1)
     expect(onEat).toHaveBeenCalledTimes(1)
   })
