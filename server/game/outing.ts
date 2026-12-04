@@ -16,6 +16,8 @@ import type { ActiveIncident, GameAction, GameResult, IncidentType, PlannedIncid
 
 const BATTERY_SALT = 7
 const MAX_MISTAKES = 2
+/** Seuls les derniers libellés sont gardés (les points sont déjà cumulés) : la ligne en base reste petite. */
+const KEPT_DISCOVERIES = 10
 const BATTERY_DEVICES: readonly ('radio' | 'qrx16')[] = ['radio', 'qrx16']
 
 /** La seule commande qui règle l'imprévu (en plus de `evacuer`). */
@@ -89,7 +91,7 @@ function succeed(run: RunState, mission: NamibMissionState, nowIso: string): Gam
   const stats = {
     ...run.stats,
     outingsDone: run.stats.outingsDone + 1,
-    discoveries: [...run.stats.discoveries, find.label],
+    discoveries: [...run.stats.discoveries, find.label].slice(-KEPT_DISCOVERIES),
     points: run.stats.points + points,
   }
   const events = appendMissionEvent(mission.events, 'explorer', 'success', text, nowIso)

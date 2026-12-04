@@ -51,9 +51,13 @@ function skyOf(airTempC: number, windKmh: number): string {
   return airTempC >= 42 ? 'chaleur écrasante' : 'ciel dégagé'
 }
 
+/**
+ * Bornes resserrées pour qu'environ 14 % des jours seulement soient critiques (vent ≥ 36 : 2 valeurs sur 30,
+ * air ≥ 46 : 1 sur 13) : un jour critique impose un NO-GO et une journée au camp.
+ */
 function weatherOf(seed: number, day: number): WeatherState {
-  const airTempC = between(roll(seed, day, SALT.air), 34, 47)
-  const windKmh = between(roll(seed, day, SALT.wind), 8, 40)
+  const airTempC = between(roll(seed, day, SALT.air), 34, 46)
+  const windKmh = between(roll(seed, day, SALT.wind), 8, 37)
   const humidityPct = between(roll(seed, day, SALT.humidity), 8, 30)
   const groundTempC = airTempC + 20
   const forecastSummary = `Sol ${groundTempC} °C · vent ${windKmh} km/h · humidité ${humidityPct} % · ${skyOf(airTempC, windKmh)}`
@@ -124,6 +128,16 @@ export function morningMission(seed: number, day: number, nowIso: string): Namib
   }
 }
 
+/** Eau et vivres cochés d'office chaque matin pour la logistique (son atout). */
+const LOGISTICS_ITEMS: readonly string[] = ['water', 'food']
+
+/** Applique l'atout du rôle à la mission du matin. */
+export function withRolePerk(mission: NamibMissionState, role: ExpeditionRole): NamibMissionState {
+  if (role !== 'logistician') return mission
+  const physicalItems = mission.physicalItems.map((item) => (LOGISTICS_ITEMS.includes(item.id) ? { ...item, checked: true } : item))
+  return { ...mission, physicalItems }
+}
+
 /** Entrée de journal « Jour X/total : … », la seule que le terminal écrit lui-même au réveil. */
 export function dayEvent(day: number, totalDays: number, text: string, nowIso: string): NamibMissionState['events'][number] {
   return { id: createEventId('jour'), timestamp: nowIso, source: 'system', severity: 'info', message: `Jour ${day}/${totalDays} : ${text}` }
@@ -135,7 +149,7 @@ export function newRun(
   nowIso: string,
 ): RunState {
   const seed = seedOf(input.accountId)
-  const mission = morningMission(seed, 1, nowIso)
+  const mission = withRolePerk(morningMission(seed, 1, nowIso), input.role)
   return {
     version: 1,
     accountId: input.accountId,

@@ -1,5 +1,5 @@
 import type { ConnectedDevice } from '../../src/features/namib-flow/types.ts'
-import { dayEvent, morningMission, newRun } from './day.ts'
+import { dayEvent, morningMission, newRun, withRolePerk } from './day.ts'
 import { FATIGUE_LABELS, HYDRATION_LABELS } from './labels.ts'
 import type { RunState } from './types.ts'
 
@@ -53,7 +53,7 @@ export function sleep(run: RunState, nowIso: string): RunState {
   if (run.day + added > run.totalDays) return { ...run, ...reset, day: run.totalDays, phase: 'mission-over' }
   const day = run.day + added
   const condition = wakeCondition(run)
-  const morning = morningMission(run.seed, day, nowIso)
+  const morning = withRolePerk(morningMission(run.seed, day, nowIso), run.role)
   const wake = `réveil au camp (${FATIGUE_LABELS[condition.fatigue]}, hydratation ${HYDRATION_LABELS[condition.hydration]}).`
   const mission = {
     ...morning,
