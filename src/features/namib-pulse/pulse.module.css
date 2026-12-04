@@ -96,7 +96,9 @@
 /* Matériel connecté : relevé compact en ligne, sans carte surélevée. */
 .journey .card:has(> .kicker ~ .hudPill) { flex-flow: row wrap; align-items: center; gap: 6px 8px; box-shadow: none; }
 .journey .card:has(> .kicker ~ .hudPill) > .kicker { flex-basis: 100%; margin: 0 0 2px; }
-.journey > .drawer { margin: 14px 14px 0; border-radius: var(--cockpit-radius); }
+/* Colonne de tête (titre, environnement, alerte, compagnon) : transparente sur mobile, collante à côté de l'arbre sur PC. */
+.journeyLead { display: contents; }
+.journeyLead > .drawer { margin: 14px 14px 0; border-radius: var(--cockpit-radius); }
 /* Relevés groupés à gauche, accès à la montre à droite, à toutes les largeurs (plus de pastilles dispersées en tablette). */
 .journey > .hudBar { justify-content: flex-start; }
 .journey > .hudBar > .hudButton { margin-inline-start: auto; }
@@ -108,6 +110,7 @@
   .journey > .hudBar { grid-column: 1 / -1; gap: 10px; }
   .journey > .sheet { grid-column: 1 / -1; grid-row: 2 / -1; align-self: stretch; justify-self: center; width: min(100%, 760px); }
   .journey > .pathStage { grid-column: 2; grid-row: 2 / -1; margin-top: 22px; }
+  .journey > .journeyLead { display: flex; flex-direction: column; grid-row: 2 / -1; position: sticky; top: 72px; padding-bottom: 16px; }
 }
 
 .watchBezel { background-color: var(--namib-watch-bezel); border: 4px solid var(--namib-border-strong); border-radius: 28px; padding: 18px; color: var(--namib-watch-lcd); display: flex; flex-direction: column; gap: 12px; }
