@@ -45,3 +45,17 @@ export function toggleType(selected: ReadonlySet<ChangeType>, type: ChangeType):
 export function shownMessage(count: number): string {
   return count > 1 ? `${count} déploiements affichés` : `${count} déploiement affiché`
 }
+
+/** Types de `?type=feat,fix` ; les valeurs inconnues sont ignorées. */
+export function parseTypes(search: string): ReadonlySet<ChangeType> {
+  return new Set((new URLSearchParams(search).get('type') ?? '').split(',').filter(isChangeType))
+}
+
+/** `search` où seul `type` est remplacé par la sélection (retiré si elle est vide) ; vide ou précédé de « ? ». */
+export function withTypes(search: string, selected: ReadonlySet<ChangeType>): string {
+  const params = new URLSearchParams(search)
+  if (selected.size === 0) params.delete('type')
+  else params.set('type', Array.from(selected).join(','))
+  const query = params.toString().replaceAll('%2C', ',')
+  return query === '' ? '' : `?${query}`
+}

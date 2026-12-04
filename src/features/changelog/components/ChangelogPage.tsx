@@ -8,7 +8,7 @@ import type { ChangeType, DeployEntry } from '../changelog.ts'
 import { commitsOf, commitTime, parseRawCommits } from '../commits.ts'
 import type { CommitGraph } from '../commits.ts'
 import { parsePulls } from '../description.ts'
-import { filterEntries, shownMessage, toggleType, typeCounts } from '../filter.ts'
+import { filterEntries, parseTypes, shownMessage, toggleType, typeCounts, withTypes } from '../filter.ts'
 import styles from './ChangelogPage.module.css'
 import { TypeFilter } from './TypeFilter.tsx'
 
@@ -76,10 +76,20 @@ function Deploy({ entry, journal }: { readonly entry: DeployEntry; readonly jour
   )
 }
 
+/** Retient le filtre dans l'adresse (lien partageable) sans ajouter d'entrée à l'historique. */
+function rememberTypes(selected: ReadonlySet<ChangeType>): void {
+  const { pathname, search, hash } = globalThis.location
+  globalThis.history.replaceState(globalThis.history.state, '', `${pathname}${withTypes(search, selected)}${hash}`)
+}
+
 function Deploys({ journal }: { readonly journal: Journal }) {
-  const [selected, setSelected] = useState<ReadonlySet<ChangeType>>(new Set())
+  const [selected, setSelected] = useState<ReadonlySet<ChangeType>>(() => parseTypes(globalThis.location.search))
   if (journal.entries.length === 0) {
     return <p className={shared.muted}>Journal indisponible pour cette version : il est généré lors du build de production.</p>
+  }
+  const choose = (next: ReadonlySet<ChangeType>) => {
+    setSelected(next)
+    rememberTypes(next)
   }
   const visible = filterEntries(journal.entries, selected)
   return (
@@ -87,8 +97,8 @@ function Deploys({ journal }: { readonly journal: Journal }) {
       <TypeFilter
         counts={typeCounts(journal.entries)}
         selected={selected}
-        onToggle={(type) => setSelected(toggleType(selected, type))}
-        onReset={() => setSelected(new Set())}
+        onToggle={(type) => choose(toggleType(selected, type))}
+        onReset={() => choose(new Set())}
       />
       <p className={shared.muted} aria-live="polite">{shownMessage(visible.length)}</p>
       {groupByDay(visible).map(({ day, entries: deploys }) => (

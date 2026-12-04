@@ -69,6 +69,7 @@ const announcement = () => screen.getByText(/affichés?$/)
 describe('ChangelogPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+    globalThis.history.replaceState(null, '', '/')
   })
 
   it('announces the loading under the page title', () => {
@@ -225,6 +226,31 @@ describe('ChangelogPage', () => {
     await findDeploys()
 
     expect(screen.getByText('2 déploiements affichés')).toHaveAttribute('aria-live', 'polite')
+  })
+
+  it('keeps the chosen types in the URL without adding history entries', async () => {
+    const user = userEvent.setup()
+    globalThis.history.replaceState(null, '', '/log?a=1#top')
+    const length = globalThis.history.length
+    render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES))} />)
+    await findDeploys()
+
+    await user.click(screen.getByRole('button', { name: 'Nouveauté (1)' }))
+    await user.click(screen.getByRole('button', { name: 'Autre (1)' }))
+    expect(globalThis.location.href).toBe('http://localhost:3000/log?a=1&type=feat,other#top')
+    await user.click(screen.getByRole('button', { name: 'Tout' }))
+    expect(globalThis.location.href).toBe('http://localhost:3000/log?a=1#top')
+    expect(globalThis.history.length).toBe(length)
+  })
+
+  it('opens with the types of a shared link already selected', async () => {
+    globalThis.history.replaceState(null, '', '/log?type=other,nope')
+    render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES))} />)
+
+    expect(await findDeploys()).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Autre (1)' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Tout' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByText('1 déploiement affiché')).toBeInTheDocument()
   })
 
   it('offers no filter when the journal is unavailable', async () => {

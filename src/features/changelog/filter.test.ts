@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChangeType, DeployEntry } from './changelog.ts'
-import { filterEntries, isSelected, shownMessage, toggleType, typeCounts } from './filter.ts'
+import { filterEntries, isSelected, parseTypes, shownMessage, toggleType, typeCounts, withTypes } from './filter.ts'
 
 function entry(type: ChangeType, n: number): DeployEntry {
   return { sha: `${n}`.repeat(7), shortSha: `${n}`.repeat(7), date: n, pr: null, branch: null, title: `t${n}`, type, scope: null, breaking: false }
@@ -65,5 +65,29 @@ describe('shownMessage', () => {
     [12, '12 déploiements affichés'],
   ])('announces %i as "%s"', (count, message) => {
     expect(shownMessage(count)).toBe(message)
+  })
+})
+
+describe('parseTypes', () => {
+  it.each([
+    ['?type=feat,fix', ['feat', 'fix']],
+    ['?a=1&type=docs', ['docs']],
+    ['?type=feat,nope,,toString', ['feat']],
+    ['?type=', []],
+    ['', []],
+  ])('reads %j as %j', (search, expected) => {
+    expect(Array.from(parseTypes(search))).toEqual(expected)
+  })
+})
+
+describe('withTypes', () => {
+  it('writes the selection with plain commas and keeps the other parameters', () => {
+    expect(withTypes('', new Set<ChangeType>(['feat', 'fix']))).toBe('?type=feat,fix')
+    expect(withTypes('?a=1&type=docs', new Set<ChangeType>(['fix']))).toBe('?a=1&type=fix')
+  })
+
+  it('drops the parameter when nothing is selected', () => {
+    expect(withTypes('?type=fix', new Set())).toBe('')
+    expect(withTypes('?a=1&type=fix', new Set())).toBe('?a=1')
   })
 })
