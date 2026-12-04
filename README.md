@@ -38,6 +38,8 @@ NamibPulse accompagne un explorateur seul pendant 121 jours dans le désert du N
 
 `/voyage`, `/montre` et `/hq` partagent le même état.
 
+L'icône de l'onglet (`public/favicon.svg`) dessine une lune, des dunes et le tracé de pouls de la montre X1 sur la crête.
+
 ### Parcours de démonstration
 
 1. Ouvrir `/voyage` et `/hq` dans deux onglets du même navigateur.
