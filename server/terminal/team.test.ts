@@ -18,16 +18,16 @@ describe('teamView', () => {
   it('lists every dossier of the shared register with its status, and a dash without a run', () => {
     const text = register([])
 
-    expect(text).toMatch(/N° +MEMBRE +RÔLE +STATUT +JOUR +ÉTAPE\n/)
-    expect(text).toMatch(/ 1 +Léa Martin +Exploration +● Compte actif +— +—\n/)
-    expect(text).toMatch(/ 2 +Inès Roux +Médecine .+● En pause/)
-    expect(text).toMatch(/ 3 +Noé Petit +Science +● En attente du QG +— +—\n/)
+    expect(text).toMatch(/N° +MEMBRE +COMPTE +STATUT +JOUR +ÉTAPE\n/)
+    expect(text).toMatch(/ 1 +Léa Martin +lea\.martin +● Compte actif +— +—\n/)
+    expect(text).toMatch(/ 2 +Inès Roux +ines\.roux@\S+ +● En pause/)
+    expect(text).toMatch(/ 3 +Noé Petit +noe\.petit@\S+ +● En attente du QG +— +—\n/)
     expect(text).toContain('QG EN DIRECT')
     expect(text).not.toContain('plus anciens')
   })
 
   it('shows the day and the step of each run', () => {
-    expect(register([leaRun()])).toMatch(/ 1 +Léa Martin +Exploration +● Compte actif +1\/7 +Santé\n/)
+    expect(register([leaRun()])).toMatch(/ 1 +Léa Martin +lea\.martin +● Compte actif +1\/7 +Santé\n/)
     expect(register([eveningRun('success', { day: 3 })])).toMatch(/ 3\/7 +Soirée\n/)
   })
 
@@ -36,7 +36,7 @@ describe('teamView', () => {
     const text = register([], state)
 
     expect(text).toContain('… et 5 dossiers plus anciens')
-    expect(text).toMatch(/20 +Membre\[31m 16 au…/)
+    expect(text).toMatch(/20 +Membre\[31m 16 a…/)
     expect(text).not.toContain('Léa Martin')
   })
 })

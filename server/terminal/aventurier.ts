@@ -1,5 +1,6 @@
 import { DAY_MS } from '../../src/features/account-lifecycle/config.ts'
 import { formatDateTime } from '../../src/features/account-lifecycle/format.ts'
+import { accountHandle } from '../../src/features/account-lifecycle/handle.ts'
 import { EQUIPMENT_LABELS, EXPEDITION_ROLE_LABELS } from '../../src/features/account-lifecycle/labels.ts'
 import { trackerView } from '../../src/features/account-lifecycle/tracker.ts'
 import type { Account, LifecycleState, TrackerStepState } from '../../src/features/account-lifecycle/types.ts'
@@ -23,6 +24,8 @@ const STEP_MARKS: Readonly<Record<TrackerStepState, readonly [string, Tone]>> = 
 }
 const HISTORY_SIZE = 8
 const TEXT_WIDTH = 64
+/** Valeur d'une ligne de l'encart, après son libellé de 10 colonnes. */
+const CARD_VALUE_WIDTH = 30
 
 function missionDays({ missionStart, missionEnd }: Account['request']): number {
   return Math.round((Date.parse(missionEnd) - Date.parse(missionStart)) / DAY_MS)
@@ -33,7 +36,7 @@ function field(label: string, value: string): readonly string[] {
   return wrap(value, TEXT_WIDTH).map((line, index) => `${padVisible(index === 0 ? label : '', 12)}${line}`)
 }
 
-/** Encart de la fiche : nom, rôle, numéro, statut et dates de mission, à la largeur de l'encart. */
+/** Encart de la fiche : nom, rôle, numéro, compte (celui de `/acces`), statut et dates, à la largeur de l'encart. */
 function card(account: Account, number: number): readonly string[] {
   const { request } = account
   return [
@@ -42,6 +45,7 @@ function card(account: Account, number: number): readonly string[] {
     paint(EXPEDITION_ROLE_LABELS[request.expeditionRole], 'sky'),
     '',
     `${padVisible('Numéro', 10)}${number}`,
+    `${padVisible('Compte', 10)}${fit(clean(accountHandle(account)), CARD_VALUE_WIDTH)}`,
     `${padVisible('Statut', 10)}${statusBadge(account.status)}`,
     `${padVisible('Mission', 10)}${shortDate(request.missionStart)} → ${shortDate(request.missionEnd)}`,
     `${padVisible('Durée', 10)}${missionDays(request)} jours`,

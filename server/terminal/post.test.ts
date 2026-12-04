@@ -231,8 +231,8 @@ describe('a run created by /nouveau on the read screens', () => {
     const register = await curlGet(`${url}/equipe?fixe`)
     const sheet = await curlGet(`${url}/aventurier/4?fixe`)
 
-    expect(register.text).toMatch(/ 1 +Léa Martin +Exploration +● Compte actif +— +—\n/)
-    expect(register.text).toMatch(/ 4 +Ada Lovelace +Science +● Compte actif +1\/7 +Santé\n/)
+    expect(register.text).toMatch(/ 1 +Léa Martin +lea\.martin +● Compte actif +— +—\n/)
+    expect(register.text).toMatch(/ 4 +Ada Lovelace +ada\.lovelace +● Compte actif +1\/7 +Santé\n/)
     expect(sheet.text).toMatch(/▌ PARTIE\n {2}Jour {8}1\/7 · Santé\n/)
   })
 })

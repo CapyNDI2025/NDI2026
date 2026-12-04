@@ -1,15 +1,16 @@
+import { accountHandle } from '../../src/features/account-lifecycle/handle.ts'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import type { RunState } from '../game/types.ts'
 import { clean, paint } from './ansi.ts'
-import { numberedAccounts, ROLE_SHORT, STATUS_SHORT, statusBadge } from './dossiers.ts'
+import { numberedAccounts, STATUS_SHORT, statusBadge } from './dossiers.ts'
 import { fit, heading, indent, tableRow } from './layout.ts'
 import { commandsFooter } from './menu.ts'
 import { liveSummaryLines } from './home.ts'
 import { stepShort } from './progress.ts'
 import type { View } from './view.ts'
 
-/** N°, membre, rôle, statut, jour, puis l'étape : 77 colonnes au plus. */
-const COLUMNS = [4, 18, 12, 23, 7] as const
+/** N°, membre, compte (l'identifiant de `/acces`), statut, jour, puis l'étape : 77 colonnes au plus. */
+const COLUMNS = [4, 17, 14, 23, 7] as const
 /** Au-delà, les dossiers les plus anciens restent consultables par leur numéro. */
 const MAX_ROWS = 15
 
@@ -29,7 +30,7 @@ export function teamView(site: string, state: LifecycleState, runs: readonly Run
     return row([
       paint(String(accounts.indexOf(account) + 1).padStart(2), 'sun'),
       fit(clean(request.fullName), COLUMNS[1] - 1),
-      ROLE_SHORT[request.expeditionRole],
+      fit(clean(accountHandle(account)), COLUMNS[2] - 1),
       statusBadge(account.status, STATUS_SHORT),
       run === undefined ? '—' : `${run.day}/${run.totalDays}`,
       run === undefined ? '—' : stepShort(run),
@@ -49,7 +50,7 @@ export function teamView(site: string, state: LifecycleState, runs: readonly Run
     scene: 'camp',
     body: [
       heading("Membres de l'expédition"),
-      ...indent([paint(row(['N°', 'MEMBRE', 'RÔLE', 'STATUT', 'JOUR', 'ÉTAPE']), 'muted'), ...lines]),
+      ...indent([paint(row(['N°', 'MEMBRE', 'COMPTE', 'STATUT', 'JOUR', 'ÉTAPE']), 'muted'), ...lines]),
       ...(hidden > 0 ? indent([paint(`… et ${hidden} dossiers plus anciens, consultables par leur numéro.`, 'muted')]) : []),
       ...commandsFooter(site),
     ],
