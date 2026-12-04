@@ -1,5 +1,5 @@
 import { seededRandom } from '../account-lifecycle/card-pattern.ts'
-import { namibHour } from './vitals.ts'
+import { AIR_PEAK_C, weatherAt } from '../environment/weather.ts'
 
 /** Seed of Léa's NamibPulse X1: the same seed always replays the same sensor series. */
 export const WATCH_SEED = 0x4e505831
@@ -8,7 +8,7 @@ export const WATCH_SEED = 0x4e505831
 const MULBERRY_STEP = 0x6d2b79f5
 
 /** Independent noise streams drawn from the same seed. */
-const STREAM = { pulseDrift: 1, pulseJitter: 2, weather: 3, thermometer: 4 } as const
+const STREAM = { pulseDrift: 1, pulseJitter: 2 } as const
 
 /** Draw n° `index` of the mulberry32 series of `seed`, in [-1, 1): random access, so a pure reducer can replay any tick. */
 export function noiseAt(seed: number, index: number): number {
@@ -35,28 +35,13 @@ export function pulseVariability(tick: number, seed = WATCH_SEED): number {
   return 0.6 * breathing + 0.5 * drift + 0.4 * jitter
 }
 
-const NIGHT_MIN_C = 16
-const DAY_MAX_C = 43
-const COOLEST_HOUR = 5
-const HOTTEST_HOUR = 14
-
-/** Air temperature of a December day in the Namib: 16 °C at dawn (5 h), 43 °C at 14 h, warming fast and cooling slowly. */
-export function diurnalTempC(hour: number): number {
-  const warming = hour >= COOLEST_HOUR && hour < HOTTEST_HOUR
-  const progress = warming
-    ? (hour - COOLEST_HOUR) / (HOTTEST_HOUR - COOLEST_HOUR)
-    : (hour - HOTTEST_HOUR + 24) % 24 / (24 - HOTTEST_HOUR + COOLEST_HOUR)
-  const swing = ((DAY_MAX_C - NIGHT_MIN_C) * (1 - Math.cos(Math.PI * progress))) / 2
-  return warming ? NIGHT_MIN_C + swing : DAY_MAX_C - swing
-}
-
 /**
- * Whole degrees read by the watch at `at` (Namibian time) and second `tick`: the day-night curve, a weather drift
- * of ±1 °C over a few minutes and ±0.4 °C of thermometer noise. An unreadable clock assumes the hottest hour.
+ * Whole degrees read by the watch at `at`: the air of the camp station for that hour and that expedition day
+ * (`weatherAt(at, daySeed).airC`), so the wrist and the « Environnement du camp » panel always show the same value.
+ * No thermometer noise on top: on whole degrees it would only make the two screens disagree now and then.
+ * An unreadable clock assumes the hottest hour.
  */
-export function ambientTempC(at: string, tick: number, seed = WATCH_SEED): number {
-  const hour = namibHour(at)
-  const climate = Number.isNaN(hour) ? DAY_MAX_C : diurnalTempC(hour)
-  const weather = smoothNoise(seed + STREAM.weather, tick, 120)
-  return Math.round(climate + weather + 0.4 * noiseAt(seed + STREAM.thermometer, tick))
+export function ambientTempC(at: string, daySeed: number): number {
+  const time = Date.parse(at)
+  return Number.isNaN(time) ? AIR_PEAK_C : weatherAt(time, daySeed).airC
 }
