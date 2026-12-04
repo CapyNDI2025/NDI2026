@@ -11,6 +11,7 @@ import type { AccessRequest, Account, LifecycleEvent, LifecycleState, StaffMembe
 import { useLifecycle } from '../useLifecycle.ts'
 import shared from '../shared.module.css'
 import { HqSpace } from './HqSpace.tsx'
+import { LeadSpace } from './LeadSpace.tsx'
 import { LoginPanel } from './LoginPanel.tsx'
 import { MemberSpace } from './MemberSpace.tsx'
 import { RequestForm } from './RequestForm.tsx'
@@ -126,6 +127,17 @@ function HqView({ staffMember, state, now, client, run, busy, titleRef }: ViewPr
   )
 }
 
+function LeadView({ staffMember, state, now, client, run, busy, titleRef }: ViewProps & { readonly staffMember: StaffMember }) {
+  const userId = staffMember.id
+  return (
+    <LeadSpace titleRef={titleRef} staffMember={staffMember} accounts={state.accounts} now={now}
+      inbox={inboxFor(state, userId)} busy={busy}
+      onAction={(accountId, event) => {
+        void run(() => client.dispatch(userId, accountId, event))
+      }} />
+  )
+}
+
 function MemberView({ account, state, now, client, run, busy, titleRef }: ViewProps & { readonly account: Account }) {
   const userId = account.id
   const send = (event: LifecycleEvent) => {
@@ -148,7 +160,7 @@ function Screen({ session, ...view }: ViewProps & { readonly session: DemoSessio
   if (staffMember) {
     return (
       <SignedIn name={staffMember.displayName} onSwitch={view.onSwitch}>
-        <HqView {...view} staffMember={staffMember} />
+        {staffMember.role === 'lead' ? <LeadView {...view} staffMember={staffMember} /> : <HqView {...view} staffMember={staffMember} />}
       </SignedIn>
     )
   }

@@ -1,9 +1,10 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { ADMIN, makeState, NOW } from '../../../test/lifecycle-fixtures.ts'
 import type { LifecycleClient } from '../client.ts'
+import { SOUND_KEY } from '../feedback/useFeedbackCues.ts'
 import { readSession } from '../session.ts'
 import styles from './AccessPage.module.css'
 import { AccessPage } from './AccessPage.tsx'
@@ -34,6 +35,17 @@ async function renderConnected(client = stubClient()) {
 }
 
 describe('AccessPage', () => {
+  beforeAll(() => {
+    // jsdom n'implémente pas la modalité du `<dialog>` : on reproduit l'attribut `open`.
+    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+      this.setAttribute('open', '')
+    }
+    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+      this.removeAttribute('open')
+      this.dispatchEvent(new Event('close'))
+    }
+  })
+
   afterEach(() => {
     sessionStorage.clear()
     localStorage.clear()
@@ -109,11 +121,34 @@ describe('AccessPage', () => {
     expect(toggle).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('offers a sound switch, off by default, remembered for the tab', async () => {
+    const user = await renderConnected()
+
+    const toggle = screen.getByRole('button', { name: 'Sons' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(sessionStorage.getItem(SOUND_KEY)).toBe('true')
+  })
+
   it('isolates a crashing journey behind its error boundary', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     render(<AccessPage connect={connectTo(stubClient(crash))} />)
 
     expect(await screen.findByText('Erreur dans Accès expédition')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Jour 1 → Dernier jour' })).toBeInTheDocument()
+  })
+
+  it('opens the shortcuts help from the header button or the ? key', async () => {
+    const user = await renderConnected()
+
+    await user.click(screen.getByRole('button', { name: 'Raccourcis clavier' }))
+    expect(screen.getByRole('dialog', { name: 'Raccourcis clavier' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Fermer' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.keyboard('?')
+    expect(screen.getByRole('dialog', { name: 'Raccourcis clavier' })).toBeInTheDocument()
   })
 })

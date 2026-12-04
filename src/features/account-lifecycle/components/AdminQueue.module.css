@@ -19,3 +19,91 @@
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
+
+.tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: end;
+}
+
+.list {
+  --list-gap: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  animation: row-in 220ms var(--ease-out) both;
+  transition:
+    grid-template-rows 220ms var(--ease-out),
+    opacity 180ms var(--ease-out),
+    transform 220ms var(--ease-out),
+    visibility 0s;
+}
+
+.rowOut {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-4px);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    grid-template-rows 220ms var(--ease-out),
+    opacity 180ms var(--ease-out),
+    transform 220ms var(--ease-out),
+    visibility 0s linear 220ms;
+}
+
+.rowInner {
+  min-height: 0;
+  overflow: hidden;
+  padding-block: 4px;
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.sla {
+  color: var(--text);
+}
+
+.sla::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--accent);
+}
+
+.sla[data-level='warn'] {
+  border-color: var(--warning);
+}
+
+.sla[data-level='warn']::before {
+  background-color: var(--warning);
+}
+
+.sla[data-level='late'] {
+  border-color: var(--danger);
+}
+
+.sla[data-level='late']::before {
+  background-color: var(--danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .rowOut {
+    animation: none;
+    transition: none;
+  }
+
+  .rowOut {
+    transform: none;
+  }
+}

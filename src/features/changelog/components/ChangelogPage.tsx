@@ -4,11 +4,13 @@ import access from '../../account-lifecycle/components/AccessPage.module.css'
 import { formatDate } from '../../account-lifecycle/format.ts'
 import shared from '../../account-lifecycle/shared.module.css'
 import { formatTime, groupByDay, parseRawMerges, parseRevision, TYPE_LABELS } from '../changelog.ts'
-import type { DeployEntry } from '../changelog.ts'
+import type { ChangeType, DeployEntry } from '../changelog.ts'
 import { commitsOf, commitTime, parseRawCommits } from '../commits.ts'
 import type { CommitGraph } from '../commits.ts'
 import { parsePulls } from '../description.ts'
+import { filterEntries, parseTypes, shownMessage, toggleType, typeCounts, withTypes } from '../filter.ts'
 import styles from './ChangelogPage.module.css'
+import { TypeFilter } from './TypeFilter.tsx'
 
 type FetchFn = (url: string) => Promise<Response>
 
@@ -74,18 +76,41 @@ function Deploy({ entry, journal }: { readonly entry: DeployEntry; readonly jour
   )
 }
 
+/** Retient le filtre dans l'adresse (lien partageable) sans ajouter d'entrée à l'historique. */
+function rememberTypes(selected: ReadonlySet<ChangeType>): void {
+  const { pathname, search, hash } = globalThis.location
+  globalThis.history.replaceState(globalThis.history.state, '', `${pathname}${withTypes(search, selected)}${hash}`)
+}
+
 function Deploys({ journal }: { readonly journal: Journal }) {
+  const [selected, setSelected] = useState<ReadonlySet<ChangeType>>(() => parseTypes(globalThis.location.search))
   if (journal.entries.length === 0) {
     return <p className={shared.muted}>Journal indisponible pour cette version : il est généré lors du build de production.</p>
   }
-  return groupByDay(journal.entries).map(({ day, entries: deploys }) => (
-    <section key={day} className={shared.stack}>
-      <h2 className={shared.title}><time dateTime={day}>{formatDate(deploys[0].date)}</time></h2>
-      <ol className={shared.list}>
-        {deploys.map((entry) => <Deploy key={entry.sha} entry={entry} journal={journal} />)}
-      </ol>
-    </section>
-  ))
+  const choose = (next: ReadonlySet<ChangeType>) => {
+    setSelected(next)
+    rememberTypes(next)
+  }
+  const visible = filterEntries(journal.entries, selected)
+  return (
+    <>
+      <TypeFilter
+        counts={typeCounts(journal.entries)}
+        selected={selected}
+        onToggle={(type) => choose(toggleType(selected, type))}
+        onReset={() => choose(new Set())}
+      />
+      <p className={shared.muted} aria-live="polite">{shownMessage(visible.length)}</p>
+      {groupByDay(visible).map(({ day, entries: deploys }) => (
+        <section key={day} className={shared.stack}>
+          <h2 className={shared.title}><time dateTime={day}>{formatDate(deploys[0].date)}</time></h2>
+          <ol className={shared.list}>
+            {deploys.map((entry) => <Deploy key={entry.sha} entry={entry} journal={journal} />)}
+          </ol>
+        </section>
+      ))}
+    </>
+  )
 }
 
 function Body({ state }: { readonly state: State }) {

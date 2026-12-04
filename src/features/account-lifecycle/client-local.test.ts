@@ -5,6 +5,7 @@ import type { LifecycleClient, LifecycleSnapshot } from './client.ts'
 import { createLocalClient } from './client-local.ts'
 import { DAY_MS, TICK_INTERVAL_MS } from './config.ts'
 import { resetDemo } from './engine.ts'
+import { exportDocumentOf } from './export.ts'
 import type { IdSource } from './engine.ts'
 import { createMemoryStore } from './store.ts'
 import type { AccessRequest, LifecycleEvent, LifecycleState } from './types.ts'
@@ -87,6 +88,15 @@ describe('createLocalClient : parcours complet', () => {
     client.subscribe(listener)
     await client.advanceClock(ADMIN.id, DAY_MS)
     expect(listener).toHaveBeenCalledWith(expect.objectContaining({ now: NOW + DAY_MS }))
+  })
+})
+
+describe('createLocalClient : export des données', () => {
+  it('construit le document du membre à l’heure de démo, comme le serveur, sans toucher au store', async () => {
+    const state = makeState({ clockOffsetMs: DAY_MS })
+    const { store, client } = setup(state)
+    await expect(client.exportMyData(MEMBER)).resolves.toEqual(exportDocumentOf(makeAccount(), [], NOW + DAY_MS))
+    expect(store.getState()).toBe(state)
   })
 })
 
@@ -268,6 +278,8 @@ describe('createLocalClient : erreurs identiques à l’API', () => {
     ['remise à zéro : réservée à l’admin', (c) => c.resetClock(ACTIVE), 403, 'forbidden'],
     ['démo : utilisateur inconnu', (c) => c.resetDemo('nobody'), 401, 'unknown_user'],
     ['démo : réservée à l’admin', (c) => c.resetDemo(LEAD.id), 403, 'forbidden'],
+    ['export : utilisateur inconnu', (c) => c.exportMyData('nobody'), 401, 'unknown_user'],
+    ['export : membre du QG, sans compte', (c) => c.exportMyData(ADMIN.id), 404, 'not_found'],
   ]
 
   it.each(cases)('%s', async (_label, action, status, code) => {

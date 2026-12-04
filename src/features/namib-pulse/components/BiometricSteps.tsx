@@ -2,6 +2,7 @@ import { formatPercent } from '../format.ts'
 import styles from '../pulse.module.css'
 import { EcgWaveform } from './EcgWaveform.tsx'
 import { MetricIcon } from './IllustratedIcons.tsx'
+import { HydrationScene } from './StepScene.tsx'
 
 interface StressLockStepProps {
   readonly bpm: number
@@ -82,6 +83,7 @@ export function HydrationEnergyStep({
   onEat,
 }: HydrationEnergyStepProps) {
   return (
+    <>
     <div className={styles.card}>
       <div className={styles.sheetTop}>
         <span className={styles.hudPill}><MetricIcon kind="drop" /> Eau {formatPercent(hydrationPct)}</span>
@@ -113,5 +115,9 @@ export function HydrationEnergyStep({
         </button>
       </div>
     </div>
+    <div className={styles.stepScene}>
+      <HydrationScene hydrationPct={hydrationPct} energyPct={energyPct} drinking={drinking} eating={eating} />
+    </div>
+    </>
   )
 }

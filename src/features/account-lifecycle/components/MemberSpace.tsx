@@ -6,6 +6,7 @@ import type { Account, Notification, OnboardingStepId, RetentionPolicy } from '.
 import shared from '../shared.module.css'
 import { ActivationRecap } from './ActivationRecap.tsx'
 import { ClosurePanel } from './ClosurePanel.tsx'
+import { DataExport } from './DataExport.tsx'
 import { Inbox } from './Inbox.tsx'
 import { OnboardingGuide } from './OnboardingGuide.tsx'
 import { StatusTracker } from './StatusTracker.tsx'
@@ -64,6 +65,7 @@ export function MemberSpace({
           onSchedule={onScheduleClosure}
           onCancel={onCancelClosure}
         />
+        <DataExport account={account} inbox={inbox} now={now} />
       </div>
       <aside className={styles.side} aria-label="Notifications">
         <Inbox notifications={inbox} />
