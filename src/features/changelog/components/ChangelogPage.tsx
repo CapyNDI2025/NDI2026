@@ -5,6 +5,9 @@ import { formatDate } from '../../account-lifecycle/format.ts'
 import shared from '../../account-lifecycle/shared.module.css'
 import { formatTime, groupByDay, parseRawMerges, parseRevision, TYPE_LABELS } from '../changelog.ts'
 import type { DeployEntry } from '../changelog.ts'
+import { commitsOf, commitTime, parseRawCommits } from '../commits.ts'
+import type { CommitGraph } from '../commits.ts'
+import { parsePulls } from '../description.ts'
 import styles from './ChangelogPage.module.css'
 
 type FetchFn = (url: string) => Promise<Response>
@@ -12,6 +15,8 @@ type FetchFn = (url: string) => Promise<Response>
 interface Journal {
   readonly entries: readonly DeployEntry[]
   readonly revision: string | null
+  readonly graph: CommitGraph
+  readonly descriptions: ReadonlyMap<number, string>
 }
 
 type State = Journal | 'loading' | 'failed'
@@ -23,7 +28,15 @@ function readJson(fetchFn: FetchFn, url: string): Promise<unknown> {
   return fetchFn(url).then((response) => (response.ok ? response.json().catch(() => null) : null))
 }
 
-function Deploy({ entry, live }: { readonly entry: DeployEntry; readonly live: boolean }) {
+/** Donnée facultative : injoignable, elle est lue comme absente et la page se contente des titres. */
+function readOptional<T>(fetchFn: FetchFn, url: string, parse: (json: unknown) => T): Promise<T> {
+  return readJson(fetchFn, url).then(parse, () => parse(null))
+}
+
+function Deploy({ entry, journal }: { readonly entry: DeployEntry; readonly journal: Journal }) {
+  const live = entry.sha === journal.revision
+  const description = entry.pr === null ? undefined : journal.descriptions.get(entry.pr)
+  const commits = commitsOf(journal.graph, entry.sha)
   return (
     <li className={`${shared.panel} ${styles.entry}`} aria-current={live ? 'true' : undefined}>
       <div className={shared.row}>
@@ -34,6 +47,21 @@ function Deploy({ entry, live }: { readonly entry: DeployEntry; readonly live: b
         {live ? <span className={`${shared.badge} ${styles.live}`}>En ligne</span> : null}
       </div>
       <p className={styles.title}>{entry.title}</p>
+      {description === undefined ? null : <p className={shared.muted}>{description}</p>}
+      {commits.length === 0 ? null : (
+        <details>
+          <summary>{commits.length > 1 ? `${commits.length} commits` : '1 commit'}</summary>
+          <ol className={shared.list}>
+            {commits.map((commit) => (
+              <li key={commit.sha} className={shared.row}>
+                <time dateTime={new Date(commit.date).toISOString()}>{commitTime(commit.date, entry.date)}</time>
+                <span>{commit.subject}</span>
+                <code className={shared.muted}>{commit.shortSha}</code>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
       <div className={`${shared.row} ${shared.muted}`}>
         {entry.pr === null ? null : (
           <a href={`${PULL_URL}${entry.pr}`} target="_blank" rel="noopener noreferrer">
@@ -46,15 +74,15 @@ function Deploy({ entry, live }: { readonly entry: DeployEntry; readonly live: b
   )
 }
 
-function Deploys({ entries, revision }: Journal) {
-  if (entries.length === 0) {
+function Deploys({ journal }: { readonly journal: Journal }) {
+  if (journal.entries.length === 0) {
     return <p className={shared.muted}>Journal indisponible pour cette version : il est généré lors du build de production.</p>
   }
-  return groupByDay(entries).map(({ day, entries: deploys }) => (
+  return groupByDay(journal.entries).map(({ day, entries: deploys }) => (
     <section key={day} className={shared.stack}>
       <h2 className={shared.title}><time dateTime={day}>{formatDate(deploys[0].date)}</time></h2>
       <ol className={shared.list}>
-        {deploys.map((entry) => <Deploy key={entry.sha} entry={entry} live={entry.sha === revision} />)}
+        {deploys.map((entry) => <Deploy key={entry.sha} entry={entry} journal={journal} />)}
       </ol>
     </section>
   ))
@@ -63,7 +91,7 @@ function Deploys({ entries, revision }: Journal) {
 function Body({ state }: { readonly state: State }) {
   if (state === 'loading') return <output className={shared.muted}>Chargement du journal…</output>
   if (state === 'failed') return <p role="alert" className={shared.error}>Journal des déploiements injoignable : rechargez la page.</p>
-  return <Deploys entries={state.entries} revision={state.revision} />
+  return <Deploys journal={state} />
 }
 
 /** Journal des déploiements (`/log`) : `fetchFn` est injectable, la garde ignore les réponses après démontage. */
@@ -74,9 +102,13 @@ export function ChangelogPage({ fetchFn = fetch }: { readonly fetchFn?: FetchFn 
     const settle = (next: State) => {
       if (active) setState(next)
     }
-    const revision = readJson(fetchFn, '/api/health').then(parseRevision, () => null)
-    Promise.all([readJson(fetchFn, '/changelog.json'), revision]).then(
-      ([json, live]) => settle({ entries: parseRawMerges(json), revision: live }),
+    Promise.all([
+      readJson(fetchFn, '/changelog.json'),
+      readOptional(fetchFn, '/api/health', parseRevision),
+      readOptional(fetchFn, '/commits.json', parseRawCommits),
+      readOptional(fetchFn, '/pulls.json', parsePulls),
+    ]).then(
+      ([json, revision, graph, descriptions]) => settle({ entries: parseRawMerges(json), revision, graph, descriptions }),
       () => settle('failed'),
     )
     return () => {

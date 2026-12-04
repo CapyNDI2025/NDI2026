@@ -1,16 +1,19 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import access from '../../account-lifecycle/components/AccessPage.module.css'
 import type { RawMerge } from '../changelog.ts'
+import type { RawCommit } from '../commits.ts'
 import { ChangelogPage } from './ChangelogPage.tsx'
 
 const LIVE_SHA = '8c116730d05ce79a738a61ce32f532a305fe6f10'
+const HOTFIX_SHA = 'c7a123080eb074978515c296acacd92a2a355269'
 const UNAVAILABLE = 'Journal indisponible pour cette version : il est généré lors du build de production.'
 
 const MERGES: readonly RawMerge[] = [
   {
-    sha: 'c7a123080eb074978515c296acacd92a2a355269',
+    sha: HOTFIX_SHA,
     date: '2026-12-03T22:14:50+01:00',
     subject: "Merge branch 'hotfix' into main",
     body: '',
@@ -23,15 +26,42 @@ const MERGES: readonly RawMerge[] = [
   },
 ]
 
+/** PR 42 : b1 puis b2 sur sa branche ; le hotfix a apporté c1. */
+const COMMITS: readonly RawCommit[] = [
+  { sha: LIVE_SHA, parents: [HOTFIX_SHA, 'b2b2b2b'], date: '2026-12-03T23:15:03Z', subject: 'Merge pull request #42' },
+  { sha: 'b2b2b2b', parents: ['b1b1b1b'], date: '2026-12-03T23:05:00Z', subject: 'feat(lifecycle): schedule the closure' },
+  { sha: 'b1b1b1b', parents: ['a0a0a0a'], date: '2026-12-03T22:50:00Z', subject: 'test(lifecycle): cover the closure date' },
+  { sha: HOTFIX_SHA, parents: ['a0a0a0a', 'c1c1c1c'], date: '2026-12-03T21:14:50Z', subject: "Merge branch 'hotfix'" },
+  { sha: 'c1c1c1c', parents: ['a0a0a0a'], date: '2026-12-03T21:00:00Z', subject: 'fix(server): restart cleanly' },
+  { sha: 'a0a0a0a', parents: [], date: '2026-12-03T20:00:00Z', subject: 'chore: start' },
+]
+
+const PULLS = [{ number: 42, title: 'feat(lifecycle)!: close accounts', body: '## Description\n\nFerme les comptes **à la date prévue**.' }]
+
 type Reply = () => Promise<Response>
 
 const ok = (body: unknown): Reply => () => Promise.resolve(Response.json(body))
+const notFound: Reply = () => Promise.resolve(new Response('absent', { status: 404 }))
 const offline: Reply = () => Promise.reject(new TypeError('Failed to fetch'))
 const pending: Reply = () => new Promise(() => undefined)
 
-/** Faux `fetch` : `/changelog.json` et `/api/health` (révision en ligne : le merge le plus récent par défaut). */
-function fakeFetch(changelog: Reply, health: Reply = ok({ status: 'ok', revision: LIVE_SHA })) {
-  return vi.fn<(url: string) => Promise<Response>>((url) => (url === '/changelog.json' ? changelog() : health()))
+const SOURCES: Readonly<Record<string, Reply>> = {
+  '/api/health': ok({ status: 'ok', revision: LIVE_SHA }),
+  '/commits.json': ok(COMMITS),
+  '/pulls.json': ok(PULLS),
+}
+
+/** Faux `fetch` : `changelog` pour `/changelog.json`, les autres fichiers complets sauf `overrides`. */
+function fakeFetch(changelog: Reply, overrides: Readonly<Record<string, Reply>> = {}) {
+  const routes: Readonly<Record<string, Reply>> = { ...SOURCES, ...overrides, '/changelog.json': changelog }
+  return vi.fn<(url: string) => Promise<Response>>((url) => (routes[url] ?? notFound)())
+}
+
+/** Cartes de déploiement, une fois le journal affiché (les commits des `<details>` n'en font pas partie). */
+async function findDeploys(): Promise<HTMLElement[]> {
+  await screen.findAllByRole('heading', { level: 2 })
+  const dayLists = screen.getAllByRole('list').filter((list) => list.closest('details') === null)
+  return dayLists.flatMap((list) => Array.from(list.children, (card) => card as HTMLElement))
 }
 
 describe('ChangelogPage', () => {
@@ -40,7 +70,7 @@ describe('ChangelogPage', () => {
   })
 
   it('announces the loading under the page title', () => {
-    render(<ChangelogPage fetchFn={fakeFetch(pending, pending)} />)
+    render(<ChangelogPage fetchFn={fakeFetch(pending, { '/api/health': pending })} />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'Journal des déploiements' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Chargement du journal…')
@@ -49,9 +79,9 @@ describe('ChangelogPage', () => {
   it('lists deployments by day, most recent first, and marks the one online', async () => {
     render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES))} />)
 
-    const days = await screen.findAllByRole('heading', { level: 2 })
+    const [live, hotfix] = await findDeploys()
+    const days = screen.getAllByRole('heading', { level: 2 })
     expect(days.map((day) => day.textContent)).toEqual(['4 décembre 2026', '3 décembre 2026'])
-    const [live, hotfix] = screen.getAllByRole('listitem')
 
     expect(live).toHaveAttribute('aria-current', 'true')
     expect(live).toHaveTextContent('00:15Nouveautélifecycle')
@@ -65,8 +95,36 @@ describe('ChangelogPage', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
 
     expect(hotfix).not.toHaveAttribute('aria-current')
-    expect(hotfix).toHaveTextContent("22:14AutreMerge branch 'hotfix' into mainc7a1230")
+    expect(hotfix).toHaveTextContent("22:14AutreMerge branch 'hotfix' into main1 commit")
     expect(within(hotfix!).queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('describes each deployment and folds the commits it brought, with their time', async () => {
+    const user = userEvent.setup()
+    render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES))} />)
+    const [live, hotfix] = await findDeploys()
+
+    expect(within(live!).getByText('Ferme les comptes à la date prévue.')).toBeInTheDocument()
+    const summary = within(live!).getByText('2 commits')
+    await user.click(summary)
+    expect(summary.closest('details')).toHaveAttribute('open')
+    expect(within(summary.closest('details')!).getAllByRole('listitem').map((commit) => commit.textContent)).toEqual([
+      '3 déc. 2026, 23:50test(lifecycle): cover the closure dateb1b1b1b',
+      '00:05feat(lifecycle): schedule the closureb2b2b2b',
+    ])
+    expect(within(hotfix!).getByText('1 commit').closest('details')).toHaveTextContent('22:00fix(server): restart cleanlyc1c1c1c')
+  })
+
+  it.each([
+    ['missing', notFound],
+    ['unreachable', offline],
+  ])('keeps the titles alone when the commits and pull requests are %s', async (_label, reply) => {
+    render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES), { '/commits.json': reply, '/pulls.json': reply })} />)
+
+    expect(await findDeploys()).toHaveLength(2)
+    expect(screen.getByText('close accounts on schedule')).toBeInTheDocument()
+    expect(document.querySelector('details')).toBeNull()
+    expect(screen.queryByText('Ferme les comptes à la date prévue.')).not.toBeInTheDocument()
   })
 
   it('themes the whole page with the light Namib Flow scope of /acces and tags each type badge', async () => {
@@ -81,15 +139,15 @@ describe('ChangelogPage', () => {
   })
 
   it('shows the journal without an online badge when the health check fails', async () => {
-    render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES), offline)} />)
+    render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES), { '/api/health': offline })} />)
 
-    expect(await screen.findAllByRole('listitem')).toHaveLength(2)
+    expect(await findDeploys()).toHaveLength(2)
     expect(screen.queryByText('En ligne')).not.toBeInTheDocument()
     expect(document.querySelector('[aria-current]')).toBeNull()
   })
 
   it.each([
-    ['is missing', () => Promise.resolve(new Response('absent', { status: 404 }))],
+    ['is missing', notFound],
     ['is not JSON', () => Promise.resolve(new Response('<!doctype html>', { status: 200 }))],
     ['is empty', ok([])],
   ])('explains that the journal is unavailable when the file %s', async (_label, changelog) => {
@@ -114,16 +172,21 @@ describe('ChangelogPage', () => {
       </StrictMode>,
     )
 
-    expect(await screen.findAllByRole('listitem')).toHaveLength(2)
-    expect(fetchFn).toHaveBeenCalledTimes(4)
+    expect(await findDeploys()).toHaveLength(2)
+    expect(fetchFn).toHaveBeenCalledTimes(8)
   })
 
-  it('fetches the same-origin journal and health check with the global fetch by default', async () => {
+  it('fetches the same-origin journal, health check, commits and pull requests with the global fetch by default', async () => {
     const fetchFn = fakeFetch(ok([]))
     vi.stubGlobal('fetch', fetchFn)
     render(<ChangelogPage />)
 
     expect(await screen.findByText(UNAVAILABLE)).toBeInTheDocument()
-    expect(fetchFn.mock.calls.map(([url]) => url).toSorted()).toEqual(['/api/health', '/changelog.json'])
+    expect(fetchFn.mock.calls.map(([url]) => url).toSorted()).toEqual([
+      '/api/health',
+      '/changelog.json',
+      '/commits.json',
+      '/pulls.json',
+    ])
   })
 })
