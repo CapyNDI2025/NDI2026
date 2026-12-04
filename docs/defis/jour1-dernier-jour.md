@@ -43,6 +43,7 @@ Le tout tient dans une image Docker minimale et reste simple à auditer.
 | Arrivée en plusieurs étapes | Formulaire de demande en 3 étapes avec validation | `validation.ts`, `components/RequestForm.tsx`, `components/RequestSteps.tsx` |
 | Validation par un autre rôle : accepté, refusé, en attente | Transitions réservées au QG, motif obligatoire pour pause et refus | `machine.ts`, `components/AdminQueue.tsx`, `components/AdminActions.tsx`, `components/ReasonForm.tsx`, `queue.ts` |
 | Mise en pause possible | Événements `pause` / `resume`, historique conservé à chaque passage | `machine.ts`, `labels.ts` |
+| Statuts lisibles sans la couleur | Chaque étape de la frise porte un symbole et un texte : « en attente de prise en charge », « en pause, reprise possible », « refusée, décision définitive » | `tracker.ts`, `components/StatusTracker.tsx` |
 | Suivi en temps réel côté demandeur | Frise de statut, motif de pause visible, diffusion SSE | `tracker.ts`, `components/StatusTracker.tsx`, `server/http/sse.ts` |
 | Récapitulatif à l'activation | Notification (identifiant, accès, prochaines étapes) et panneau de récapitulatif | `notifications.ts`, `components/ActivationRecap.tsx`, `components/Inbox.tsx`, `machine.ts` (`makeLogin`) |
 | Prise en main guidée | 4 étapes (profil, matériel, contact d'urgence, tour du cockpit) | `onboarding.ts`, `components/OnboardingGuide.tsx`, `config.ts` |
@@ -50,8 +51,21 @@ Le tout tient dans une image Docker minimale et reste simple à auditer.
 | Durée de conservation standard / longue | 30 jours / 365 jours, date de purge calculée | `config.ts` (`RETENTION_DAYS`), `machine.ts` |
 | Rappel avant fermeture définitive | Rappel 2 jours avant, un seul par programmation, avant la fermeture dans le même tick | `schedule.ts`, `notifications.ts` (`reminderNotification`) |
 | Voyage dans le temps (démo) | Horloge de démonstration réservée à l'admin | `components/DemoClock.tsx`, `engine.ts` (`advanceClock`) |
+| Remise à zéro de la démo | Bouton « Réinitialiser la démo », réservé à l'admin, avec confirmation en deux temps | `components/DemoReset.tsx`, `components/HqSpace.tsx` |
 | Accessibilité : clavier, lecteur d'écran, contrastes | Libellés `useId`, `aria-live`, focus déplacé après action, `srOnly`, focus visible | `components/*.tsx`, `shared.module.css` |
 | Persistance et API | SQLite, routes REST, flux SSE, en-tête `X-Demo-User` | `server/db/database.ts`, `server/lifecycle/repository.ts`, `server/http/router.ts` |
+
+Correspondance entre les issues de l'énoncé et les libellés exacts de l'application (`labels.ts`, `tracker.ts`) :
+
+| Issue de l'énoncé | Statut dans l'application | Libellé du statut | Texte de l'étape « Examen par le QG » ou « Validation du compte » |
+|---|---|---|---|
+| En attente | `submitted` | « En attente de prise en charge » | « Examen par le QG : en attente de prise en charge » |
+| (examen commencé) | `in_review` | « En cours d'examen » | « Examen par le QG : en cours » |
+| Pause | `paused` | « En pause » | « Examen par le QG : en pause, reprise possible » |
+| Accepté | `active` | « Compte actif » | « Validation du compte : terminé » |
+| Refusé | `rejected` | « Refusée » | « Validation du compte : refusée, décision définitive » |
+
+La pause (symbole pause, couleur ambre) et le refus (symbole d'interdiction, couleur rouge) ne reposent pas sur la couleur seule : le texte de l'étape les distingue. Le motif saisi par le QG s'affiche sous le statut dans les deux cas (`reasonFor` dans `tracker.ts`).
 
 ## Les personnes concernées
 
