@@ -1,0 +1,105 @@
+/* Carte d'accès à la traversée, dans le langage commun du cockpit (palette du sujet 2018). */
+.gate {
+  display: grid;
+  gap: 16px;
+  box-sizing: border-box;
+  width: min(100% - 32px, 640px);
+  margin: clamp(24px, 6vw, 64px) auto;
+  padding: clamp(20px, 5vw, 40px);
+  border: 1px solid color-mix(in srgb, var(--cockpit-ink) 12%, transparent);
+  border-radius: var(--cockpit-radius-lg);
+  background: var(--cockpit-cream);
+  box-shadow: var(--cockpit-shadow);
+  color: var(--cockpit-ink);
+  font-family: var(--cockpit-font);
+}
+
+.kicker {
+  margin: 0;
+  color: var(--cockpit-teal-ink);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(24px, 5vw, 34px);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.message {
+  display: block;
+  max-width: 52ch;
+  color: var(--cockpit-ink-soft);
+  font-size: clamp(16px, 2.4vw, 18px);
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 22px;
+  border: 2px solid var(--cockpit-teal-ink);
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+
+.primary {
+  border-color: var(--cockpit-teal);
+  background: var(--cockpit-teal);
+  color: var(--cockpit-night);
+}
+
+.secondary {
+  background: transparent;
+  color: var(--cockpit-teal-ink);
+}
+
+.primary:active,
+.secondary:active {
+  transform: scale(0.97);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 3px solid var(--cockpit-teal-ink);
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .primary,
+  .secondary {
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary,
+  .secondary {
+    transition: none;
+  }
+
+  .primary:active,
+  .secondary:active {
+    transform: none;
+  }
+}
