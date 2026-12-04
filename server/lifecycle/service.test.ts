@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DAY_MS, REMINDER_BEFORE_MS } from '../../src/features/account-lifecycle/config.ts'
 import { bootstrapState, resetDemo, type IdSource } from '../../src/features/account-lifecycle/engine.ts'
+import { exportDocumentOf } from '../../src/features/account-lifecycle/export.ts'
 import { seedState } from '../../src/features/account-lifecycle/seed.ts'
 import type { Account, LifecycleEvent, LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import { ADMIN, LEAD, makeAccount, makeRequest, makeState, NOW } from '../../src/test/lifecycle-fixtures.ts'
@@ -210,6 +211,7 @@ const FAILURES: readonly (readonly [string, (service: Service) => unknown, strin
   ['démo réinitialisée par un inconnu', (s) => s.resetDemo('stranger'), 'unknown_user'],
   ['démo réinitialisée par le chef de mission', (s) => s.resetDemo(LEAD.id), 'forbidden'],
   ['démo réinitialisée par un membre', (s) => s.resetDemo(ACTIVE.id), 'forbidden'],
+  ['export des données par l’administrateur', (s) => s.exportData(ACTIVE.id, ADMIN.id), 'forbidden'],
 ]
 
 describe('createLifecycleService — mutations', () => {
@@ -258,6 +260,17 @@ describe('createLifecycleService — mutations', () => {
     failNextSave(harness, 'disque plein')
     expect(() => harness.service.dispatch(SUBMITTED.id, START_REVIEW, ADMIN.id)).toThrow('disque plein')
     expectAtBase(harness)
+  })
+})
+
+describe('createLifecycleService — export', () => {
+  it('exporte les données du titulaire à l’heure de démo, sans sauvegarde ni diffusion', () => {
+    const harness = start()
+    expect(harness.service.exportData(ACTIVE.id, ACTIVE.id)).toEqual({
+      ok: true,
+      document: exportDocumentOf(ACTIVE, [], NOW + DAY_MS),
+    })
+    expectUntouched(harness)
   })
 })
 
