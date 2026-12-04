@@ -134,8 +134,8 @@ Deux onglets côte à côte sur `/acces` : le demandeur à gauche (nouvelle dema
 |---|---|---|---|
 | 00:00 - 00:10 | les deux | Ouvrir `/acces`. Droite : connexion en Camille Durand. Gauche : « Demander un accès » | Pas de mot de passe en démo, deux rôles distincts |
 | 00:10 - 00:30 | demandeur | Remplir les 3 étapes (rôle, dates de mission, équipement), envoyer. Le message « Demande bien reçue » apparaît | Validation étape par étape, erreurs lisibles, accusé de réception |
-| 00:30 - 00:42 | QG puis demandeur | La demande apparaît dans la file sans recharger. Clic sur « Prendre en charge » | Temps réel : statut « en cours » côté demandeur sans recharger |
-| 00:42 - 00:57 | QG puis demandeur | « Mettre en pause » avec le motif « Matériel indisponible ». Lecture du motif côté demandeur | Mise en pause, motif obligatoire |
+| 00:30 - 00:42 | QG puis demandeur | La demande apparaît dans la file sans recharger. Clic sur « Prendre en charge » | Temps réel : le statut passe de « En attente de prise en charge » à « En cours d'examen » côté demandeur, sans recharger |
+| 00:42 - 00:57 | QG puis demandeur | « Mettre en pause » avec le motif « Matériel indisponible ». Lecture du motif côté demandeur | Mise en pause (« en pause, reprise possible »), motif obligatoire |
 | 00:57 - 01:12 | QG puis demandeur | « Reprendre », puis « Valider ». Le récapitulatif d'activation s'affiche (identifiant, accès, prochaines étapes) | Récapitulatif envoyé au membre, au QG et au chef de mission |
 | 01:12 - 01:24 | demandeur | Prise en main guidée au clavier, puis activation du mode fatigue dans l'en-tête | Focus géré, annonces lecteur d'écran, confort visuel |
 | 01:24 - 01:36 | demandeur | Programmer la fermeture à J+4, conservation « 1 an » | RGPD : échéance et durée de conservation au choix |
