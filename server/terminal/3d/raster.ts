@@ -36,12 +36,17 @@ interface Projected {
 
 type Corners = readonly [Projected, Projected, Projected]
 
-/** Tampons de dessin : une case par caractère, plus la profondeur du point le plus proche. */
+/** Une case en cours de dessin : son caractère, sa teinte et la profondeur du point le plus proche. */
+interface Slot {
+  depth: number
+  char: string
+  tone: Tone | null
+}
+
+/** Tampon de dessin : une rangée de cases par ligne de la grille. */
 interface Canvas {
   readonly size: GridSize
-  readonly chars: string[]
-  readonly tones: (Tone | null)[]
-  readonly depth: number[]
+  readonly rows: readonly (readonly Slot[])[]
 }
 
 function shade(normal: Vec3): string {
@@ -65,18 +70,17 @@ function edge(p: Projected, q: Projected, x: number, y: number): number {
 }
 
 /** Remplit la case si son centre est dans le triangle et plus proche que ce qui y est déjà dessiné. */
-function plot(canvas: Canvas, [p, q, r]: Corners, col: number, row: number, cell: Cell): void {
+function plot(slot: Slot, [p, q, r]: Corners, col: number, row: number, cell: Cell): void {
   const [x, y] = [col + 0.5, row + 0.5]
   const area = edge(p, q, r.x, r.y)
   if (Math.abs(area) < 1e-9) return
   const [u, v, w] = [edge(q, r, x, y) / area, edge(r, p, x, y) / area, edge(p, q, x, y) / area]
   if (u < 0 || v < 0 || w < 0) return
-  const index = row * canvas.size.width + col
   const depth = u * p.depth + v * q.depth + w * r.depth
-  if (depth >= (canvas.depth[index] ?? Infinity)) return
-  canvas.depth[index] = depth
-  canvas.chars[index] = cell.char
-  canvas.tones[index] = cell.tone
+  if (depth >= slot.depth) return
+  slot.depth = depth
+  slot.char = cell.char
+  slot.tone = cell.tone
 }
 
 function fill(canvas: Canvas, points: Corners, cell: Cell): void {
@@ -84,8 +88,8 @@ function fill(canvas: Canvas, points: Corners, cell: Cell): void {
   const ys = points.map((point) => point.y)
   const [left, right] = [Math.max(0, Math.floor(Math.min(...xs))), Math.min(canvas.size.width - 1, Math.ceil(Math.max(...xs)))]
   const [top, bottom] = [Math.max(0, Math.floor(Math.min(...ys))), Math.min(canvas.size.height - 1, Math.ceil(Math.max(...ys)))]
-  for (let row = top; row <= bottom; row += 1) {
-    for (let col = left; col <= right; col += 1) plot(canvas, points, col, row, cell)
+  for (const [dy, slots] of canvas.rows.slice(top, bottom + 1).entries()) {
+    for (const [dx, slot] of slots.slice(left, right + 1).entries()) plot(slot, points, left + dx, top + dy, cell)
   }
 }
 
@@ -106,22 +110,16 @@ function place(triangle: Triangle, angle: number, tilt: number): Triangle {
 
 /** Image d'une scène tournée de `angle` autour de la verticale : `height` lignes de `width` cases. */
 export function renderGrid(meshes: readonly Mesh[], angle: number, camera: Camera, size: GridSize): readonly (readonly Cell[])[] {
-  const count = size.width * size.height
   const canvas: Canvas = {
     size,
-    chars: Array.from({ length: count }, () => ' '),
-    tones: Array.from({ length: count }, () => null),
-    depth: Array.from({ length: count }, () => Infinity),
+    rows: Array.from({ length: size.height }, () =>
+      Array.from({ length: size.width }, (): Slot => ({ depth: Infinity, char: ' ', tone: null })),
+    ),
   }
   for (const mesh of meshes) {
     for (const triangle of mesh.triangles) drawTriangle(canvas, place(triangle, angle, camera.tilt), mesh.tone, camera)
   }
-  return Array.from({ length: size.height }, (_row, row) =>
-    Array.from({ length: size.width }, (_col, col) => {
-      const index = row * size.width + col
-      return { char: canvas.chars[index] ?? ' ', tone: canvas.tones[index] ?? null }
-    }),
-  )
+  return canvas.rows.map((row) => row.map(({ char, tone }): Cell => ({ char, tone })))
 }
 
 /** Une ligne de texte par rangée : chaque suite de même teinte est colorée d'un seul tenant, le fond reste brut. */
