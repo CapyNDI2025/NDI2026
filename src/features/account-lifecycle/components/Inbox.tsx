@@ -97,14 +97,13 @@ function Filters({ value, onChange }: { readonly value: InboxFilter; readonly on
 export function Inbox({ notifications, viewerId, staff, accounts }: InboxProps) {
   const viewer = viewerId ?? readSession(tabStorage)?.userId ?? ''
   const [read, setRead] = useState(() => readReadIds(tabStorage, viewer))
-  const [filter, setFilter] = useState<InboxFilter>('all')
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
+  const [{ filter, open }, setView] = useState<{ readonly filter: InboxFilter; readonly open: ReadonlySet<string> }>({ filter: 'all', open: new Set() })
   const mark = (ids: readonly string[]) => setRead(markRead(tabStorage, viewer, read, ids))
   const unread = countUnread(notifications, read)
   const shown = filterInbox(notifications, filter, { read, open })
   const names = directoryNames(staff, accounts)
   const toggle = (id: string) => {
-    setOpen(toggled(open, id))
+    setView({ filter, open: toggled(open, id) })
     if (!open.has(id)) mark([id])
   }
   return (
@@ -114,12 +113,12 @@ export function Inbox({ notifications, viewerId, staff, accounts }: InboxProps) 
           Boîte de réception <span className={shared.badge}>{notifications.length}</span>
         </h2>
         <p className={`${shared.muted} ${styles.counter}`} aria-live="polite">{unreadLabel(unread)}</p>
-        <button type="button" className={`${shared.button} ${styles.chip}`} disabled={unread === 0}
+        <button type="button" className={`${shared.button} ${styles.chip}`}
           onClick={() => mark(notifications.map(({ id }) => id))}>
           Tout marquer comme lu
         </button>
       </div>
-      <Filters value={filter} onChange={setFilter} />
+      <Filters value={filter} onChange={(next) => setView({ filter: next, open: new Set() })} />
 
       {shown.length === 0 ? (
         <p className={shared.muted}>Aucun message</p>

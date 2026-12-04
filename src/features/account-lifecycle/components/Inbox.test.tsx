@@ -108,10 +108,9 @@ describe('Inbox', () => {
     await user.click(screen.getByRole('button', { name: 'Tout marquer comme lu' }))
     expect(counter()).toHaveTextContent('tout est lu')
     expect(screen.queryByText(/Non lu :/)).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Tout marquer comme lu' })).toBeDisabled()
   })
 
-  it('filters with pressed buttons, keeping a message opened under « Non lus » in view', async () => {
+  it('filters with pressed buttons, keeping a message opened under « Non lus » in view until the filter changes', async () => {
     const { user } = setup([FIRST, SECOND, RECAP])
 
     expect(filter('Tout')).toHaveAttribute('aria-pressed', 'true')
@@ -123,6 +122,11 @@ describe('Inbox', () => {
     await user.click(filter('Non lus'))
     await user.click(toggleOf(FIRST.subject))
     expect(subjects()).toHaveLength(3)
+
+    await user.click(filter('Tout'))
+    expect(toggleOf(FIRST.subject)).toHaveAttribute('aria-expanded', 'false')
+    await user.click(filter('Non lus'))
+    expect(subjects()).toEqual([expect.stringContaining(SECOND.subject), expect.stringContaining(RECAP.subject)])
 
     await user.click(filter('Fermeture'))
     expect(screen.getByText('Aucun message')).toBeInTheDocument()
