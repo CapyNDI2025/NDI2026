@@ -11,6 +11,15 @@ function isProductId(value: string | null): value is ProductId {
   return DECATHLON_CATALOG.some((product) => product.id === value)
 }
 
+/** Partner watch closest to the NamibPulse X1 (wrist cardio, GPS, altimeter): the Kiprun 900 by Coros. */
+export const PARTNER_WATCH: ProductId = 'montre'
+
+/** `/decathlon` with the article preselected. */
+export function articleHref(productId: ProductId): string {
+  const query = new URLSearchParams({ [ARTICLE_PARAM]: productId })
+  return `/decathlon?${query.toString()}`
+}
+
 /** `/decathlon` with the article preselected, opened from an item of Léa's pack. */
 export function gearHref(productId: ProductId, packItemId: string): string {
   const query = new URLSearchParams({ [ARTICLE_PARAM]: productId, [PACK_ITEM_PARAM]: packItemId })

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { DEFAULT_ARTICLE, gearHref, initialArticle, readArticle, readPackItemId } from './gearLink.ts'
+import { DEFAULT_ARTICLE, PARTNER_WATCH, articleHref, gearHref, initialArticle, readArticle, readPackItemId } from './gearLink.ts'
 
 describe('gear deep link', () => {
   afterEach(() => window.history.replaceState({}, '', '/'))
@@ -28,5 +28,13 @@ describe('gear deep link', () => {
   it('reads the initial article from the current address', () => {
     window.history.replaceState({}, '', '/decathlon?article=casque')
     expect(initialArticle()).toBe('casque')
+  })
+})
+
+describe('article link', () => {
+  it('opens the partner watch page from its own address', () => {
+    const href = articleHref(PARTNER_WATCH)
+    expect(href).toBe('/decathlon?article=montre')
+    expect(readArticle(href.slice(href.indexOf('?')))).toBe(PARTNER_WATCH)
   })
 })
