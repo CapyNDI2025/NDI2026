@@ -1,5 +1,4 @@
-/* Carte « Alertes de Léa » de Star Command : la famille crème de StarCommand.module.css, filet sarcelle à gauche. */
-.panel { border-left: 6px solid var(--cockpit-teal); }
+/* Panneau « Alertes de Léa » de Star Command : relevé à plat de StarCommand.module.css ; ici, l'en-tête et le lien. */
 .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 /* Bouton secondaire : contour sarcelle, cible tactile de 44 px. */
 .link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; box-sizing: border-box; border: 2px solid var(--cockpit-teal-ink); border-radius: 999px; color: var(--cockpit-teal-ink); font-size: 14px; font-weight: 700; text-decoration: none; transition: transform 120ms var(--ease-out), background-color 150ms var(--ease-out); }
