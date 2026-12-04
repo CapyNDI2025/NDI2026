@@ -1,5 +1,5 @@
 import { mulberry32 } from '../account-lifecycle/celebration/particles.ts'
-import { namibClock } from '../namib-pulse/vitals.ts'
+import { namibHour } from '../namib-pulse/vitals.ts'
 
 /** Weather at the camp station for one hour, Namib desert in austral summer. */
 export interface CampWeather {
@@ -31,11 +31,6 @@ const PEAK_HOUR = 15
 export const STORM_GUST_KMH = 68
 const FORECAST_SCAN_HOURS = 12
 
-/** Local hour at the camp, whatever the viewer's time zone. */
-export function campHour(at: number): number {
-  return Number(namibClock(at).slice(0, 2))
-}
-
 /** Hour of the afternoon storm for a given expedition day: between 16 h and 19 h, stable for the day. */
 export function stormHour(seed: number): number {
   return 16 + Math.floor(mulberry32(seed)() * 4)
@@ -44,7 +39,8 @@ export function stormHour(seed: number): number {
 /** Weather of the hour that contains `at`: a smooth day curve plus a seeded jitter, the same on every screen. */
 export function weatherAt(at: number, seed: number): CampWeather {
   const slot = Math.floor(at / HOUR_MS)
-  const hour = campHour(slot * HOUR_MS)
+  // The slot starts on the hour and Namibia has no half-hour offset, so the Namibian hour is a whole number.
+  const hour = namibHour(slot * HOUR_MS)
   const heat = (1 + Math.cos((2 * Math.PI * (hour - PEAK_HOUR)) / 24)) / 2
   const random = mulberry32(seed * 7919 + slot)
   const jitter = (amplitude: number): number => (random() * 2 - 1) * amplitude
