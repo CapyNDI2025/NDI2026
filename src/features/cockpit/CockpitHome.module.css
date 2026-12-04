@@ -181,15 +181,23 @@
 
 .tiles {
   grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: dense;
   gap: 14px;
   padding: 0;
   list-style: none;
 }
 
-/* Six tuiles égales : une colonne sur téléphone, deux sur tablette (3 rangs), trois sur PC (2 rangs), sans case vide. */
+/*
+ * Une colonne sur téléphone, deux sur tablette, trois sur PC. La tuile terminal prend toute la rangée pour que la
+ * commande curl reste lisible en entier ; « dense » remonte la tuile suivante dans le trou qu'elle laisserait.
+ */
 @media (min-width: 640px) {
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wide {
+    grid-column: 1 / -1;
   }
 }
 

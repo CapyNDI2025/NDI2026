@@ -73,7 +73,7 @@ export function CockpitHome({ visitor, onNavigate }: CockpitHomeProps) {
               <h2 id="cockpit-axes" className={styles.heading}>Les axes du sujet</h2>
               <ul className={styles.tiles}>
                 {welcome.tiles.map((id, index) => (
-                  <li key={id} style={{ animationDelay: `${300 + index * 60}ms` }}>
+                  <li key={id} className={id === 'terminal' ? styles.wide : undefined} style={{ animationDelay: `${300 + index * 60}ms` }}>
                     {id === 'terminal' ? (
                       <SatelliteTile />
                     ) : (
