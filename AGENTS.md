@@ -43,6 +43,7 @@ Ce projet concourt au défi **Toyota Motor Manufacturing France — « Développ
     - `docker compose exec -T web npm run test:coverage`
     - `docker compose exec -T web npm run audit:deps`
   - Si le service `web` ne tourne pas encore : démarrer `docker compose up -d` puis utiliser `docker compose exec -T web ...` (ou `docker compose run --rm web npm run check`).
+  - Depuis un worktree git, sans rien écrire sur l'hôte (image `ndi2026-web` construite par `docker compose` dans le dossier principal) : `docker run --rm -v "$PWD:/src:ro" ndi2026-web sh -c 'cp -r /src/. /app/ && npm run check'`.
 - En cas d'ajout exceptionnel et validé d'une dépendance npm :
   1. Synchroniser `package-lock.json` via Docker : `docker run --rm -v "$PWD:/app" -w /app node:22-alpine npm install`
   2. Reconstruire et redémarrer le conteneur : `docker compose up -d --build -V`
