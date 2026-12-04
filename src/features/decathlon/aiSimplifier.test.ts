@@ -87,6 +87,17 @@ describe('aiSimplifier', () => {
     expect(res2.text).toContain('Trop bien')
   })
 
+  it('asks the browser model for baby talk from step 4', async () => {
+    const promptFn = vi.fn<(input: string) => Promise<string>>().mockResolvedValue('areuh')
+    const provider: BrowserAIProvider = {
+      availability: vi.fn<() => Promise<string>>().mockResolvedValue('available'),
+      create: vi.fn<BrowserAIProvider['create']>().mockResolvedValue({ prompt: promptFn }),
+    }
+
+    await simplifyTextWithAI('Texte.', 4, provider)
+    expect(promptFn).toHaveBeenCalledWith(expect.stringContaining('gougougaga'))
+  })
+
   it('auto-detects LanguageModel on globalThis when no provider argument is passed', async () => {
     const mockProvider: BrowserAIProvider = {
       availability: vi.fn<() => Promise<string>>().mockResolvedValue('available'),
