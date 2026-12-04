@@ -72,7 +72,7 @@ export function decisionEntries(state: LifecycleState, account: Account, number:
   const verbs = Object.keys(DECISIONS).filter(isVerb).filter((verb) => allowed.includes(DECISIONS[verb]))
   return verbs.map((verb) => {
     const reason = verb === 'pause' || verb === 'refuser' ? '&motif=Votre motif' : ''
-    return { label: `Décision du QG : ${verb}`, path: `/dossier/${number}`, form: `action=${verb}${reason}` }
+    return { label: `Décision du QG : ${verb}`, path: `/aventurier/${number}`, form: `action=${verb}${reason}` }
   })
 }
 

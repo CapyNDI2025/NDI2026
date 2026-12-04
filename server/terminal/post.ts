@@ -2,39 +2,30 @@ import type { IncomingMessage } from 'node:http'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import { HttpError } from '../http/respond.ts'
 import type { LifecycleService } from '../lifecycle/routes.ts'
-import { adminId, ERROR_MESSAGES, eventFromForm, requestFromForm } from './actions.ts'
+import { adminId, ERROR_MESSAGES, eventFromForm } from './actions.ts'
 import { paint } from './ansi.ts'
-import { accountByNumber, actorName, numberOf, requireAccount } from './dossiers.ts'
-import { dossierScreen } from './dossier.ts'
+import { aventurierView } from './aventurier.ts'
+import { accountByNumber, actorName, requireAccount } from './dossiers.ts'
 import { readForm } from './form.ts'
-import { messageScreen } from './message.ts'
+import { messageView, withCommands } from './message.ts'
+import type { View } from './view.ts'
 
 export type WriteService = Pick<LifecycleService, 'snapshot' | 'submit' | 'dispatch'>
 
+/** Réponse d'un écran : son statut HTTP et la vue à afficher (fixe ou animée). */
 export interface Rendered {
   readonly status: number
-  readonly body: string
+  readonly view: View
 }
 
-const APPLY_EXAMPLE = 'Exemple : curl -sL -d "nom=Ada Lovelace&role=science" .../postuler'
 const DECIDE_EXAMPLE = 'Actions : examiner, valider, pause, reprendre, refuser (+ &motif=...)'
 
 function refused(site: string, status: number, lines: readonly string[]): Rendered {
-  return { status, body: messageScreen(site, 'Transmission refusée', lines) }
+  return { status, view: withCommands(messageView('Transmission refusée', lines), site) }
 }
 
 function confirmation(site: string, text: string): readonly string[] {
   return [paint(`✓ ${text}`, 'mint'), paint(`Le site l’affiche déjà en direct : ${site}/acces`, 'mint')]
-}
-
-function apply(site: string, service: WriteService, form: URLSearchParams): Rendered {
-  const parsed = requestFromForm(form, service.snapshot().now)
-  if ('errors' in parsed) return refused(site, 400, [...parsed.errors, '', APPLY_EXAMPLE])
-  const accountId = service.submit(parsed.request)
-  const { state } = service.snapshot()
-  const account = requireAccount(state, accountId)
-  const notice = confirmation(site, `Candidature reçue : dossier n°${numberOf(state, accountId)}, dans la file du QG.`)
-  return { status: 201, body: dossierScreen(site, state, account, notice) }
 }
 
 function decide(site: string, service: WriteService, state: LifecycleState, param: string, form: URLSearchParams): Rendered {
@@ -47,7 +38,7 @@ function decide(site: string, service: WriteService, state: LifecycleState, para
   if (!result.ok) return refused(site, result.error === 'invalid_transition' ? 409 : 400, [ERROR_MESSAGES[result.error]])
   const next = service.snapshot().state
   const notice = confirmation(site, `Décision « ${form.get('action')} » enregistrée par ${actorName(next, admin)}.`)
-  return { status: 200, body: dossierScreen(site, next, requireAccount(next, account.id), notice) }
+  return { status: 200, view: aventurierView(site, next, requireAccount(next, account.id), notice) }
 }
 
 /** Lit le formulaire puis agit ; un formulaire illisible devient un refus lisible au terminal. */
@@ -60,7 +51,7 @@ async function withForm(req: IncomingMessage, site: string, act: (form: URLSearc
   }
 }
 
-/** Actions du terminal : candidater (`/postuler`) ou décider pour le QG (`/dossier/<n>`). `null` : pas d'action ici. */
+/** Actions du terminal : décider pour le QG sur un dossier (`/aventurier/<n>`). `null` : pas d'action ici. */
 export function handlePost(
   req: IncomingMessage,
   segments: readonly string[],
@@ -68,10 +59,6 @@ export function handlePost(
   service: WriteService,
 ): Promise<Rendered> | null {
   const [name, param, ...rest] = segments
-  if (rest.length > 0) return null
-  if (name === 'postuler' && param === undefined) return withForm(req, site, (form) => apply(site, service, form))
-  if (name === 'dossier' && param !== undefined) {
-    return withForm(req, site, (form) => decide(site, service, service.snapshot().state, param, form))
-  }
-  return null
+  if (rest.length > 0 || name !== 'aventurier' || param === undefined) return null
+  return withForm(req, site, (form) => decide(site, service, service.snapshot().state, param, form))
 }

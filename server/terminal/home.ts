@@ -1,71 +1,66 @@
 import { groupByStatus } from '../../src/features/account-lifecycle/queue.ts'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
-import { paint, type Tone } from './ansi.ts'
-import { banner, heading, indent, screen } from './layout.ts'
+import { paint } from './ansi.ts'
+import { heading, indent } from './layout.ts'
 import { decisionEntries } from './actions.ts'
 import { numberedAccounts } from './dossiers.ts'
 import { commandsFooter, menuLines, type MenuEntry } from './menu.ts'
+import type { View } from './view.ts'
 
-const HORIZON: readonly (readonly [string, Tone])[] = [
-  ['                                                     \\  |  /', 'sun'],
-  ['        .                     .                    -- ( O ) --          .', 'sun'],
-  ['                                                     /  |  \\', 'sun'],
-  ['                    [o_o]  QrX16', 'mint'],
-  ['                    /|_|\\', 'mint'],
-  ["     __..--''``--.._/_|_\\_..--''``''--..__              __..--''``--..", 'dune'],
-  ["_..-'                                     ``--..__..--''              ``--.._", 'sand'],
-]
-
+/** Présentation en trois lignes de 40 colonnes au plus, pour tenir dans l'encart. */
 const PURPOSE = [
-  'Compagnon de survie de Léa Martin : 121 jours seule dans le désert du Namib.',
-  'Le QG Star Command suit sa mission et décide qui rejoint l’expédition.',
-  'Même application, mêmes données que le site : ici, en version radio.',
+  'Compagnon de survie dans le Namib.',
+  'Le QG Star Command suit chaque mission.',
+  'Mêmes données que le site, ici en radio.',
 ]
 
 function plural(count: number, word: string): string {
   return `${count} ${word}${count > 1 ? 's' : ''}`
 }
 
-/** Résumé en direct de l'état partagé avec le site : la preuve que les données sont les mêmes. */
-export function liveSummary(state: LifecycleState): string {
+/** Les chiffres du QG, déjà colorés : dossiers, actifs, en attente, en pause. */
+function summaryParts(state: LifecycleState): readonly [string, string, string, string] {
   const groups = groupByStatus(state.accounts)
   const active = groups.active.length + groups.closure_scheduled.length
   const waiting = groups.submitted.length + groups.in_review.length
   return [
-    paint('QG EN DIRECT', 'strong'),
     plural(state.accounts.length, 'dossier'),
     paint(plural(active, 'actif'), 'mint'),
     paint(`${waiting} en attente`, 'sun'),
     paint(`${groups.paused.length} en pause`, 'alert'),
-  ].join('  ·  ')
+  ]
 }
 
-const APPLY: MenuEntry = {
-  label: "Rejoindre l'expédition : votre dossier entre dans la file du QG",
-  path: '/postuler',
-  form: 'nom=Ada Lovelace&role=science',
+/** Résumé en direct de l'état partagé avec le site : la preuve que les données sont les mêmes. */
+export function liveSummary(state: LifecycleState): string {
+  return [paint('QG EN DIRECT', 'strong'), ...summaryParts(state)].join('  ·  ')
 }
 
-/** Actions proposées : candidater, puis la prochaine décision possible sur le dossier le plus récent qui l'attend. */
+/** Le même résumé sur deux lignes de 40 colonnes au plus, pour un encart. */
+export function liveSummaryLines(state: LifecycleState): readonly [string, string] {
+  const [total, ...counts] = summaryParts(state)
+  return [`${paint('QG EN DIRECT', 'strong')} · ${total}`, counts.join(' · ')]
+}
+
+/** Action proposée : la prochaine décision possible sur le dossier le plus récent qui l'attend. */
 export function actionEntries(state: LifecycleState): readonly MenuEntry[] {
   const suggestions = numberedAccounts(state).flatMap((account, index) =>
     decisionEntries(state, account, index + 1)
       .slice(0, 1)
-      .map((entry) => ({ ...entry, label: `${entry.label} · dossier n°${index + 1}` })),
+      .map((entry) => ({ ...entry, label: `${entry.label} · aventurier n°${index + 1}` })),
   )
-  const decision = suggestions.at(-1)
-  return decision === undefined ? [APPLY] : [APPLY, decision]
+  return suggestions.slice(-1)
 }
 
-export function homeScreen(site: string, state: LifecycleState): string {
-  return screen([
-    banner('NAMIB FLOW', 'Station QG · version terminal'),
-    HORIZON.map(([line, tone]) => paint(line, tone)),
-    [''],
-    indent(PURPOSE),
-    [''],
-    indent([liveSummary(state)]),
-    ['', heading('Agir · visible en direct sur le site'), ...indent(menuLines(site, actionEntries(state)))],
-    commandsFooter(site),
-  ])
+export function homeView(site: string, state: LifecycleState): View {
+  const actions = actionEntries(state)
+  return {
+    subtitle: 'Station QG · version terminal',
+    panel: ['', paint('NAMIB FLOW', 'sun'), '', ...PURPOSE, '', ...liveSummaryLines(state)],
+    scene: 'robot',
+    body: [
+      ...(actions.length > 0 ? [heading('Agir · visible en direct sur le site'), ...indent(menuLines(site, actions))] : []),
+      ...commandsFooter(site),
+    ],
+  }
 }

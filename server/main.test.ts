@@ -81,14 +81,14 @@ describe('start', () => {
     expect(terminal.headers.get('content-type')).toBe('text/plain; charset=utf-8')
     await expect(terminal.text()).resolves.toContain('4 dossiers')
 
-    const applied = await fetch(`${url}/postuler`, {
+    const decided = await fetch(`${url}/aventurier/3`, {
       method: 'POST',
       headers: { 'User-Agent': 'curl/8.5.0', 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'nom=Ada Lovelace&role=science',
+      body: 'action=examiner',
     })
-    expect(applied.status).toBe(201)
+    expect(decided.status).toBe(200)
     const shared = await snapshotOf(await fetch(`${url}/api/lifecycle/state`))
-    expect(shared.state.accounts.map((account) => account.request.fullName)).toContain('Ada Lovelace')
+    expect(shared.state.accounts.find((account) => account.id === 'demo-pending')?.status).toBe('in_review')
 
     const page = await fetch(`${url}/`)
     expect(page.headers.get('content-type')).toBe('text/html; charset=utf-8')

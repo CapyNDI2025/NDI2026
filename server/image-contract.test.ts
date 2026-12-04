@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 // Contrat de l'image de production : elle n'embarque que `server/`, `src/features/account-lifecycle/` et
-// `src/features/namib-flow/` (écran `/mission` du terminal), sans
+// `src/features/namib-flow/` (logique du jeu de la version terminal), sans
 // `node_modules`, donc tout module chargé par le serveur doit s'y trouver et n'importer hors d'eux que `node:*`.
 
 type Violation = 'package' | 'outside' | 'missing'

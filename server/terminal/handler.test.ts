@@ -48,10 +48,10 @@ describe('createTerminal', () => {
   })
 
   it.each([
-    ['/mission', 'Cockpit de Léa'],
     ['/equipe', "MEMBRES DE L'EXPÉDITION"],
-    ['/dossier/2', 'Dossier n°2'],
-    ['/dossier/2/', 'Dossier n°2'],
+    ['/aventurier/1?fixe', 'LÉA MARTIN'],
+    ['/aventurier/2', 'Aventurier n°2'],
+    ['/aventurier/2/', 'Aventurier n°2'],
   ])('serves %s from the shared data', async (path, title) => {
     const response = await fetch(`${await start()}${path}`, { headers: CURL })
 
@@ -59,18 +59,21 @@ describe('createTerminal', () => {
     expect(expectTerminalText(await response.text())).toContain(title)
   })
 
-  it('animates QrX16 on GET and serves the still version to HEAD', async () => {
+  it('animates the scene on GET, and serves the still screen with ?fixe or to HEAD', async () => {
     const url = await start()
-    const animated = await fetch(`${url}/qrx16`, { headers: CURL })
+    const animated = await fetch(url, { headers: CURL })
     const text = await animated.text()
+    const still = await fetch(`${url}/?fixe`, { headers: CURL })
 
     expect(animated.headers.get('x-accel-buffering')).toBe('no')
-    expect(text.split('\u001b[20A')).toHaveLength(30)
-    expect(expectTerminalText(text)).toContain('Je suis QrX16')
-    expect((await fetch(`${url}/qrx16`, { method: 'HEAD', headers: CURL })).status).toBe(200)
+    expect(text.split('\u001b[12A')).toHaveLength(12)
+    expect(expectTerminalText(text)).toContain('COMMANDES')
+    expect(still.status).toBe(200)
+    expect(await still.text()).not.toContain('\u001b[12A')
+    expect((await fetch(`${url}/equipe`, { method: 'HEAD', headers: CURL })).status).toBe(200)
   })
 
-  it.each(['/qrx16/1', '/dossier', '/dossier/99', '/dossier/abc', '/constructor', '/__proto__', '/equipe/1', '/mission/1'])(
+  it.each(['/mission', '/qrx16', '/dossier/1', '/postuler', '/aventurier', '/aventurier/99', '/aventurier/abc', '/constructor', '/__proto__', '/equipe/1'])(
     'answers %s with the terminal 404',
     async (path) => {
       const response = await fetch(`${await start()}${path}`, { headers: CURL })
@@ -112,37 +115,26 @@ describe('terminal actions', () => {
     return { status: response.status, text: expectTerminalText(await response.text()) }
   }
 
-  it('files an application that joins the shared register', async () => {
-    const url = await start()
-    const applied = await post(`${url}/postuler`, 'nom=Ada%20Lovelace&role=science')
-
-    expect(applied.status).toBe(201)
-    expect(applied.text).toContain('✓ Candidature reçue : dossier n°4, dans la file du QG.')
-    expect(applied.text).toContain(`Le site l’affiche déjà en direct : ${url}/acces`)
-    expect(applied.text).toContain('ADA LOVELACE · SCIENTIFIQUE')
-    expect(applied.text).toContain('action=examiner')
-    expect(await (await fetch(`${url}/equipe`, { headers: CURL })).text()).toContain('Ada Lovelace')
-  })
-
   it('walks a dossier through the HQ decisions', async () => {
     const url = await start()
 
-    const reviewed = await post(`${url}/dossier/3`, 'action=examiner')
+    const reviewed = await post(`${url}/aventurier/3`, 'action=examiner')
     expect(reviewed.status).toBe(200)
+    expect(reviewed.text).not.toContain('\u001b[12A')
+    expect(reviewed.text).toContain(`Le site l’affiche déjà en direct : ${url}/acces`)
     expect(reviewed.text).toContain('✓ Décision « examiner » enregistrée par Camille Durand (QG).')
     expect(reviewed.text).toContain("● En cours d'examen")
 
-    const approved = await post(`${url}/dossier/3`, 'action=valider')
+    const approved = await post(`${url}/aventurier/3`, 'action=valider')
     expect(approved.text).toContain('● Compte actif')
     expect(approved.text).not.toContain('DÉCISIONS DU QG')
   })
 
   it.each([
-    ['/dossier/3', 'action=reprendre', 409, 'pas possible au statut actuel'],
-    ['/dossier/3', 'action=refuser', 400, 'Un motif est obligatoire'],
-    ['/dossier/3', 'action=effacer', 400, 'Action inconnue.'],
-    ['/dossier/99', 'action=valider', 404, 'Dossier introuvable.'],
-    ['/postuler', 'role=science', 400, 'Indiquez votre nom'],
+    ['/aventurier/3', 'action=reprendre', 409, 'statut actuel du dossier'],
+    ['/aventurier/3', 'action=refuser', 400, 'Un motif est obligatoire'],
+    ['/aventurier/3', 'action=effacer', 400, 'Action inconnue.'],
+    ['/aventurier/99', 'action=valider', 404, 'Dossier introuvable.'],
   ])('refuses POST %s %s with %i', async (path, body, status, message) => {
     const refused = await post(`${await start()}${path}`, body)
 
@@ -153,19 +145,19 @@ describe('terminal actions', () => {
 
   it('does not hide a storage failure behind a refusal', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    const broken = { ...liveService(), submit: () => { throw new Error('disque plein') } }
+    const broken = { ...liveService(), dispatch: () => { throw new Error('disque plein') } }
 
-    const response = await fetch(`${await start(broken)}/postuler`, { method: 'POST', headers: FORM, body: 'nom=Ada' })
+    const response = await fetch(`${await start(broken)}/aventurier/3`, { method: 'POST', headers: FORM, body: 'action=examiner' })
 
     expect(response.status).toBe(500)
   })
 
   it('refuses a non-form body and writes on read-only screens', async () => {
     const url = await start()
-    const json = await fetch(`${url}/postuler`, { method: 'POST', headers: CURL, body: '{}' })
+    const json = await fetch(`${url}/aventurier/3`, { method: 'POST', headers: CURL, body: '{}' })
 
     expect(json.status).toBe(415)
-    for (const path of ['/equipe', '/postuler/1', '/dossier/3/x', '/']) {
+    for (const path of ['/equipe', '/postuler', '/aventurier/3/x', '/']) {
       expect((await fetch(url + path, { method: 'POST', headers: FORM, body: 'nom=Ada' })).status).toBe(405)
     }
   })

@@ -1,20 +1,19 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import { sendText } from '../http/respond.ts'
-import { loadFrames, playAnimation } from './animation.ts'
+import { aventurierView } from './aventurier.ts'
 import { accountByNumber } from './dossiers.ts'
-import { dossierScreen } from './dossier.ts'
-import { homeScreen } from './home.ts'
-import { messageScreen } from './message.ts'
-import { missionScreen } from './mission.ts'
+import { homeView } from './home.ts'
+import { messageView, withCommands } from './message.ts'
 import { siteUrl, wantsTerminal } from './negotiate.ts'
 import { handlePost, type Rendered, type WriteService } from './post.ts'
-import { qrx16Parts, qrx16Screen } from './qrx16.ts'
-import { teamScreen } from './team.ts'
+import { playAnimation } from './stream.ts'
+import { teamView } from './team.ts'
+import { animationParts, stillText, type View } from './view.ts'
 
 export interface TerminalDeps {
   readonly service: WriteService
-  /** Délai entre deux images de l'animation de QrX16 (raccourci dans les tests). */
+  /** Délai entre deux images de la scène animée (raccourci dans les tests). */
   readonly frameDelayMs?: number
 }
 
@@ -26,27 +25,21 @@ export interface ScreenRequest {
   readonly param: string | undefined
 }
 
-/** Un écran renvoie son texte, ou `null` si le paramètre ne désigne rien. */
-export type Screen = (request: ScreenRequest) => string | null
+/** Un écran renvoie sa vue, ou `null` si le paramètre ne désigne rien. */
+export type Screen = (request: ScreenRequest) => View | null
 
-/** Écran sans paramètre : `/mission/1` ne désigne rien. */
-function withoutParam(draw: (request: ScreenRequest) => string): Screen {
+/** Écran sans paramètre : `/equipe/1` ne désigne rien. */
+function withoutParam(draw: (request: ScreenRequest) => View): Screen {
   return (request) => (request.param === undefined ? draw(request) : null)
 }
 
-const FRAMES = loadFrames()
-
-const isoOf = (now: number): string => new Date(now).toISOString()
-
 /** Une `Map` plutôt qu'un objet : `/constructor` ou `/__proto__` ne désignent aucun écran. */
 const SCREEN_ROUTES: ReadonlyMap<string, Screen> = new Map(Object.entries({
-  '': withoutParam(({ site, state }) => homeScreen(site, state)),
-  mission: withoutParam(({ site, now }) => missionScreen(site, isoOf(now))),
-  qrx16: withoutParam(({ site, state, now }) => qrx16Screen(site, state, isoOf(now), FRAMES)),
-  equipe: withoutParam(({ site, state }) => teamScreen(site, state)),
-  dossier: ({ site, state, param }) => {
+  '': withoutParam(({ site, state }) => homeView(site, state)),
+  equipe: withoutParam(({ site, state }) => teamView(site, state)),
+  aventurier: ({ site, state, param }) => {
     const account = accountByNumber(state, param)
-    return account === null ? null : dossierScreen(site, state, account)
+    return account === null ? null : aventurierView(site, state, account)
   },
 } satisfies Record<string, Screen>))
 
@@ -70,20 +63,24 @@ function segmentsOf(path: string): readonly string[] {
 function render(segments: readonly string[], request: Omit<ScreenRequest, 'param'>): Rendered {
   const [name = '', param, ...rest] = segments
   const route = SCREEN_ROUTES.get(name)
-  const body = rest.length === 0 ? route?.({ ...request, param }) : undefined
-  if (body === undefined || body === null) {
-    return { status: 404, body: messageScreen(request.site, 'Écran inconnu', ['Cette fréquence ne répond pas. Essayez plutôt :']) }
+  const view = rest.length === 0 ? route?.({ ...request, param }) : undefined
+  if (view === undefined || view === null) {
+    const unknown = messageView('Écran inconnu', ['Cette fréquence ne répond pas.', '', 'Essayez plutôt les commandes ci-dessous.'])
+    return { status: 404, view: withCommands(unknown, request.site) }
   }
-  return { status: 200, body }
+  return { status: 200, view }
 }
 
 function isRead(method: string | undefined): boolean {
   return method === 'GET' || method === 'HEAD'
 }
 
-/** Seul un GET sur `/qrx16` est animé ; HEAD reçoit la version fixe. */
-function isAnimation(method: string | undefined, segments: readonly string[]): boolean {
-  return method === 'GET' && segments.join('/') === 'qrx16'
+/** Seul un GET est animé, sauf s'il demande `?fixe` ; HEAD et POST reçoivent la version fixe. */
+export function wantsAnimation(method: string | undefined, url: string | undefined): boolean {
+  if (method !== 'GET') return false
+  const target = String(url).replace(/#.*$/, '')
+  const query = target.includes('?') ? target.slice(target.indexOf('?') + 1) : ''
+  return !new URLSearchParams(query).has('fixe')
 }
 
 /**
@@ -104,13 +101,9 @@ export function createTerminal({ service, frameDelayMs }: TerminalDeps): Termina
       sendText(res, 405, 'Méthode non autorisée sur cet écran.\n')
       return true
     }
-    if (isAnimation(req.method, segments)) {
-      const { state, now } = service.snapshot()
-      await playAnimation(res, qrx16Parts(site, state, isoOf(now), FRAMES), frameDelayMs)
-      return true
-    }
-    const { status, body } = (await written) ?? render(segments, { site, ...service.snapshot() })
-    sendText(res, status, body)
+    const { status, view } = (await written) ?? render(segments, { site, ...service.snapshot() })
+    if (status === 200 && wantsAnimation(req.method, req.url)) await playAnimation(res, animationParts(view), frameDelayMs)
+    else sendText(res, status, stillText(view))
     return true
   }
   // Comme le routeur de l'API : une erreur imprévue devient un 500, jamais un rejet non géré qui arrêterait Node.

@@ -36,7 +36,7 @@ describe('eventFromForm', () => {
 describe('decisionEntries', () => {
   it('offers the HQ decisions the status allows, ready to copy', () => {
     const [first, ...others] = decisionEntries(demoState(), withStatus('submitted'), 3)
-    expect(first).toEqual({ label: 'Décision du QG : examiner', path: '/dossier/3', form: 'action=examiner' })
+    expect(first).toEqual({ label: 'Décision du QG : examiner', path: '/aventurier/3', form: 'action=examiner' })
     expect(others.map((entry) => entry.form)).toEqual([
       'action=valider',
       'action=pause&motif=Votre motif',

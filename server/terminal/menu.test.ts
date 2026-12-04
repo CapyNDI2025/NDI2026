@@ -26,12 +26,12 @@ describe('menu', () => {
   })
 
   it('breaks a command before its URL only when it would overflow 80 columns', () => {
-    const entry = { label: 'Refuser', path: '/dossier/12', form: 'action=refuser&motif=Votre motif' }
+    const entry = { label: 'Refuser', path: '/aventurier/12', form: 'action=refuser&motif=Votre motif' }
 
-    expect(commandLines('https://qg.fr', entry)).toEqual(['curl -sL -d "action=refuser&motif=Votre motif" https://qg.fr/dossier/12'])
+    expect(commandLines('https://qg.fr', entry)).toEqual(['curl -sL -d "action=refuser&motif=Votre motif" https://qg.fr/aventurier/12'])
     expect(commandLines('https://station-qg.namib.example.org', entry)).toEqual([
       'curl -sL -d "action=refuser&motif=Votre motif" \\',
-      '  https://station-qg.namib.example.org/dossier/12',
+      '  https://station-qg.namib.example.org/aventurier/12',
     ])
   })
 })

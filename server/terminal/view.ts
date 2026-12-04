@@ -24,8 +24,9 @@ function header(view: View): readonly string[] {
   return [...banner('NAMIB FLOW', view.subtitle), '']
 }
 
+/** Le corps sous la scène, séparé d'une ligne vide (sans la doubler s'il commence déjà par une). */
 function footer(view: View): readonly string[] {
-  return ['', ...view.body]
+  return view.body[0] === '' ? view.body : ['', ...view.body]
 }
 
 /** Version fixe (HEAD, POST, `?fixe`) : l'écran entier avec la dernière image de la scène. */
