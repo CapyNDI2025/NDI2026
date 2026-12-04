@@ -3,8 +3,9 @@ import { CROSSING_TICKS, JOURNEY_STEPS } from '../defaults.ts'
 import { describeStepGoal } from '../progress.ts'
 import type { ChecklistItem, ExpeditionMode, JourneyStepId, NamibPulseState } from '../types.ts'
 import styles from '../pulse.module.css'
-import { HydrationEnergyStep, RaidVictoryStep, StressLockStep } from './BiometricSteps.tsx'
+import { HydrationEnergyStep, StressLockStep } from './BiometricSteps.tsx'
 import { MetricIcon, StepIllustration } from './IllustratedIcons.tsx'
+import { RaidVictory } from './RaidVictory.tsx'
 
 export interface StepSheetProps {
   readonly state: NamibPulseState
@@ -108,7 +109,7 @@ function renderBody(props: StepSheetProps) {
       </div>
     )
   }
-  return <RaidVictoryStep state={state} />
+  return <RaidVictory state={state} />
 }
 
 interface StepFooterProps {
@@ -157,8 +158,12 @@ export function StepSheet(props: StepSheetProps) {
           <button type="button" className={`${styles.btn} ${styles.fit}`} onClick={props.onClose} aria-label="Retour au parcours">
             <ArrowLeft size={18} aria-hidden="true" />
           </button>
-          <h2 className={styles.title}>{meta?.title}</h2>
-          <StepIllustration stepId={stepId} />
+          {stepId !== 'helipad-finish' && (
+            <>
+              <h2 className={styles.title}>{meta?.title}</h2>
+              <StepIllustration stepId={stepId} />
+            </>
+          )}
         </div>
         {renderBody(props)}
       </div>

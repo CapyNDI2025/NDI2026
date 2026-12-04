@@ -4,7 +4,7 @@ import { getPulseMascot } from '../simulation.ts'
 import type { PathOffset } from '../types.ts'
 import { useNamibPulse } from '../useNamibPulse.ts'
 import styles from '../pulse.module.css'
-import { MetricIcon, QrX16Avatar, StepIllustration } from './IllustratedIcons.tsx'
+import { QrX16Avatar, StepIllustration } from './IllustratedIcons.tsx'
 import { LifeAlerts } from './LifeAlerts.tsx'
 import { StepSheet } from './StepSheet.tsx'
 import { TrailSegment } from './TrailSegment.tsx'
@@ -49,10 +49,6 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
               <h1 className={styles.unitTitle}>Jour {state.dayNumber} · Namib</h1>
               <p className={styles.unitSub}>NamibPulse X1 connectée</p>
             </div>
-            <button type="button" className={`${styles.hudPill}`} onClick={() => onNavigate('/montre')}>
-              <MetricIcon kind="watch" />
-              <span>Montre</span>
-            </button>
           </section>
 
           {state.activeAlert && !state.envHazard && (
