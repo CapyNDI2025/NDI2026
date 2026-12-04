@@ -5,6 +5,7 @@ import { HqTeamRoster } from '../../account-lifecycle/components/HqTeamRoster.ts
 import { HqWatchAlerts } from '../alerts/HqWatchAlerts.tsx'
 import { JOURNEY_STEPS } from '../defaults.ts'
 import { formatPercent } from '../format.ts'
+import { tripSummary } from '../progress.ts'
 import { useNamibPulse } from '../useNamibPulse.ts'
 import { EcgWaveform } from './EcgWaveform.tsx'
 import { PulseShell } from './PulseShell.tsx'
@@ -23,6 +24,7 @@ export function StarCommandLiveView({ onNavigate, connect, liaison }: StarComman
   const { state } = useNamibPulse({ audible: false, simulating: false })
   const { watch, deadMan, activeAlert } = state
   const currentStep = JOURNEY_STEPS[state.unlockedIndex]
+  const trip = tripSummary(state)
   const alertState = deadMan.sosDispatched
     ? 'SOS TRANSMIS'
     : deadMan.active
@@ -62,8 +64,8 @@ export function StarCommandLiveView({ onNavigate, connect, liaison }: StarComman
           </section>
 
           <section className={`${styles.card} ${styles.readout}`} aria-labelledby="hq-position">
-            <h2 id="hq-position" className={styles.cardTitle}>Position</h2>
-            <strong className={styles.lead}>Progression arbre : {state.unlockedIndex + 1} / {JOURNEY_STEPS.length}</strong>
+            <h2 id="hq-position" className={styles.cardTitle}>Position et étapes</h2>
+            <strong className={styles.lead}>Étapes validées : {trip.stepsDone} sur {trip.stepsTotal}</strong>
             <span>Étape active : {currentStep?.title ?? 'Hélisurface'}</span>
             <span>Cap : {state.headingLabel}</span>
             <span>GPS : {state.gpsCoords}</span>
