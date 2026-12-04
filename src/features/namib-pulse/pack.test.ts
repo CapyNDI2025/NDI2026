@@ -35,7 +35,6 @@ describe('pack weight', () => {
 
 describe('describePackLoad', () => {
   it('states the packed weight against the limit', () => {
-    const items = createInitialPulseState().packItems.map((item) => ({ ...item, checked: item.id === 'kit' }))
-    expect(describePackLoad(items)).toBe('1,5 kg sur 10 kg')
+    expect(describePackLoad(packed(['kit']))).toBe('1,5 kg sur 10 kg')
   })
 })
