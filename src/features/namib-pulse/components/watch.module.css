@@ -82,6 +82,8 @@
 .primary, .secondary { appearance: none; min-height: 48px; padding: 10px 22px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; transition: transform 160ms var(--ease-out), background-color 150ms ease; }
 .primary { border: 2px solid var(--cockpit-teal); background-color: var(--cockpit-teal); color: var(--cockpit-night); }
 .secondary { border: 2px solid var(--cockpit-teal-ink); background-color: transparent; color: var(--cockpit-teal-ink); }
+/* Secondary actions hug their label and sit left: the full-width pill is kept for « Simuler un dépassement » alone. */
+.secondary { align-self: flex-start; min-height: 44px; padding: 8px 18px; font-size: 15px; }
 .primary:active, .secondary:active, .scenario:active { transform: scale(0.97); }
 .primary:focus-visible, .secondary:focus-visible, .scenario:focus-visible { outline: 3px solid var(--cockpit-teal-ink); outline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) {

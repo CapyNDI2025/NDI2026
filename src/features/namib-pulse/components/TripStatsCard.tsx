@@ -23,7 +23,7 @@ export function TripStatsCard({ state }: TripStatsCardProps) {
         <div className={styles.stat}><dt>Prochaine étape</dt><dd>{trip.nextStep}</dd></div>
       </dl>
       <div className={styles.actions}>
-        <CrossLink href="/voyage" variant="primary">Reprendre le parcours</CrossLink>
+        <CrossLink href="/voyage">Reprendre le parcours</CrossLink>
         <CrossLink href={articleHref(PARTNER_WATCH)}>Voir la fiche équipement partenaire</CrossLink>
       </div>
     </section>
