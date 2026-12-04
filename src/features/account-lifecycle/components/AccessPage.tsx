@@ -5,6 +5,7 @@ import { ComfortToggle } from '../../comfort/ComfortToggle.tsx'
 import { useComfortMode } from '../../comfort/useComfortMode.ts'
 import type { LifecycleClient } from '../client.ts'
 import { SoundToggle } from '../feedback/SoundToggle.tsx'
+import { CurrentIdentity } from '../identity/IdentityBadge.tsx'
 import { useFeedbackCues } from '../feedback/useFeedbackCues.ts'
 import { ShortcutsButton, ShortcutsDialog } from '../keyboard/ShortcutsDialog.tsx'
 import { useShortcuts } from '../keyboard/useShortcuts.ts'
@@ -29,7 +30,7 @@ function Journey({ connection }: { readonly connection: Connection }) {
 
 /**
  * Parcours « Jour 1 → Dernier jour » (`/acces`), entièrement sous le thème clair Namib Flow.
- * `connect` n'est appelé qu'une fois, même au remontage de StrictMode.
+ * `connect` n'est appelé qu'une fois (StrictMode compris) : le badge d'identité de l'en-tête réutilise cette connexion.
  */
 export function AccessPage({ connect }: { readonly connect: () => Promise<LifecycleClient> }) {
   const comfort = useComfortMode()
@@ -40,6 +41,7 @@ export function AccessPage({ connect }: { readonly connect: () => Promise<Lifecy
     <div className={styles.namibTheme} data-theme="namib">
       <AppShell
         current="acces"
+        identity={<CurrentIdentity connection={connection} storage={tabStorage} />}
         headerActions={
           <>
             <ShortcutsButton onOpen={shortcuts.openHelp} />

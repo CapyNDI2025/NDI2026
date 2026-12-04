@@ -1,15 +1,19 @@
 import { Compass } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { CurrentIdentity } from '../features/account-lifecycle/identity/IdentityBadge.tsx'
 import styles from './AppShell.module.css'
+import { ErrorBoundary } from './ErrorBoundary.tsx'
 import { ShellNav, type ShellPage } from './ShellNav.tsx'
 
 interface AppShellProps {
   readonly children: ReactNode
   readonly headerActions?: ReactNode
   readonly current?: ShellPage
+  /** Qui est connecté. Par défaut, le compte de la session de l'onglet, qui ne se connecte au QG que si une session existe. */
+  readonly identity?: ReactNode
 }
 
-export function AppShell({ children, headerActions, current }: AppShellProps) {
+export function AppShell({ children, headerActions, current, identity }: AppShellProps) {
   return (
     <div className={styles.shell}>
       <a className={styles.skipLink} href="#contenu">
@@ -24,6 +28,7 @@ export function AppShell({ children, headerActions, current }: AppShellProps) {
           </div>
           {current ? <ShellNav current={current} /> : null}
           {headerActions ? <div className={styles.actions}>{headerActions}</div> : null}
+          <ErrorBoundary label="Identité">{identity ?? <CurrentIdentity />}</ErrorBoundary>
         </div>
       </header>
       <main id="contenu" tabIndex={-1} className={`${styles.inner} ${styles.main}`}>
