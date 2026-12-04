@@ -65,13 +65,15 @@ describe('App', () => {
     expect(connectBrowserClient).toHaveBeenCalledOnce()
   })
 
-  it('renders the deploy log on /log while it loads, then follows the browser history', () => {
-    vi.stubGlobal('fetch', vi.fn<typeof fetch>(() => new Promise(() => undefined)))
+  it('keeps the deploy log of /log for the HQ admin, then follows the browser history', () => {
+    const fetchFn = vi.fn<typeof fetch>(() => new Promise(() => undefined))
+    vi.stubGlobal('fetch', fetchFn)
     window.history.pushState({}, '', '/log')
     render(<App />)
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Journal des déploiements' })).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('Chargement du journal…')
+    expect(screen.getByRole('heading', { level: 1, name: "Journal réservé à l'administration du QG" })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Se connecter au QG' })).toHaveAttribute('href', '/acces')
+    expect(fetchFn).not.toHaveBeenCalled()
 
     window.history.pushState({}, '', '/hq')
     act(() => window.dispatchEvent(new PopStateEvent('popstate')))
