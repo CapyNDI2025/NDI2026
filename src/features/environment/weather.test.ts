@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { campForecast, campHour, HOUR_MS, nextStorm, STORM_GUST_KMH, stormHour, weatherAt } from './weather.ts'
+import { campForecast, campHour, describeStorm, HOUR_MS, nextStorm, STORM_GUST_KMH, stormHour, weatherAt } from './weather.ts'
 
 const SEED = 47
 /** Half past `hour`, local time at the camp (UTC+2), on 4 December 2026. */
@@ -57,7 +57,7 @@ describe('campForecast', () => {
     const slots = campForecast(local(8), SEED)
     expect(slots).toHaveLength(6)
     expect(slots.map((slot) => slot.hour)).toEqual([10, 12, 14, 16, 18, 20])
-    expect(slots[1].at - slots[0].at).toBe(2 * HOUR_MS)
+    expect(slots.slice(0, 2).map((slot) => slot.at)).toEqual([local(10), local(12)].map((at) => at - HOUR_MS / 2))
   })
 
   it('lets the caller choose the size and pace of the timeline', () => {
@@ -76,5 +76,18 @@ describe('nextStorm', () => {
 
   it('stays quiet when no storm is due in the next twelve hours', () => {
     expect(nextStorm(local(21), SEED)).toBeNull()
+  })
+})
+
+describe('describeStorm', () => {
+  const at = (inHours: number) => ({ inHours, weather: weatherAt(local(STORM), SEED) })
+
+  it.each([
+    [null, 'Aucun orage prévu dans les 12 prochaines heures.'],
+    [at(0), `Orage sur le camp : rafales à ${STORM_GUST_KMH} km/h, restez à l’abri.`],
+    [at(3), `Orage imminent vers ${STORM} h (dans 3 h) : rafales à ${STORM_GUST_KMH} km/h.`],
+    [at(4), `Orage prévu vers ${STORM} h (dans 4 h) : rafales à ${STORM_GUST_KMH} km/h.`],
+  ])('describes %o', (storm, text) => {
+    expect(describeStorm(storm)).toBe(text)
   })
 })

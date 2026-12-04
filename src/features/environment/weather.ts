@@ -41,7 +41,7 @@ export function stormHour(seed: number): number {
   return 16 + Math.floor(mulberry32(seed)() * 4)
 }
 
-/** Weather of the hour that contains `at`: a smooth day curve plus a seeded jitter, never `Math.random`. */
+/** Weather of the hour that contains `at`: a smooth day curve plus a seeded jitter, the same on every screen. */
 export function weatherAt(at: number, seed: number): CampWeather {
   const slot = Math.floor(at / HOUR_MS)
   const hour = campHour(slot * HOUR_MS)
@@ -71,4 +71,20 @@ export function campForecast(at: number, seed: number, slots = 6, stepHours = 2)
 export function nextStorm(at: number, seed: number): StormWarning | null {
   const inHours = Array.from({ length: FORECAST_SCAN_HOURS + 1 }, (_, index) => index).find((index) => weatherAt(at + index * HOUR_MS, seed).storm)
   return inHours === undefined ? null : { inHours, weather: weatherAt(at + inHours * HOUR_MS, seed) }
+}
+
+/** Within this many hours, a coming storm is « imminent » rather than « prévu ». */
+const IMMINENT_HOURS = 3
+
+/** The storm line of the camp alerts, in plain words. */
+export function describeStorm(storm: StormWarning | null): string {
+  if (!storm) {
+    return 'Aucun orage prévu dans les 12 prochaines heures.'
+  }
+  const { inHours, weather } = storm
+  if (inHours === 0) {
+    return `Orage sur le camp : rafales à ${weather.windKmh} km/h, restez à l’abri.`
+  }
+  const kind = inHours <= IMMINENT_HOURS ? 'Orage imminent' : 'Orage prévu'
+  return `${kind} vers ${weather.hour} h (dans ${inHours} h) : rafales à ${weather.windKmh} km/h.`
 }

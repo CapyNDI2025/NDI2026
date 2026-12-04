@@ -28,3 +28,17 @@ export function planReturnToCamp(distanceKm: number, batteryPct: number): Return
     reachable: autonomyKm >= distanceKm,
   }
 }
+
+const KM = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 })
+
+/** The return itinerary as Léa reads it on the cockpit. */
+export function describeReturn({ distanceKm, durationMin, batteryPct, autonomyKm, reachable }: ReturnRoute): string {
+  const battery = `batterie ${batteryPct} % (${autonomyKm} km d’autonomie)`
+  if (distanceKm === 0) {
+    return `Léa est au camp : QrX16 en veille, ${battery}.`
+  }
+  if (!reachable) {
+    return `Retour impossible avec QrX16 : ${KM.format(distanceKm)} km pour ${battery}. Demander l’hélicoptère à Star Command.`
+  }
+  return `Retour au camp : ${KM.format(distanceKm)} km, environ ${durationMin} min avec QrX16, ${battery}.`
+}
