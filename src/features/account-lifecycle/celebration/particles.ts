@@ -1,7 +1,5 @@
-/**
- * Pluie de paillettes et de confettis de l'activation : génération, physique et cycle de vie.
- * Tout découle d'une graine (PRNG mulberry32) : la même graine rejoue exactement la même pluie.
- */
+/** Pluie de paillettes et de confettis de l'activation : génération, physique et cycle de vie, tous
+ * tirés d'une graine (PRNG mulberry32) : la même graine rejoue exactement la même pluie. */
 
 export type ParticleShape = 'confetti' | 'glitter'
 
@@ -68,12 +66,10 @@ function spawn(random: () => number, id: number, colors: number): Particle {
   const heading = (random() - 0.5) * 1.7
   const speed = 380 + random() * 420
   return {
-    id,
-    shape,
+    id, shape,
     color: Math.floor(random() * colors),
     size: (shape === 'glitter' ? 6 : 7) + random() * 7,
-    x: 0,
-    y: 0,
+    x: 0, y: 0,
     vx: Math.sin(heading) * speed,
     vy: -Math.cos(heading) * speed,
     angle: random() * 360,
@@ -99,8 +95,7 @@ export function stepParticle(particle: Particle, dtMs: number, wind: number): Pa
     ...particle,
     x: particle.x + vx * dt,
     y: particle.y + vy * dt,
-    vx,
-    vy,
+    vx, vy,
     angle: particle.angle + particle.spin * dt,
     age: particle.age + dtMs,
   }

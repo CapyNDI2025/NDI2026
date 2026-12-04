@@ -86,14 +86,11 @@ export function ActivationRecap({ account }: ActivationRecapProps) {
     return null
   }
   const headingId = `recap-${account.id}`
+  const fresh = account.status === 'active' && account.onboardingDone.length === 0
 
   return (
     <section className={`${shared.panel} ${celebration.host}`} aria-labelledby={headingId}>
-      <Celebration
-        key={account.id}
-        accountId={account.id}
-        fresh={account.status === 'active' && account.onboardingDone.length === 0}
-      />
+      <Celebration key={account.id} accountId={account.id} fresh={fresh} />
       <h2 className={shared.title} id={headingId}>
         Votre compte est actif
       </h2>

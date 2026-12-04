@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import shared from '../shared.module.css'
 import { hasCelebrated, markCelebrated, tabStorage } from './memory.ts'
 import { createBurst, hashSeed, isOver, opacityOf, stepBurst, transformOf } from './particles.ts'
-import type { Burst, Particle } from './particles.ts'
+import type { Burst } from './particles.ts'
 import styles from './Celebration.module.css'
 
 /** Vert, sable doré et ambre du thème Namib : des jetons saturés, visibles sur la carte blanche. */
@@ -29,11 +29,6 @@ function announce(region: HTMLParagraphElement): () => void {
   return () => clearTimeout(timer)
 }
 
-function paint(node: HTMLElement, particle: Particle): void {
-  node.style.transform = transformOf(particle)
-  node.style.opacity = opacityOf(particle).toFixed(2)
-}
-
 /** Anime les éclats déjà rendus, puis masque la scène ; le nettoyage annule la dernière frame planifiée. */
 function animate(stage: HTMLElement, initial: Burst): () => void {
   const nodes = stage.querySelectorAll('span')
@@ -43,7 +38,9 @@ function animate(stage: HTMLElement, initial: Burst): () => void {
   const tick = (now: number) => {
     burst = stepBurst(burst, now - (previous ?? now))
     previous = now
-    burst.particles.forEach((particle, index) => paint(nodes.item(index), particle))
+    burst.particles.forEach((particle, index) =>
+      Object.assign(nodes.item(index).style, { transform: transformOf(particle), opacity: opacityOf(particle).toFixed(2) }),
+    )
     if (isOver(burst)) {
       stage.hidden = true
       return
@@ -60,11 +57,7 @@ function Shower({ seed }: { readonly seed: number }) {
   return (
     <div ref={stage} className={styles.stage} aria-hidden="true">
       {burst.particles.map((particle) => (
-        <span
-          key={particle.id}
-          className={styles[particle.shape]}
-          style={{ width: particle.size, color: `var(${PALETTE[particle.color]})` }}
-        />
+        <span key={particle.id} className={styles[particle.shape]} style={{ width: particle.size, color: `var(${PALETTE[particle.color]})` }} />
       ))}
     </div>
   )
