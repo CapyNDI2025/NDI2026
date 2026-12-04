@@ -3,7 +3,7 @@ import type { ReactNode, Ref } from 'react'
 import type { LifecycleClient } from '../client.ts'
 import { inboxFor } from '../engine.ts'
 import { epochToIsoDate } from '../format.ts'
-import { readDraft, writeDraft } from '../request-draft.ts'
+import { clearDraft, readDraft, writeDraft } from '../request-draft.ts'
 import type { SavedDraft } from '../request-draft.ts'
 import { readSession, writeSession } from '../session.ts'
 import type { DemoSession } from '../session.ts'
@@ -70,12 +70,16 @@ function GuestFlow({ state, now, client, storage, run, busy, onSwitch, onNavigat
     const submit = (request: AccessRequest) => {
       void run(async () => {
         const accountId = await client.submitRequest(request)
+        clearDraft(storage)
         setStep({ kind: 'submitted', accountId, fullName: request.fullName })
       })
     }
     return (
       <RequestForm titleRef={titleRef} initial={step.initial} today={epochToIsoDate(now)} busy={busy} onSubmit={submit}
-        onDraftChange={saveDraft} onCancel={() => show('login')} />
+        onDraftChange={saveDraft} onCancel={() => {
+          clearDraft(storage)
+          show('login')
+        }} />
     )
   }
   return (

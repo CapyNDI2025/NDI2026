@@ -286,6 +286,22 @@ describe('AccountLifecycle', () => {
     expect(screen.getByLabelText(/^Nom complet/)).toHaveValue(NEWCOMER.fullName)
   })
 
+  it('forgets the draft once the request is sent, and when it is cancelled', async () => {
+    const { user } = setup()
+    await user.click(await screen.findByRole('button', { name: 'Demander un accès' }))
+    await user.click(screen.getByLabelText(/^Nom complet/))
+    await user.paste('Noa')
+    expect(readDraft(sessionStorage)).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(readDraft(sessionStorage)).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Demander un accès' }))
+    expect(screen.getByLabelText(/^Nom complet/)).toHaveValue('')
+    await submitNewcomerRequest(user)
+    expect(await screen.findByRole('heading', { name: 'Demande envoyée, Noa !' })).toBeInTheDocument()
+    expect(readDraft(sessionStorage)).toBeNull()
+  })
+
   it('ignores an invalid draft and starts on the login screen', async () => {
     sessionStorage.setItem('ndi2026.account-lifecycle.request-draft', '{"draft":1,"step":0}')
     setup()
