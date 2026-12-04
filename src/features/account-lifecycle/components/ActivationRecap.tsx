@@ -90,7 +90,7 @@ export function ActivationRecap({ account }: ActivationRecapProps) {
 
   return (
     <section className={`${shared.panel} ${celebration.host}`} aria-labelledby={headingId}>
-      <Celebration key={account.id} accountId={account.id} fresh={fresh} />
+      <Celebration key={account.id} accountId={account.id} createdAt={account.createdAt} fresh={fresh} />
       <h2 className={shared.title} id={headingId}>
         Votre compte est actif
       </h2>

@@ -9,11 +9,11 @@ export const tabStorage: Pick<Storage, 'getItem' | 'setItem'> = {
 }
 
 /** Stockage illisible → `false` : mieux vaut une fête de trop qu'une activation jamais célébrée. */
-export function hasCelebrated(storage: Pick<Storage, 'getItem'>, accountId: string): boolean {
-  return attemptRead(() => storage.getItem(KEY_PREFIX + accountId)) !== null
+export function hasCelebrated(storage: Pick<Storage, 'getItem'>, activation: string): boolean {
+  return attemptRead(() => storage.getItem(KEY_PREFIX + activation)) !== null
 }
 
 /** Une écriture refusée (quota, accès bloqué) est ignorée. */
-export function markCelebrated(storage: Pick<Storage, 'setItem'>, accountId: string): void {
-  attemptWrite(() => storage.setItem(KEY_PREFIX + accountId, 'true'))
+export function markCelebrated(storage: Pick<Storage, 'setItem'>, activation: string): void {
+  attemptWrite(() => storage.setItem(KEY_PREFIX + activation, 'true'))
 }

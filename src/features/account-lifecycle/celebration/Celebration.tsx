@@ -17,6 +17,8 @@ type Mode = 'burst' | 'badge' | 'done'
 
 interface CelebrationProps {
   readonly accountId: string
+  /** Avec l'id, distingue chaque activation : un compte de démonstration recréé par une réinitialisation est fêté à nouveau. */
+  readonly createdAt: number
   /** Compte tout juste activé. Lu au montage seulement : la décision ne bouge plus pendant l'affichage. */
   readonly fresh: boolean
   /** Mémoire des comptes déjà célébrés, par défaut le `sessionStorage` de l'onglet. */
@@ -71,11 +73,12 @@ function Shower({ seed }: { readonly seed: number }) {
 }
 
 /** Pluie de paillettes au-dessus du récapitulatif, une seule fois par compte et par onglet, annoncée sobrement. */
-export function Celebration({ accountId, fresh, storage = tabStorage }: CelebrationProps) {
-  const [mode] = useState<Mode>(() => initialMode(fresh && !hasCelebrated(storage, accountId)))
+export function Celebration({ accountId, createdAt, fresh, storage = tabStorage }: CelebrationProps) {
+  const activation = `${accountId}@${createdAt}`
+  const [mode] = useState<Mode>(() => initialMode(fresh && !hasCelebrated(storage, activation)))
   useEffect(() => {
-    if (mode !== 'done') markCelebrated(storage, accountId)
-  }, [mode, storage, accountId])
+    if (mode !== 'done') markCelebrated(storage, activation)
+  }, [mode, storage, activation])
   if (mode === 'done') return null
   return (
     <>
