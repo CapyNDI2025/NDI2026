@@ -59,6 +59,13 @@ describe('AccessPage', () => {
     expect(document.querySelectorAll('[data-theme]')).toHaveLength(1)
   })
 
+  it('marks the access journey as the current page of the main navigation', () => {
+    render(<AccessPage connect={connectTo(stubClient())} />)
+
+    expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { current: 'page' })).toHaveAccessibleName('Accès expédition')
+  })
+
   it('keeps the header and the intro and raises an alert when the connection fails', async () => {
     render(<AccessPage connect={() => Promise.reject(new Error('QG injoignable'))} />)
 

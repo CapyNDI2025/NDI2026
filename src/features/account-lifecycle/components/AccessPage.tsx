@@ -45,7 +45,7 @@ export function AccessPage({ connect }: { readonly connect: () => Promise<Lifecy
   }, [connect])
   return (
     <div className={styles.namibTheme} data-theme="namib">
-      <AppShell headerActions={<ComfortToggle enabled={comfort.enabled} onToggle={comfort.toggle} />}>
+      <AppShell current="acces" headerActions={<ComfortToggle enabled={comfort.enabled} onToggle={comfort.toggle} />}>
         <ComfortScope enabled={comfort.enabled}>
           <div className={styles.page}>
             <div className={styles.intro}>
