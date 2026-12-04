@@ -5,6 +5,8 @@ import { ComfortScope } from '../../comfort/ComfortScope.tsx'
 import { ComfortToggle } from '../../comfort/ComfortToggle.tsx'
 import { useComfortMode } from '../../comfort/useComfortMode.ts'
 import type { LifecycleClient } from '../client.ts'
+import { SoundToggle } from '../feedback/SoundToggle.tsx'
+import { useFeedbackCues } from '../feedback/useFeedbackCues.ts'
 import { ShortcutsButton, ShortcutsDialog } from '../keyboard/ShortcutsDialog.tsx'
 import { useShortcuts } from '../keyboard/useShortcuts.ts'
 import shared from '../shared.module.css'
@@ -35,6 +37,7 @@ export function AccessPage({ connect }: { readonly connect: () => Promise<Lifecy
   const shortcuts = useShortcuts()
   const pending = useRef<Promise<LifecycleClient> | null>(null)
   const [connection, setConnection] = useState<Connection>(null)
+  const sound = useFeedbackCues({ client: typeof connection === 'string' ? null : connection, storage: tabStorage })
   useEffect(() => {
     let active = true
     const settle = (next: Connection) => {
@@ -52,6 +55,7 @@ export function AccessPage({ connect }: { readonly connect: () => Promise<Lifecy
         headerActions={
           <>
             <ShortcutsButton onOpen={shortcuts.openHelp} />
+            <SoundToggle enabled={sound.enabled} onToggle={sound.toggle} />
             <ComfortToggle enabled={comfort.enabled} onToggle={comfort.toggle} />
           </>
         }

@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { ADMIN, makeState, NOW } from '../../../test/lifecycle-fixtures.ts'
 import type { LifecycleClient } from '../client.ts'
+import { SOUND_KEY } from '../feedback/useFeedbackCues.ts'
 import { readSession } from '../session.ts'
 import styles from './AccessPage.module.css'
 import { AccessPage } from './AccessPage.tsx'
@@ -120,8 +121,19 @@ describe('AccessPage', () => {
     expect(toggle).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('offers a sound switch, off by default, remembered for the tab', async () => {
+    const user = await renderConnected()
+
+    const toggle = screen.getByRole('button', { name: 'Sons' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(sessionStorage.getItem(SOUND_KEY)).toBe('true')
+  })
+
   it('isolates a crashing journey behind its error boundary', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     render(<AccessPage connect={connectTo(stubClient(crash))} />)
 
     expect(await screen.findByText('Erreur dans Accès expédition')).toBeInTheDocument()
