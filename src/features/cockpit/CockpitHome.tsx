@@ -1,10 +1,10 @@
 import { ArrowRight } from 'lucide-react'
+import { AppLink } from '../../components/AppLink.tsx'
 import { AppShell } from '../../components/AppShell.tsx'
 import { ComfortScope } from '../comfort/ComfortScope.tsx'
 import { ComfortToggle } from '../comfort/ComfortToggle.tsx'
 import { useComfortMode } from '../comfort/useComfortMode.ts'
 import styles from './CockpitHome.module.css'
-import { CockpitLink } from './CockpitLink.tsx'
 import { SatelliteTile, TileBody } from './CockpitTiles.tsx'
 import { ExplorerDiagram } from './ExplorerDiagram.tsx'
 import type { CockpitVisitor } from './types.ts'
@@ -32,9 +32,9 @@ export function CockpitHome({ visitor, onNavigate }: CockpitHomeProps) {
                 <p className={styles.greeting}>{welcome.greeting}</p>
                 {visitor && <p className={styles.kicker}>{visitor.roleLabel}</p>}
                 <p>{welcome.message}</p>
-                <CockpitLink className={styles.cta} href={welcome.cta.href} onNavigate={onNavigate}>
+                <AppLink className={styles.cta} href={welcome.cta.href} onNavigate={onNavigate}>
                   {welcome.cta.label} <ArrowRight size={18} aria-hidden="true" />
-                </CockpitLink>
+                </AppLink>
                 {visitor === null && (
                   <>
                     <p id="cockpit-demo" className={styles.demoTitle}>
@@ -77,9 +77,9 @@ export function CockpitHome({ visitor, onNavigate }: CockpitHomeProps) {
                     {id === 'terminal' ? (
                       <SatelliteTile />
                     ) : (
-                      <CockpitLink className={styles.tile} href={TILES[id].href} onNavigate={onNavigate}>
+                      <AppLink className={styles.tile} href={TILES[id].href} onNavigate={onNavigate}>
                         <TileBody tile={TILES[id]} />
-                      </CockpitLink>
+                      </AppLink>
                     )}
                   </li>
                 ))}

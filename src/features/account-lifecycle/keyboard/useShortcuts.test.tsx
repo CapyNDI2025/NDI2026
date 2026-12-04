@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SEQUENCE_TIMEOUT_MS } from './shortcuts.ts'
-import { focusTarget, navigateTo, useShortcuts } from './useShortcuts.ts'
+import { focusTarget, useShortcuts } from './useShortcuts.ts'
 
 const navigate = vi.fn<(path: string) => void>()
 
@@ -105,18 +105,6 @@ describe('useShortcuts', () => {
     press('g')
     press('c')
     expect(navigate).not.toHaveBeenCalled()
-  })
-})
-
-describe('navigateTo', () => {
-  it('pushes the path and notifies the router through popstate', () => {
-    const onPop = vi.fn<() => void>()
-    window.addEventListener('popstate', onPop)
-    navigateTo('/log')
-    window.removeEventListener('popstate', onPop)
-    expect(window.location.pathname).toBe('/log')
-    expect(onPop).toHaveBeenCalledOnce()
-    window.history.pushState({}, '', '/')
   })
 })
 
