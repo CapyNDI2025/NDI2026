@@ -4,16 +4,17 @@ Procédure et scripts de la vidéo de démonstration du défi FläktGroup (2 min
 
 - **Outils** : Docker, le MCP Playwright et GStreamer. Ni ffmpeg, ni téléchargement.
 - **Dépôt** : les scripts sont en Markdown pour que SonarCloud et Oxlint ne les analysent pas comme du code du dépôt. On les extrait avant usage (étape 2).
-- **Dernière prise vérifiée de bout en bout** : commit `470f5ec` de `main`, le 4 décembre 2026, en 1 min 47 s (1 062 images, 11 trous comblés). Si l'interface a changé depuis, les sélecteurs sont peut-être à ajuster (voir « Si une étape échoue »).
+- **Dernière prise vérifiée de bout en bout** : commit `470f5ec` de `main`, le 4 décembre 2026, en 1 min 46 s (1 061 images ; selon la charge, une prise laisse de zéro à une dizaine de trous à combler). Si l'interface a changé depuis, les sélecteurs sont peut-être à ajuster (voir « Si une étape échoue »).
 
 ## 1. Servir le commit à filmer, avec une base neuve
 
 L'image de dev `ndi2026-web` (construite par `docker compose`) contient déjà les dépendances, donc rien n'est téléchargé. Le conteneur reproduit l'étape finale de `Dockerfile.prod` : build, puis `node server/index.ts`. La base SQLite est créée neuve dans le conteneur, et disparaît avec lui.
 
 ```bash
-git fetch origin
-git worktree add --detach ../ndi-video origin/main     # ou le sha à filmer
-cd ../ndi-video
+REPO=$(git rev-parse --show-toplevel); VID="$(dirname "$REPO")/ndi-video"
+git -C "$REPO" fetch origin
+git -C "$REPO" worktree add --detach "$VID" origin/main     # ou le sha à filmer
+cd "$VID"
 docker run --rm -d --name ndi-video -p 127.0.0.1:5202:8080 -v "$PWD:/src:ro" \
   -e PORT=8080 -e APP_REVISION="$(git rev-parse --short HEAD)" ndi2026-web \
   sh -c 'cp -r /src/. /app/ && npm run build >/tmp/build.log 2>&1 && exec node --disable-warning=ExperimentalWarning server/index.ts'
@@ -37,6 +38,8 @@ grep -n "const PORT\|const FRAMES_DIR" "$DIR"/*.js
 ## 3. Prise de vue
 
 Avec l'outil `browser_run_code_unsafe` du MCP Playwright, paramètre `filename` (chemin absolu) :
+
+Avant **chaque** prise, vider le dossier des images (`rm -f "$DIR"/frames/*.jpg`) : sinon, une prise plus courte garde en fin de vidéo les dernières images de la précédente.
 
 1. **`$DIR/reset.js`** : « Réinitialiser la démo » en tant que Camille Durand. Inutile sur une base neuve, mais indispensable avant de refaire une prise.
 2. **`$DIR/jour1-video.js`** : il joue le scénario et capture une image JPEG toutes les 100 ms dans `$DIR/frames/`.
@@ -70,7 +73,7 @@ gst-discoverer-1.0 jour1-dernier-jour.webm | grep -i 'duration\|width\|height'  
 
 Ensuite :
 1. Regarder quelques images (`frames/f00450.jpg`, par exemple) pour vérifier les légendes et la lisibilité.
-2. Arrêter le serveur : `docker stop ndi-video`, puis `git worktree remove ../ndi-video`.
+2. Arrêter le serveur et retirer le worktree : `docker stop ndi-video && git -C "$REPO" worktree remove "$VID"`.
 3. Rédiger, hors dépôt, une fiche de déroulé à partir de `tl` : version filmée, durée, minutage, limites.
 4. Garder la vidéo **hors dépôt**.
 
@@ -85,7 +88,8 @@ ffmpeg -i jour1-dernier-jour.webm -c:v libx264 -pix_fmt yuv420p jour1-dernier-jo
 - **Un libellé a changé** : `err` nomme le sélecteur qui attend. Retrouver le libellé actuel avec `git grep -n '<libellé>' -- src/features/account-lifecycle`, corriger le script, puis refaire `reset.js` et la prise.
 - **Les clics passent par `tap()`** (`el.click()` dans la page). Les clics souris de Playwright tombent à côté dans une iframe mise à l'échelle, que ce soit par `zoom` ou par `transform`. La pastille orange est déplacée par le script : ce n'est pas la vraie souris.
 - **La saisie passe par `pressSequentially`** sur le champ. `keyboard.type` peut écrire dans l'autre iframe.
-- **Les en-têtes `X-Frame-Options` et `frame-ancestors`** sont retirés de la page `/acces` par le harnais, pour la prise de vue seulement. L'application n'est pas modifiée.
+- **Le harnais assouplit les en-têtes de `/acces`**, pour la prise de vue seulement : il retire `X-Frame-Options` et `frame-ancestors`, et ajoute `'unsafe-inline'` à `style-src` pour que son `<style>` s'applique (la CSP l'ignorerait sans rien dire). L'application n'est pas modifiée.
+- **Un titre passe sous l'en-tête du cockpit** : le harnais rend cet en-tête statique (`header[class*="header"]`, `position: static`). Si la classe de l'en-tête change (`src/components/AppShell.module.css`), adapter ce sélecteur.
 - **Limites connues** : 10 images par seconde, pas de son, chaque moitié de l'écran à 80 %. Le bandeau de légende et la pastille viennent du montage, pas de l'application.
 
 ## Scripts
@@ -134,13 +138,16 @@ async (page) => {
 
   // Écran scindé : deux iframes de l'application, sous-titres et pastille de souris.
   const setupSplit = async (ctx, host) => {
-    // Pour la prise de vue seulement : retire les en-têtes qui interdisent l'iframe sur /acces.
+    // Pour la prise de vue seulement : sur /acces, autorise l'iframe et le <style> injecté plus bas
+    // (X-Frame-Options retiré, frame-ancestors retiré, 'unsafe-inline' ajouté à style-src).
     await ctx.route(new RegExp(`:${PORT}/acces(\\?.*)?$`), async (route) => {
       const resp = await route.fetch();
       const headers = { ...resp.headers() };
       delete headers['x-frame-options'];
       if (headers['content-security-policy']) {
-        headers['content-security-policy'] = headers['content-security-policy'].replace(/frame-ancestors[^;]*;?/, '');
+        headers['content-security-policy'] = headers['content-security-policy']
+          .replace(/frame-ancestors[^;]*;?/, '')
+          .replace("style-src 'self'", "style-src 'self' 'unsafe-inline'");
       }
       await route.fulfill({ response: resp, headers });
     });
@@ -148,7 +155,8 @@ async (page) => {
       if (window.top === window) return;
       const add = () => {
         const st = document.createElement('style');
-        st.textContent = 'html{background-color:var(--cockpit-night,#121929) !important}';
+        // L'en-tête collant du cockpit défile avec la page : sinon il masque le haut des sections révélées.
+        st.textContent = 'html{background-color:var(--cockpit-night,#121929) !important}header[class*="header"]{position:static !important}';
         document.documentElement.appendChild(st);
         const c = document.createElement('div');
         c.id = '__cursor';
