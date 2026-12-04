@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { TICK_INTERVAL_MS } from '../src/features/account-lifecycle/config.ts'
 import { readConfig } from './config.ts'
 
 afterEach(() => {
@@ -13,7 +14,7 @@ describe('readConfig', () => {
       host: '0.0.0.0',
       databasePath: 'data/ndi2026.sqlite',
       distDir: 'dist',
-      tickIntervalMs: 15000,
+      tickIntervalMs: TICK_INTERVAL_MS,
       revision: 'dev',
       trustProxy: false,
     })
