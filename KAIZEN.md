@@ -80,6 +80,10 @@ Mesures tirées de `git log origin/main` et des descriptions de PR citées (#85 
 - **Révision exposée et déploiement par tirage** — *Problème* : impossible de savoir quel commit tourne sur une instance, et déployer vers l'instance de test sans clé SSH ni runner. *Contre-mesure* : `/api/health` renvoie la révision en cours d'exécution (`0563b12`) et l'instance de test tire le tag immuable `sha-<commit>` (#85). *Mesure* : diff d'environ 30 lignes hors code applicatif, 0 secret ajouté, `v22.23.5` vérifié dans l'image.
 - **Journal des déploiements `/log`** — *Problème* : aucune trace lisible de ce que chaque déploiement apporte. *Contre-mesure* : page `/log` alimentée par l'historique des merges, extrait par la CI juste avant le build, groupée par jour, avec badge « En ligne » sur la révision de `/api/health` (#118). *Mesure* : 6 commits atomiques, 291 lignes hors tests, 100 % sur `changelog.ts`, `ChangelogPage.tsx` et `App.tsx`, 1077 tests verts ; vérifié dans l'image de prod (`/log` 200, `/changelog.json` sous la CSP).
 
+### Gouvernance : lire le barème, protéger l'acquis
+- **Barème Toyota lu dans le code** — *Problème* : la règle « 1 merge toutes les 15 minutes » reposait sur une hypothèse. *Contre-mesure* : lecture de `scoring.py` : le Heijunka compte l'heure d'écriture des commits, pas celle des merges ; le cadencement des merges est abandonné au profit de commits atomiques réguliers, un par thème, poussés au fil de l'eau. *Mesure* : règle déjà posée dans `AGENTS.md` (≥ 20 commits, distribution horaire régulière, toujours `--merge`).
+- **Garde-fou SonarCloud** — *Problème* : l'alerte `githubactions:S7637` du fichier d'appel est acceptée avec l'accord de l'organisateur, qui vérifiera les alertes acceptées ; un agent ou un humain « zélé » pourrait la corriger et disqualifier l'équipe. *Contre-mesure* : encadré « NE PAS TOUCHER » dans le README et règle Poka-Yoke précisée dans `AGENTS.md` (#109). *Mesure* : 10 lignes de documentation, 0 fichier de workflow modifié.
+
 ---
 
 ## Modèle pour les checkpoints de la nuit
