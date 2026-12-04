@@ -75,7 +75,7 @@ describe('AccessPage', () => {
     render(<AccessPage connect={connectTo(stubClient())} />)
 
     expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { current: 'page' })).toHaveAccessibleName('Accès expédition')
+    expect(screen.getByRole('link', { current: 'page' })).toHaveAccessibleName('Accès')
   })
 
   it('keeps the header and the intro and raises an alert when the connection fails', async () => {
