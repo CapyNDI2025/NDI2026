@@ -27,7 +27,7 @@ export function Sparkline({ values, label }: SparklineProps) {
     <svg className={styles.sparkline} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={label}>
       <polygon className={styles.area} points={`${INSET},${BASELINE} ${line} ${WIDTH - INSET},${BASELINE}`} />
       <polyline className={styles.line} points={line} />
-      {last && <circle className={styles.dot} cx={last[0]} cy={last[1]} r={3} />}
+      {last && <circle cx={last[0]} cy={last[1]} r={3} />}
     </svg>
   )
 }
