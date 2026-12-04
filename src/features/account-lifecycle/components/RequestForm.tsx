@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, Ref } from 'react'
+import type { SavedDraft } from '../request-draft.ts'
 import type { AccessRequest, EquipmentId } from '../types.ts'
 import { EMPTY_DRAFT, FIRST_FIELD, PREVIOUS_STEP, STEP_INDEXES, STEPS, resolveStep } from '../validation.ts'
 import type { FieldName, RequestDraft, RequestErrors, StepIndex } from '../validation.ts'
@@ -13,19 +14,25 @@ interface RequestFormProps {
   readonly today: string
   /** Envoi en cours : le bouton d'envoi est désactivé. */
   readonly busy?: boolean
+  /** Reçoit les champs saisis et l'étape à chaque changement, pour les garder dans l'onglet. */
+  readonly onDraftChange: (saved: SavedDraft) => void
   readonly onSubmit: (request: AccessRequest) => void
   readonly onCancel: () => void
 }
 
 const STEP_COMPONENTS = { 0: IdentityStep, 1: MissionStep, 2: EquipmentStep }
 
-export function RequestForm({ titleRef, today, busy, onSubmit, onCancel }: RequestFormProps) {
+export function RequestForm({ titleRef, today, busy, onDraftChange, onSubmit, onCancel }: RequestFormProps) {
   const uid = useId()
   const [draft, setDraft] = useState<RequestDraft>(EMPTY_DRAFT)
   const [errors, setErrors] = useState<RequestErrors>({})
   const [step, setStep] = useState<StepIndex>(0)
   const summaryRef = useRef<HTMLElement>(null)
   const [focusRequest, setFocusRequest] = useState<{ readonly field: FieldName } | null>(null)
+
+  useEffect(() => {
+    onDraftChange({ draft, step })
+  }, [draft, step, onDraftChange])
 
   // Après chaque changement d'étape, le focus suit : sur le résumé d'erreurs s'il y en a, sinon sur le champ.
   useEffect(() => {

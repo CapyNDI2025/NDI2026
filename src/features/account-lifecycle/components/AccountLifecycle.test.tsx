@@ -7,7 +7,9 @@ import { ClientError } from '../client.ts'
 import type { LifecycleClient, LifecycleSnapshot } from '../client.ts'
 import { DAY_MS } from '../config.ts'
 import { formatDateTime, isoDateToEpoch } from '../format.ts'
+import { readDraft } from '../request-draft.ts'
 import { readSession, writeSession } from '../session.ts'
+import { EMPTY_DRAFT } from '../validation.ts'
 import type { LifecycleView } from '../useLifecycle.ts'
 import { AccountLifecycle } from './AccountLifecycle.tsx'
 
@@ -246,6 +248,17 @@ describe('AccountLifecycle', () => {
 
     await act(async () => action.resolve(undefined))
     expect(button).toBeEnabled()
+  })
+
+  it('keeps the fields and the step in the tab while the request is being filled in', async () => {
+    const { user } = setup()
+    await user.click(await screen.findByRole('button', { name: 'Demander un accès' }))
+    await user.click(screen.getByLabelText(/^Nom complet/))
+    await user.keyboard(`${NEWCOMER.fullName}{Tab}${NEWCOMER.email}{Enter}`)
+    expect(readDraft(sessionStorage)).toEqual({
+      draft: { ...EMPTY_DRAFT, fullName: NEWCOMER.fullName, email: NEWCOMER.email },
+      step: 1,
+    })
   })
 
   it('clears the alert when the access request is cancelled', async () => {

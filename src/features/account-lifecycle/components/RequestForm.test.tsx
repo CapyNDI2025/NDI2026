@@ -2,17 +2,20 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { pasteInto } from '../../../test/lifecycle-actions.ts'
+import type { SavedDraft } from '../request-draft.ts'
 import type { AccessRequest } from '../types.ts'
+import { EMPTY_DRAFT } from '../validation.ts'
 import { RequestForm } from './RequestForm.tsx'
 
 function setup(busy = false) {
   const onSubmit = vi.fn<(request: AccessRequest) => void>()
   const onCancel = vi.fn<() => void>()
+  const onDraftChange = vi.fn<(saved: SavedDraft) => void>()
   // delay: null removes the setTimeout(0) userEvent waits between keystrokes: the form is typed
   // synchronously, so a CPU-starved CI worker cannot push the long flows past the 5 s test timeout.
   const user = userEvent.setup({ delay: null })
-  render(<RequestForm today="2026-12-03" busy={busy} onSubmit={onSubmit} onCancel={onCancel} />)
-  return { user, onSubmit, onCancel }
+  render(<RequestForm today="2026-12-03" busy={busy} onDraftChange={onDraftChange} onSubmit={onSubmit} onCancel={onCancel} />)
+  return { user, onSubmit, onCancel, onDraftChange }
 }
 
 type User = ReturnType<typeof userEvent.setup>
@@ -31,6 +34,16 @@ async function fillMission(user: User) {
 }
 
 describe('RequestForm', () => {
+  it('reports the typed fields and the current step as a draft', async () => {
+    const { user, onDraftChange } = setup()
+    expect(onDraftChange).toHaveBeenLastCalledWith({ draft: EMPTY_DRAFT, step: 0 })
+    await fillIdentity(user)
+    expect(onDraftChange).toHaveBeenLastCalledWith({
+      draft: { ...EMPTY_DRAFT, fullName: '  Amelie Roche ', email: 'amelie@qg.fr' },
+      step: 1,
+    })
+  })
+
   it('announces the current step', () => {
     setup()
     expect(screen.getByText('Étape 1 sur 3 : Identité')).toBeInTheDocument()
