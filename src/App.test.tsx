@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.tsx'
 import type { LifecycleClient } from './features/account-lifecycle/client.ts'
+import { axisLink } from './test/cockpit.ts'
 
 /** Connexion jamais établie : la page d'accès reste sur son statut de connexion. */
 const { connectBrowserClient } = vi.hoisted(() => ({
@@ -20,8 +21,20 @@ describe('App', () => {
     vi.unstubAllGlobals()
   })
 
-  it('renders the NamibPulse S-curve journey on / and navigates to /montre', async () => {
+  it('opens the cockpit home on / and goes on to the journey of /voyage', async () => {
     const user = userEvent.setup()
+    render(<App />)
+
+    expect(screen.getByRole('link', { name: 'Cockpit' })).toHaveAttribute('aria-current', 'page')
+    await user.click(axisLink('/voyage'))
+
+    expect(window.location.pathname).toBe('/voyage')
+    expect(screen.getByRole('region', { name: 'Arbre du voyage' })).toBeInTheDocument()
+  })
+
+  it('renders the NamibPulse S-curve journey on /voyage and navigates to /montre', async () => {
+    const user = userEvent.setup()
+    window.history.pushState({}, '', '/voyage')
     render(<App />)
 
     expect(screen.getByRole('main')).toBeInTheDocument()
@@ -70,12 +83,11 @@ describe('App', () => {
 
   it('does not stack a history entry for the address already shown', async () => {
     const user = userEvent.setup()
-    window.history.pushState({}, '', '/montre')
     render(<App />)
-    window.history.replaceState({}, '', '/')
+    window.history.replaceState({}, '', '/voyage')
     const entries = window.history.length
 
-    await user.click(screen.getByRole('button', { name: 'Retour au parcours' }))
+    await user.click(axisLink('/voyage'))
     expect(window.history.length).toBe(entries)
   })
 })
