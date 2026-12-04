@@ -20,6 +20,13 @@
   color: var(--namib-red-ink);
 }
 
+.filter {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
 .title {
   margin: 0;
   font-weight: 500;

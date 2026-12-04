@@ -4,11 +4,13 @@ import access from '../../account-lifecycle/components/AccessPage.module.css'
 import { formatDate } from '../../account-lifecycle/format.ts'
 import shared from '../../account-lifecycle/shared.module.css'
 import { formatTime, groupByDay, parseRawMerges, parseRevision, TYPE_LABELS } from '../changelog.ts'
-import type { DeployEntry } from '../changelog.ts'
+import type { ChangeType, DeployEntry } from '../changelog.ts'
 import { commitsOf, commitTime, parseRawCommits } from '../commits.ts'
 import type { CommitGraph } from '../commits.ts'
 import { parsePulls } from '../description.ts'
+import { filterEntries, toggleType, typeCounts } from '../filter.ts'
 import styles from './ChangelogPage.module.css'
+import { TypeFilter } from './TypeFilter.tsx'
 
 type FetchFn = (url: string) => Promise<Response>
 
@@ -75,17 +77,28 @@ function Deploy({ entry, journal }: { readonly entry: DeployEntry; readonly jour
 }
 
 function Deploys({ journal }: { readonly journal: Journal }) {
+  const [selected, setSelected] = useState<ReadonlySet<ChangeType>>(new Set())
   if (journal.entries.length === 0) {
     return <p className={shared.muted}>Journal indisponible pour cette version : il est généré lors du build de production.</p>
   }
-  return groupByDay(journal.entries).map(({ day, entries: deploys }) => (
-    <section key={day} className={shared.stack}>
-      <h2 className={shared.title}><time dateTime={day}>{formatDate(deploys[0].date)}</time></h2>
-      <ol className={shared.list}>
-        {deploys.map((entry) => <Deploy key={entry.sha} entry={entry} journal={journal} />)}
-      </ol>
-    </section>
-  ))
+  return (
+    <>
+      <TypeFilter
+        counts={typeCounts(journal.entries)}
+        selected={selected}
+        onToggle={(type) => setSelected(toggleType(selected, type))}
+        onReset={() => setSelected(new Set())}
+      />
+      {groupByDay(filterEntries(journal.entries, selected)).map(({ day, entries: deploys }) => (
+        <section key={day} className={shared.stack}>
+          <h2 className={shared.title}><time dateTime={day}>{formatDate(deploys[0].date)}</time></h2>
+          <ol className={shared.list}>
+            {deploys.map((entry) => <Deploy key={entry.sha} entry={entry} journal={journal} />)}
+          </ol>
+        </section>
+      ))}
+    </>
+  )
 }
 
 function Body({ state }: { readonly state: State }) {

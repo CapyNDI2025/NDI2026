@@ -189,4 +189,37 @@ describe('ChangelogPage', () => {
       '/pulls.json',
     ])
   })
+
+  it('filters by type with toggle buttons, keeps the day grouping and lets "Tout" reset', async () => {
+    const user = userEvent.setup()
+    render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES))} />)
+    await findDeploys()
+    const group = screen.getByRole('group', { name: 'Filtrer par type' })
+    const button = (name: string) => within(group).getByRole('button', { name })
+    expect(within(group).getAllByRole('button').map((item) => item.textContent)).toEqual(['Tout', 'Nouveauté (1)', 'Autre (1)'])
+    expect(button('Tout')).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(button('Nouveauté (1)'))
+    expect(await findDeploys()).toHaveLength(1)
+    expect(screen.getAllByRole('heading', { level: 2 }).map((day) => day.textContent)).toEqual(['4 décembre 2026'])
+    expect(button('Nouveauté (1)')).toHaveAttribute('aria-pressed', 'true')
+    expect(button('Tout')).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(button('Autre (1)'))
+    expect(await findDeploys()).toHaveLength(2)
+    await user.click(button('Nouveauté (1)'))
+    expect(await findDeploys()).toHaveLength(1)
+    expect(screen.getAllByRole('heading', { level: 2 }).map((day) => day.textContent)).toEqual(['3 décembre 2026'])
+
+    await user.click(button('Tout'))
+    expect(await findDeploys()).toHaveLength(2)
+    expect(button('Tout')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('offers no filter when the journal is unavailable', async () => {
+    render(<ChangelogPage fetchFn={fakeFetch(ok([]))} />)
+
+    expect(await screen.findByText(UNAVAILABLE)).toBeInTheDocument()
+    expect(screen.queryByRole('group')).not.toBeInTheDocument()
+  })
 })
