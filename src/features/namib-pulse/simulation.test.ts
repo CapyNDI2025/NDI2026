@@ -19,8 +19,24 @@ import {
   triggerBreach,
   triggerEnvHazard,
 } from './simulation.ts'
+import type { NamibPulseState, WatchTelemetry } from './types.ts'
+import { ALERT_THRESHOLDS } from './vitals.ts'
 
 const NOW = '2026-12-03T12:00:00.000Z'
+
+function withWatch(vitals: Partial<WatchTelemetry>, state: NamibPulseState = createInitialPulseState(NOW)): NamibPulseState {
+  return { ...state, watch: { ...state.watch, ...vitals } }
+}
+
+function tickTimes(state: NamibPulseState, ticks: number): readonly NamibPulseState[] {
+  const series: NamibPulseState[] = []
+  let current = state
+  for (let i = 0; i < ticks; i += 1) {
+    current = tickWatchSimulation(current, NOW)
+    series.push(current)
+  }
+  return series
+}
 
 describe('namib-pulse 1Hz simulation', () => {
   it('evolves watch metrics smoothly and triggers + clears breathing stress lock', () => {
@@ -124,5 +140,101 @@ describe('journey wording and effort', () => {
 
     const atHelipad = { ...openJourneyStep(finished, 'helipad-finish', NOW), watch: { ...finished.watch, bpm: 100 } }
     expect(tickWatchSimulation(atHelipad, NOW).watch.bpm).toBeLessThan(100)
+  })
+})
+
+describe('shared alert thresholds', () => {
+  it.each([
+    ['stress', { bpm: ALERT_THRESHOLDS.bpm + 1 }, `Pouls critique (> ${ALERT_THRESHOLDS.bpm} BPM)`],
+    ['thirst', { hydrationPct: ALERT_THRESHOLDS.hydrationPct }, `Hydratation critique (< ${ALERT_THRESHOLDS.hydrationPct} %)`],
+    ['hunger', { energyPct: ALERT_THRESHOLDS.energyPct }, `Énergie critique (< ${ALERT_THRESHOLDS.energyPct} %)`],
+  ] as const)('raises the %s alert as soon as the sensor crosses the threshold of vitals.ts', (kind, vitals, title) => {
+    const next = tickWatchSimulation(withWatch(vitals), NOW)
+
+    expect(next.activeAlert).toMatchObject({ kind, title })
+  })
+
+  it('keeps a racing pulse above the alert threshold until Léa breathes', () => {
+    const racing = triggerBreach(createInitialPulseState(NOW), 'stress', NOW)
+
+    expect(tickTimes(racing, 30).every((s) => s.watch.bpm > ALERT_THRESHOLDS.bpm && s.activeAlert?.kind === 'stress')).toBe(true)
+  })
+
+  it('clears the hunger alert once a ration brings the energy back', () => {
+    const hungry = startEating(triggerBreach(createInitialPulseState(NOW), 'hunger', NOW), NOW)
+    const fed = tickTimes(hungry, 4).at(-1)
+
+    expect(fed?.activeAlert).toBeNull()
+    expect(fed?.events[0]?.message).toBe('Constante revenue dans le vert.')
+  })
+})
+
+describe('remaining journey branches', () => {
+  it('holds a calm pulse around 76 BPM during guided breathing', () => {
+    const bpm = tickWatchSimulation(setBreathing(createInitialPulseState(NOW), true, NOW), NOW).watch.bpm
+
+    expect(Math.abs(bpm - 76)).toBeLessThanOrEqual(2)
+  })
+
+  it('warns about the CH2019 snake', () => {
+    expect(triggerEnvHazard(createInitialPulseState(NOW), 'snake', NOW).activeAlert?.title).toBe('Vipère détectée (CH2019)')
+  })
+
+  it('validates without a goal when no step is open, and adds no distance at the helipad', () => {
+    const calm = createInitialPulseState(NOW)
+    expect(canCompleteStep(calm)).toEqual({ ok: true, blocker: null })
+    expect(completeActiveStep(calm, NOW).events[0]?.message).toBe('Étape validée : étape.')
+
+    const helipad = openJourneyStep({ ...calm, unlockedIndex: 5 }, 'helipad-finish', NOW)
+    expect(completeActiveStep(helipad, NOW).stats.distanceKm).toBe(0)
+  })
+
+  it.each([
+    ['a quick pulse', { bpm: 115 }],
+    ['a low water gauge', { hydrationPct: 35 }],
+  ])('makes QrX16 attentive on %s', (_label, vitals) => {
+    expect(getPulseMascot(withWatch(vitals))).toEqual({ mood: 'attentive', message: 'Surveille tes jauges sur la NamibPulse X1.' })
+  })
+
+  it('tells Léa what to do while an alert is active', () => {
+    expect(getPulseMascot(triggerBreach(createInitialPulseState(NOW), 'thirst', NOW)).message).toBe(
+      'Buvez 500 ml immédiatement pour remonter dans le vert.',
+    )
+  })
+})
+
+function pulse(series: readonly NamibPulseState[]): readonly number[] {
+  return series.map((s) => s.watch.bpm)
+}
+
+describe('credible sensor signals', () => {
+  it('replays exactly the same series from the same state, the seed being fixed', () => {
+    const calm = createInitialPulseState(NOW)
+
+    expect(tickTimes(calm, 300).map((s) => s.watch)).toEqual(tickTimes(calm, 300).map((s) => s.watch))
+  })
+
+  it('lets the resting pulse wander between 65 and 85 BPM, never more than 3 beats in a second', () => {
+    const rest = pulse(tickTimes(createInitialPulseState(NOW), 3000))
+    const jumps = rest.slice(1).map((bpm, index) => Math.abs(bpm - (rest[index] ?? bpm)))
+
+    expect(Math.min(...rest)).toBeGreaterThanOrEqual(65)
+    expect(Math.max(...rest)).toBeLessThanOrEqual(85)
+    expect(new Set(rest).size).toBeGreaterThanOrEqual(5)
+    expect(Math.max(...jumps)).toBeLessThanOrEqual(3)
+  })
+
+  it('never raises a stress alert from effort alone', () => {
+    const effort = tickTimes(openJourneyStep(createInitialPulseState(NOW), 'desert-nav', NOW), 3000)
+
+    expect(Math.max(...pulse(effort))).toBeLessThanOrEqual(ALERT_THRESHOLDS.bpm)
+    expect(effort.some((s) => s.activeAlert?.kind === 'stress')).toBe(false)
+  })
+
+  it('reads the air of the Namibian hour: cold before dawn, scorching after lunch', () => {
+    const calm = createInitialPulseState(NOW)
+
+    expect(tickWatchSimulation(calm, '2026-12-04T03:00:00.000Z').watch.ambientTempC).toBeLessThanOrEqual(18)
+    expect(tickWatchSimulation(calm, NOW).watch.ambientTempC).toBeGreaterThanOrEqual(41)
   })
 })

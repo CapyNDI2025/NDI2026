@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bpmTone, describeVitals, energyTone, hydrationTone, isHeartRacing, namibClock, ringFill } from './vitals.ts'
+import { bpmTone, describeVitals, energyTone, hydrationTone, isHeartRacing, namibClock, namibHour, ringFill } from './vitals.ts'
 
 describe('vital tones', () => {
   it.each([
@@ -49,7 +49,13 @@ describe('ringFill', () => {
 describe('describeVitals', () => {
   it('reads the whole face in one sentence', () => {
     expect(describeVitals({ bpm: 74, hydrationPct: 77.6, energyPct: 82, ambientTempC: 43, vigilancePct: 97 })).toBe(
-      'Pouls 74 BPM, eau 78 %, énergie 82 %, 43 °C',
+      'Pouls 74 BPM, eau 77 %, énergie 82 %, 43 °C',
+    )
+  })
+
+  it('does not read a water level under the alert as the alert threshold itself', () => {
+    expect(describeVitals({ bpm: 74, hydrationPct: 29.9, energyPct: 24.9, ambientTempC: 43, vigilancePct: 97 })).toBe(
+      'Pouls 74 BPM, eau 29 %, énergie 24 %, 43 °C',
     )
   })
 })
@@ -62,5 +68,13 @@ describe('namibClock', () => {
 
   it('never shows "Invalid Date"', () => {
     expect(namibClock('not-a-date')).toBe('--:--:--')
+  })
+})
+
+describe('namibHour', () => {
+  it('gives the Namibian hour with minutes as a fraction, or NaN for an unreadable date', () => {
+    expect(namibHour('2026-12-04T12:30:00.000Z')).toBe(14.5)
+    expect(namibHour('2026-12-04T22:15:00.000Z')).toBe(0.25)
+    expect(namibHour('not-a-date')).toBeNaN()
   })
 })
