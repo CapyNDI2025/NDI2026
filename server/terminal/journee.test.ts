@@ -78,8 +78,9 @@ describe('waitingReason', () => {
   it.each<readonly [AccountStatus, string]>([
     ['closed', 'Dossier fermé'],
     ['rejected', 'Dossier refusé'],
-    ['submitted', 'Dossier en attente du QG'],
-    ['paused', 'Dossier en attente du QG'],
+    ['submitted', 'pas de mission tant que le QG ne l’a pas validé'],
+    ['in_review', 'Dossier en attente du QG'],
+    ['paused', 'Dossier en pause'],
   ])('explains why a %s dossier does not play', (status, reason) => {
     expect(waitingReason(lea({ status }))).toContain(reason)
   })
