@@ -80,8 +80,7 @@ function changes(value: object, reference: Record<string, unknown>, kept: Readon
 }
 
 /** Une alerte se résume à son type, son identifiant et son heure : le reste vient de son modèle. */
-function alertTemplate(alert: unknown): Record<string, unknown> | null {
-  if (!isRecord(alert)) return null
+function alertTemplate(alert: Record<string, unknown>): Record<string, unknown> {
   const type = ALERT_TYPES.find((candidate) => candidate === alert.type)
   return type === undefined ? {} : { ...buildAlert(type, '') }
 }
@@ -94,8 +93,7 @@ function alertTemplate(alert: unknown): Record<string, unknown> | null {
 export function packRun(run: RunState): Record<string, unknown> {
   const { mission } = run
   const events = mission.events.slice(0, KEPT_EVENTS).map((event) => ({ ...event, id: event.id.slice(0, EVENT_ID_LENGTH) }))
-  const template = alertTemplate(mission.activeAlert)
-  const activeAlert = mission.activeAlert && template ? changes(mission.activeAlert, template, ALERT_KEPT) : null
+  const activeAlert = mission.activeAlert ? changes(mission.activeAlert, alertTemplate({ ...mission.activeAlert }), ALERT_KEPT) : null
   const packed = { ...mission, events, activeAlert }
   return { ...run, mission: changes(packed, baseline(run.seed, packed), ALWAYS_KEPT) }
 }
@@ -104,8 +102,8 @@ export function packRun(run: RunState): Record<string, unknown> {
 export function unpackRun(data: unknown): RunState | null {
   if (!isRecord(data) || !isNumber(data.seed) || !isRecord(data.mission)) return null
   const mission = { ...baseline(data.seed, data.mission), ...data.mission }
-  const template = alertTemplate(mission.activeAlert)
-  const activeAlert = template && isRecord(mission.activeAlert) ? { ...template, ...mission.activeAlert } : null
+  const alert = mission.activeAlert
+  const activeAlert = isRecord(alert) ? { ...alertTemplate(alert), ...alert } : null
   const run = { ...data, mission: { ...mission, activeAlert } }
   return isRunState(run) ? run : null
 }

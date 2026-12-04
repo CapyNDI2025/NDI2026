@@ -140,8 +140,31 @@ describe('packRun et unpackRun', () => {
     expect(unpackRun(JSON.parse(JSON.stringify(packRun(withAlert))))).toEqual(truncated(withAlert))
   })
 
+  it('relit une alerte au type inconnu sans modèle, et une alerte absente ou illisible comme absente', () => {
+    const packed = packRun(lateRun('a'))
+    const mission = packed.mission as Record<string, unknown>
+    const odd = unpackRun({ ...packed, mission: { ...mission, activeAlert: { id: 'x', type: 'meteor' } } })
+    expect(odd?.mission.activeAlert).toEqual({ id: 'x', type: 'meteor' })
+    expect(unpackRun({ ...packed, mission: { ...mission, activeAlert: 'oups' } })?.mission.activeAlert).toBeNull()
+  })
+
+  it('complète une mission sans jour avec le matin du jour 1', () => {
+    const packed = packRun(runFor('a'))
+    const { dayNumber: _day, ...mission } = packed.mission as Record<string, unknown>
+
+    expect(unpackRun({ ...packed, mission })?.mission.dayNumber).toBe(1)
+  })
+
   it.each([
     ['null', null],
+    ['graine non numérique', { seed: 'x', mission: {} }],
+    ['graine infinie', { seed: Infinity, mission: {} }],
+    ['version différente', { ...packRun(runFor('a')), version: 2 }],
+    ['champ manquant', { ...packRun(runFor('a')), role: undefined }],
+    ['mauvais type de champ', { ...packRun(runFor('a')), day: '3' }],
+    ['phase inconnue', { ...packRun(runFor('a')), phase: 'sieste' }],
+    ['journal non tableau', { ...packRun(runFor('a')), mission: { events: 'x' } }],
+    ['mission non objet', { ...packRun(runFor('a')), mission: [] }],
     ['sans graine', { mission: {} }],
     ['sans mission', { seed: 1 }],
   ])('renvoie null pour une donnée illisible (%s)', (_label, data) => {
