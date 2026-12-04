@@ -39,7 +39,7 @@
 .intro { display: flex; flex-direction: column; gap: 8px; max-width: 64ch; }
 .kicker { margin: 0; color: var(--cockpit-teal-ink); font-size: 13px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
 .title { margin: 0; font-family: var(--cockpit-font); font-size: clamp(30px, 6vw, 44px); font-weight: 800; letter-spacing: -0.01em; line-height: 1.05; }
-.lead { margin: 0; font-size: clamp(15px, 2.2vw, 17px); color: var(--cockpit-ink-soft); line-height: 1.5; }
+.lead { margin: 0; font-size: clamp(15px, 2.2vw, 17px); color: var(--cockpit-ink-soft); line-height: 1.5; text-wrap: pretty; }
 
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
 .column { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
@@ -66,13 +66,18 @@
 .legend [data-kind='water'] dt::before { background-color: var(--namib-blue); }
 .legend [data-kind='energy'] dt::before { background-color: var(--namib-gold); }
 
-.panel { display: flex; flex-direction: column; gap: 12px; padding: clamp(18px, 3vw, 24px); border-radius: var(--cockpit-radius-lg); border: 1px solid var(--line); background-color: var(--cockpit-cream); box-shadow: var(--cockpit-shadow); }
+/* Panels read like a device spec sheet: an ink rule and a caps heading, no card. Only the breach console, the one thing you press, is a card. */
+.panel { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid var(--cockpit-ink); }
+.console { padding: clamp(18px, 3vw, 24px); border: 1px solid var(--line); border-radius: var(--cockpit-radius-lg); background-color: var(--cockpit-cream); box-shadow: var(--cockpit-shadow); }
 .panelTitle { margin: 0; color: var(--cockpit-teal-ink); font-family: var(--cockpit-font); font-size: 13px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
 .hint { margin: 0; font-size: 14px; color: var(--cockpit-ink-soft); line-height: 1.5; }
 
-.facts { margin: 0; display: flex; flex-direction: column; gap: 12px; }
-.facts dt { font-weight: 800; }
-.facts dd { margin: 2px 0 0; font-size: 14px; color: var(--cockpit-ink-soft); line-height: 1.5; }
+.facts { margin: 0; display: flex; flex-direction: column; }
+.facts > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 16px; padding-block: 10px; border-bottom: 1px solid var(--line); }
+.facts > div:last-child { border-bottom: 0; }
+.facts dt { font-size: 13px; font-weight: 700; color: var(--cockpit-ink-soft); }
+.facts dd { margin: 0; font-size: 15px; line-height: 1.5; max-width: 52ch; }
+@media (min-width: 480px) { .facts > div { grid-template-columns: 9.5rem minmax(0, 1fr); } }
 
 .primary, .secondary { appearance: none; min-height: 48px; padding: 10px 22px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; transition: transform 160ms var(--ease-out), background-color 150ms ease; }
 .primary { border: 2px solid var(--cockpit-teal); background-color: var(--cockpit-teal); color: var(--cockpit-night); }
@@ -84,10 +89,11 @@
   .scenario:hover { border-color: var(--cockpit-teal-ink); }
 }
 
-.scenarios { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(132px, (100% - 10px) / 2), 1fr)); gap: 10px; }
-.scenario { appearance: none; min-height: 96px; padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; border-radius: var(--cockpit-radius); border: 1px solid var(--line); background-color: var(--namib-bg); color: var(--cockpit-ink); font: inherit; cursor: pointer; transition: transform 160ms var(--ease-out), border-color 150ms ease; }
-.scenarioLabel { font-size: 15px; font-weight: 800; }
-.scenarioThreshold { font-size: 13px; color: var(--cockpit-ink-soft); }
+.scenarios { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(140px, (100% - 8px) / 2), 1fr)); gap: 8px; }
+.scenario { appearance: none; min-height: 60px; padding: 10px 12px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 10px; text-align: left; border-radius: var(--cockpit-radius); border: 1px solid var(--line); background-color: var(--namib-bg); color: var(--cockpit-ink); font: inherit; cursor: pointer; transition: transform 160ms var(--ease-out), border-color 150ms ease; }
+.scenario > :first-child { grid-row: span 2; }
+.scenarioLabel { font-size: 15px; font-weight: 800; line-height: 1.25; }
+.scenarioThreshold { font-size: 13px; color: var(--cockpit-ink-soft); font-variant-numeric: tabular-nums; }
 
 .log { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
 .logItem { display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: 10px; padding: 8px 0; font-size: 14px; border-bottom: 1px solid var(--line); }

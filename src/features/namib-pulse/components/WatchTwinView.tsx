@@ -79,7 +79,7 @@ export function WatchTwinView({ onNavigate }: WatchTwinViewProps) {
           </div>
 
           <div className={styles.column}>
-            <section className={styles.panel} aria-labelledby="watch-tests">
+            <section className={`${styles.panel} ${styles.console}`} aria-labelledby="watch-tests">
               <h2 id="watch-tests" className={styles.panelTitle}>Simuler un dépassement</h2>
               <p className={styles.hint}>{`Le bouton pousse le pouls au-dessus de ${ALERT_THRESHOLDS.bpm} BPM. Les quatre scénarios testent chacun un capteur.`}</p>
               <button type="button" className={styles.primary} onClick={() => actions.breach(MAIN_BREACH)}>
