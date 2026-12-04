@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { stripVTControlCharacters } from 'node:util'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import type { GameService } from '../game/service.ts'
 import { pathOf } from '../http/path.ts'
@@ -52,11 +53,18 @@ const aventurierScreen: Screen = ({ site, state, now, game, param, sub }) => {
   return journeeView(site, state, account, run)
 }
 
+/** Le registre : les mêmes comptes que `/acces` sur le site. */
+const teamScreen = withoutParam(({ site, state, game }) => teamView(site, state, game.all()))
+/** La salle du QG Star Command, que le site montre sur `/hq`. */
+const hqScreen = withoutParam(({ site, state, game }) => qgView(site, state, game.all()))
+
 /** Une `Map` plutôt qu'un objet : `/constructor` ou `/__proto__` ne désignent aucun écran. */
 const SCREEN_ROUTES: ReadonlyMap<string, Screen> = new Map(Object.entries({
   '': withoutParam(({ site, state }) => homeView(site, state)),
-  equipe: withoutParam(({ site, state, game }) => teamView(site, state, game.all())),
-  qg: withoutParam(({ site, state, game }) => qgView(site, state, game.all())),
+  equipe: teamScreen,
+  acces: teamScreen,
+  qg: hqScreen,
+  hq: hqScreen,
   aventurier: aventurierScreen,
 } satisfies Record<string, Screen>))
 
@@ -88,12 +96,25 @@ function isRead(method: string | undefined): boolean {
   return method === 'GET' || method === 'HEAD'
 }
 
-/** Seul un GET est animé, sauf s'il demande `?fixe` ; HEAD et POST reçoivent la version fixe. */
+/** Paramètres de la requête (`?anime`, `?fixe`, `?nocolor`), fragment exclu. */
+function queryOf(url: string | undefined): URLSearchParams {
+  const target = String(url).split('#', 1).join('')
+  return new URLSearchParams(target.includes('?') ? target.slice(target.indexOf('?') + 1) : '')
+}
+
+/** Équivalent HTTP de la variable `NO_COLOR` : `?nocolor` sur n'importe quel écran, POST compris. */
+export function wantsNoColor(url: string | undefined): boolean {
+  return queryOf(url).has('nocolor')
+}
+
+/**
+ * L'écran fixe par défaut : c'est la sortie que le jury enregistre. Seul un GET qui demande `?anime`
+ * reçoit la scène animée, sauf avec `?fixe` (ancien réglage, gardé) ou `?nocolor`.
+ */
 export function wantsAnimation(method: string | undefined, url: string | undefined): boolean {
   if (method !== 'GET') return false
-  const target = String(url).split('#', 1).join('')
-  const query = target.includes('?') ? target.slice(target.indexOf('?') + 1) : ''
-  return !new URLSearchParams(query).has('fixe')
+  const query = queryOf(url)
+  return query.has('anime') && !query.has('fixe') && !query.has('nocolor')
 }
 
 /** Sert l'écran terminal demandé, ou renvoie `false` pour laisser le site répondre. */
@@ -116,7 +137,7 @@ async function respond(
   }
   const { status, view } = (await written) ?? render(segments, { site, game, ...service.snapshot() })
   if (status === 200 && wantsAnimation(req.method, req.url)) await playAnimation(res, animationParts(view), frameDelayMs)
-  else sendText(res, status, stillText(view))
+  else sendText(res, status, wantsNoColor(req.url) ? stripVTControlCharacters(stillText(view)) : stillText(view))
   return true
 }
 

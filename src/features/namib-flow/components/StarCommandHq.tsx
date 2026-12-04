@@ -67,7 +67,7 @@ export function StarCommandHq() {
         <h1 className={shared.cardTitle}>Star Command — Suivi en direct</h1>
         <div className={styles.topActions}>
           <span className={`${shared.badge} ${shared.pillOk}`}>Liaison temps réel active</span>
-          <a href="/" target="_blank" rel="noopener noreferrer" className={styles.link}>
+          <a href="/voyage" target="_blank" rel="noopener noreferrer" className={styles.link}>
             Ouvrir la vue explorateur
           </a>
           <button type="button" className={`${shared.button} ${shared.btnSecondary} ${styles.fit}`} onClick={actions.reset}>

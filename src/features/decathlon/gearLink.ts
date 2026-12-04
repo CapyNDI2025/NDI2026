@@ -1,0 +1,34 @@
+import { DECATHLON_CATALOG } from './catalog.ts'
+import type { ProductId } from './logic.ts'
+
+/** Page shown when no valid article is asked for in the address. */
+export const DEFAULT_ARTICLE: ProductId = 'chaussettes'
+
+const ARTICLE_PARAM = 'article'
+const PACK_ITEM_PARAM = 'paquetage'
+
+function isProductId(value: string | null): value is ProductId {
+  return DECATHLON_CATALOG.some((product) => product.id === value)
+}
+
+/** `/decathlon` with the article preselected, opened from an item of Léa's pack. */
+export function gearHref(productId: ProductId, packItemId: string): string {
+  const query = new URLSearchParams({ [ARTICLE_PARAM]: productId, [PACK_ITEM_PARAM]: packItemId })
+  return `/decathlon?${query.toString()}`
+}
+
+/** Article asked for by `?article=`, or the default one when it is missing or unknown. */
+export function readArticle(search: string): ProductId {
+  const asked = new URLSearchParams(search).get(ARTICLE_PARAM)
+  return isProductId(asked) ? asked : DEFAULT_ARTICLE
+}
+
+/** Pack item the visitor comes from (`?paquetage=`), `null` when not coming from the journey. */
+export function readPackItemId(search: string): string | null {
+  return new URLSearchParams(search).get(PACK_ITEM_PARAM)
+}
+
+/** Initial article of the page, read from the current address. */
+export function initialArticle(): ProductId {
+  return readArticle(window.location.search)
+}

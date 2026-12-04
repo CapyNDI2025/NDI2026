@@ -1,0 +1,139 @@
+/* Les --c-* et --cockpit-* sont hérités de la portée .theme de CockpitHome. */
+.figure {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: clamp(16px, 4vw, 32px);
+  border-radius: var(--cockpit-radius-lg, var(--radius-md));
+  background: radial-gradient(90% 80% at 50% 50%, var(--cockpit-night-soft, var(--namib-watch-bezel)), var(--c-night) 75%);
+  color: var(--cockpit-on-dark, var(--namib-bg));
+}
+
+.diagram {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(104px, 1fr));
+  align-items: center;
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* pathLength=1 : un tiret de la longueur exacte du fil, décalé d'une longueur au départ, puis tracé jusqu'au centre. */
+.wires line {
+  stroke: var(--c-teal);
+  stroke-width: 0.6;
+  stroke-dasharray: 1;
+  animation: wire 900ms var(--ease-out) backwards;
+}
+
+.node {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  min-width: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.left {
+  grid-column: 1;
+  justify-items: end;
+  padding-right: 8%;
+  text-align: end;
+}
+
+.right {
+  grid-column: 3;
+  justify-items: start;
+  padding-left: 8%;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  border: 2px solid var(--c-teal);
+  border-radius: 50%;
+  background: var(--c-night);
+  color: var(--c-teal);
+}
+
+.label {
+  font-weight: 800;
+  hyphens: auto;
+}
+
+.value {
+  color: var(--c-moon);
+  font-size: 15px;
+}
+
+.core {
+  position: relative;
+  display: grid;
+  grid-area: 2 / 2;
+  place-content: center;
+  justify-self: center;
+  width: clamp(76px, 22vw, 120px);
+  aspect-ratio: 1;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--cockpit-sand, var(--pulse-clay));
+  color: var(--c-night);
+  font-size: clamp(18px, 4vw, 24px);
+  font-weight: 800;
+  text-align: center;
+}
+
+.core small {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.halo {
+  position: absolute;
+  inset: -8px;
+  border: 2px solid var(--c-teal);
+  border-radius: 50%;
+  animation: halo 2.8s ease-in-out infinite;
+}
+
+.caption {
+  max-width: 640px;
+  margin-inline: auto;
+  font-size: 14px;
+  text-align: center;
+}
+
+@keyframes wire {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes halo {
+  50% {
+    opacity: 0.2;
+    transform: scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wires line,
+  .halo {
+    animation: none;
+  }
+}

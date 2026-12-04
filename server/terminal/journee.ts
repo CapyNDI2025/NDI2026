@@ -17,6 +17,16 @@ import { PANEL_TEXT_WIDTH, type View } from './view.ts'
 
 const BODY_TEXT = 74
 const NOTICE_TEXT = 76
+/** Léa Martin, le compte `demo-member` de la démo (`seed.ts`) : l'héroïne du site, au jour 47 sur sa montre. */
+const STORY_EXPLORER_ID = 'demo-member'
+const STORY_NOTICE =
+  'Léa vit le jour 47 de sa traversée sur sa montre NamibPulse X1 (/montre). Ici, sa partie d’entraînement repart du jour 1.'
+
+/** Pour Léa seulement : sa vraie traversée d'abord, pour que le jour 1 de sa partie ne la contredise pas. */
+export function storyNotice(account: Account): readonly string[] {
+  if (account.id !== STORY_EXPLORER_ID) return []
+  return wrap(STORY_NOTICE, NOTICE_TEXT).map((line) => paint(line, 'sky'))
+}
 const SHOWN_EVENTS = 5
 
 const INCIDENT_SCENES: Readonly<Record<IncidentType, SceneId>> = {
@@ -52,9 +62,9 @@ export function sceneForRun(run: RunState): SceneId {
   return alert === null ? CARD_SCENES[run.mission.currentCard] : ALERT_SCENES[alert.type]
 }
 
-/** Rappel que l'écriture est partagée : le site montre déjà le changement. */
-export function liveOnSite(site: string): string {
-  return paint(`Le site l’affiche déjà en direct : ${site}/acces`, 'mint')
+/** Rappel que l'écriture est partagée : le site montre déjà le changement. L'adresse a sa ligne : un hôte long tient en 80 colonnes. */
+export function liveOnSite(site: string): readonly string[] {
+  return [paint('Le site l’affiche déjà en direct :', 'mint'), paint(`${site}/acces`, 'sky')]
 }
 
 /** Avis en tête du corps : vert si l'action passe, rouge sinon, coupé aux espaces (jamais tronqué). */
@@ -152,5 +162,6 @@ export function journeeView(
   notice: readonly string[] = [],
 ): View {
   const number = numberOf(state, account.id)
-  return run === null ? waitingView(site, state, account, number, notice) : playView(site, number, account, run, notice)
+  const notices = [...storyNotice(account), ...notice]
+  return run === null ? waitingView(site, state, account, number, notices) : playView(site, number, account, run, notices)
 }
