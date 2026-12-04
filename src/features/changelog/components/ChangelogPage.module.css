@@ -6,6 +6,21 @@
   --danger: var(--namib-red-ink);
   --radius-md: var(--cockpit-radius);
   --shadow-card: var(--cockpit-shadow);
+  --list-gap: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+
+/* Filtre et compteur forment un seul bloc, au-dessus de la frise. */
+.toolbar {
+  display: grid;
+  gap: 12px;
+}
+
+.count {
+  margin: 0;
+  font-size: 14px;
 }
 
 .intro {
@@ -43,15 +58,30 @@
   }
 }
 
+/* Un déploiement est une ligne de la frise, pas une carte : filet entre deux lignes, aucune ombre. */
 .entry {
-  gap: 12px;
-  border-color: var(--border);
-  background-color: var(--cockpit-cream);
+  gap: 8px;
+  padding: 20px 0 20px 20px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
 }
 
+.entry:first-child {
+  border-top: 0;
+}
+
+/* Seule la version en ligne ressort : encart crème et liseré sarcelle. */
 .entry[aria-current] {
-  border-color: var(--accent);
-  box-shadow: inset 6px 0 0 var(--cockpit-teal), var(--cockpit-shadow);
+  border-radius: var(--cockpit-radius);
+  background-color: var(--cockpit-cream);
+  box-shadow: inset 4px 0 0 var(--cockpit-teal);
+}
+
+.entry[aria-current] + .entry {
+  border-top: 0;
 }
 
 .entry time,
