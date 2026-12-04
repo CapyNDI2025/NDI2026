@@ -113,6 +113,9 @@
 .watchBezel { background-color: var(--namib-watch-bezel); border: 4px solid var(--namib-border-strong); border-radius: 28px; padding: 18px; color: var(--namib-watch-lcd); display: flex; flex-direction: column; gap: 12px; }
 .watchScreen { background-color: var(--namib-watch-screen); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; border: 2px solid var(--namib-ink-muted); }
 .bigBpm { font-family: var(--font-mono); font-size: 36px; font-weight: 700; line-height: 1; }
+/* Jauge libellée : nom à gauche, relevé chiffré à droite, collés à la barre. */
+.gaugeBlock { display: flex; flex-direction: column; gap: 6px; }
+.gaugeHead { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .gaugeTrack { height: 12px; border-radius: 999px; background-color: var(--namib-surface-strong); overflow: hidden; }
 .gaugeFill { height: 100%; border-radius: 999px; transform-origin: left center; transition: transform 350ms var(--ease-out); }
 .fillGreen { background-color: var(--namib-green); }
