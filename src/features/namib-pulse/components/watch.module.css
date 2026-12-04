@@ -3,7 +3,7 @@
 .watch::before { top: 0; border-radius: 14px 14px 4px 4px; }
 .watch::after { bottom: 0; border-radius: 4px 4px 14px 14px; }
 
-.bezel { position: relative; z-index: 1; width: min(76vw, 264px); aspect-ratio: 1; border-radius: 34%; padding: 14px; background-color: var(--namib-watch-bezel); border: 4px solid var(--cockpit-night); box-shadow: 0 8px 0 var(--cockpit-night); }
+.bezel { position: relative; z-index: 1; width: min(100% - 24px, 264px); aspect-ratio: 1; border-radius: 34%; padding: 14px; background-color: var(--namib-watch-bezel); border: 4px solid var(--cockpit-night); box-shadow: 0 8px 0 var(--cockpit-night); }
 .bezel::after { content: ''; position: absolute; right: -12px; top: 42%; width: 10px; height: 34px; border-radius: 4px; background-color: var(--cockpit-night); }
 
 .rings { position: absolute; inset: 14px; width: calc(100% - 28px); height: calc(100% - 28px); }
@@ -41,7 +41,9 @@
 
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
 .column { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-@media (min-width: 960px) { .layout { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; } }
+/* Tablet and up: the dial and its identity card on the left, the panels on the right; capped width on wide screens. */
+@media (min-width: 720px) { .layout { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .layout { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; } }
 
 .stage { display: flex; flex-direction: column; gap: 16px; padding: 8px clamp(16px, 3vw, 24px) 20px; border-radius: var(--cockpit-radius-lg); border: 1px solid var(--line); background: radial-gradient(70% 55% at 50% 38%, var(--cockpit-moon), var(--cockpit-cream) 70%); box-shadow: var(--cockpit-shadow); }
 
@@ -74,7 +76,7 @@
   .scenario:hover { border-color: var(--cockpit-teal-ink); }
 }
 
-.scenarios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.scenarios { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(132px, (100% - 10px) / 2), 1fr)); gap: 10px; }
 .scenario { appearance: none; min-height: 96px; padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; border-radius: var(--cockpit-radius); border: 1px solid var(--line); background-color: var(--namib-bg); color: var(--cockpit-ink); font: inherit; cursor: pointer; transition: transform 160ms var(--ease-out), border-color 150ms ease; }
 .scenarioLabel { font-size: 15px; font-weight: 800; }
 .scenarioThreshold { font-size: 13px; color: var(--cockpit-ink-soft); }
