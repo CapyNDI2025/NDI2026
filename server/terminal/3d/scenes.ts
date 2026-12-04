@@ -73,5 +73,5 @@ export function sceneFrames(id: SceneId): readonly (readonly string[])[] {
 
 /** Image fixe (HEAD, POST, `?fixe`) : la dernière du tour, vue de trois quarts. */
 export function stillFrame(id: SceneId): readonly string[] {
-  return sceneFrames(id).at(-1) ?? []
+  return sceneFrames(id).slice(-1).flat()
 }

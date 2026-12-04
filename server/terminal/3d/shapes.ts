@@ -55,6 +55,6 @@ export function crescent(radius: number, depth: number, tone: Tone): Mesh {
 export function beads(path: readonly Vec3[], from: number, to: number, tones: readonly Tone[]): readonly Mesh[] {
   return path.map((point, i) => {
     const radius = from + ((to - from) * i) / Math.max(1, path.length - 1)
-    return ball(radius, point, tones[i % tones.length] ?? 'sand')
+    return ball(radius, point, tones.at(i % tones.length) as Tone)
   })
 }

@@ -34,6 +34,8 @@ interface Projected {
   readonly depth: number
 }
 
+type Corners = readonly [Projected, Projected, Projected]
+
 /** Tampons de dessin : une case par caractère, plus la profondeur du point le plus proche. */
 interface Canvas {
   readonly size: GridSize
@@ -63,8 +65,7 @@ function edge(p: Projected, q: Projected, x: number, y: number): number {
 }
 
 /** Remplit la case si son centre est dans le triangle et plus proche que ce qui y est déjà dessiné. */
-function plot(canvas: Canvas, [p, q, r]: readonly Projected[], col: number, row: number, cell: Cell): void {
-  if (p === undefined || q === undefined || r === undefined) return
+function plot(canvas: Canvas, [p, q, r]: Corners, col: number, row: number, cell: Cell): void {
   const [x, y] = [col + 0.5, row + 0.5]
   const area = edge(p, q, r.x, r.y)
   if (Math.abs(area) < 1e-9) return
@@ -78,7 +79,7 @@ function plot(canvas: Canvas, [p, q, r]: readonly Projected[], col: number, row:
   canvas.tones[index] = cell.tone
 }
 
-function fill(canvas: Canvas, points: readonly Projected[], cell: Cell): void {
+function fill(canvas: Canvas, points: Corners, cell: Cell): void {
   const xs = points.map((point) => point.x)
   const ys = points.map((point) => point.y)
   const [left, right] = [Math.max(0, Math.floor(Math.min(...xs))), Math.min(canvas.size.width - 1, Math.ceil(Math.max(...xs)))]
@@ -93,7 +94,7 @@ function drawTriangle(canvas: Canvas, triangle: Triangle, tone: Tone, camera: Ca
   const { a, b, c } = triangle
   const normal = cross(sub(b, a), sub(c, a))
   if (dot(normal, sub(a, [0, 0, -camera.distance])) >= 0) return
-  const points = [a, b, c].map((v) => project(v, camera, canvas.size))
+  const points: Corners = [project(a, camera, canvas.size), project(b, camera, canvas.size), project(c, camera, canvas.size)]
   if (points.some((point) => point.depth < NEAR)) return
   fill(canvas, points, { char: shade(normal), tone })
 }

@@ -42,7 +42,7 @@ describe('scenes', () => {
 
     it('is cached and its still is the last frame', () => {
       expect(sceneFrames(id)).toBe(frames)
-      expect(stillFrame(id)).toBe(frames.at(-1))
+      expect(stillFrame(id)).toEqual(frames.at(-1))
     })
   })
 })

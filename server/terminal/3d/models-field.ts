@@ -24,6 +24,12 @@ function roverParts(): readonly Mesh[] {
   ]
 }
 
+const NECK_POINTS = 7
+
+function neckPoint(i: number): Vec3 {
+  return [0.15 - 0.03 * i, -0.65 + 0.2 * i, 0.15 - 0.04 * i]
+}
+
 /** Corps lové en anneaux sur le sol, puis dressé à la verticale derrière la tête. */
 function snakePath(): readonly Vec3[] {
   const coil = Array.from({ length: 30 }, (_, i): Vec3 => {
@@ -31,14 +37,14 @@ function snakePath(): readonly Vec3[] {
     const radius = 1.2 - 0.6 * t
     return [radius * Math.cos(t * 3.2 * Math.PI), -1.0 + 0.25 * t, radius * Math.sin(t * 3.2 * Math.PI)]
   })
-  const neck = Array.from({ length: 7 }, (_, i): Vec3 => [0.15 - 0.03 * i, -0.65 + 0.2 * i, 0.15 - 0.04 * i])
+  const neck = Array.from({ length: NECK_POINTS }, (_, i) => neckPoint(i))
   return [...coil, ...neck]
 }
 
 /** Cobra des sables lové, dressé, capuchon déployé : écailles rayées, yeux rouges et langue fourchue. */
 export function buildSnake(): readonly Mesh[] {
   const path = snakePath()
-  const [x, y, z] = path.at(-1) ?? [0, 0, 0]
+  const [x, y, z] = neckPoint(NECK_POINTS - 1)
   return [
     at(scaleMesh(cylinder(1, 0.08, 14, 'sand'), [1.6, 1, 1.2]), [0, -1.2, 0]),
     ...beads(path, 0.22, 0.17, ['mint', 'mint', 'mint', 'sun']),
