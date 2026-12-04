@@ -3,7 +3,7 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 140px;
+  width: 160px;
   aspect-ratio: 1;
   color: var(--accent);
 }
@@ -48,7 +48,7 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  max-width: 104px;
+  max-width: 108px;
   text-align: center;
 }
 
