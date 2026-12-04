@@ -64,6 +64,15 @@ Mesures tirées de `git log origin/main --first-parent` (44 PR fusionnées entre
 - **Cadence de merge** — *Problème* : « 1 PR / 15 min » limitait le débit ; après lecture du barème, la règle devient « fusion dès que la PR est verte ». Les 11 PR en attente sont d'abord vérifiées **combinées** avant d'être fusionnées. *Mesure* : 11 fusions entre 23 h 47 et 23 h 55 (#79 à #57), pour 44 PR fusionnées sur la nuit; l'itération #3 avait relevé 17 fusions en rafale en 9 minutes, qui annulaient des analyses CI.
 - **`main` protégée** — *Problème* : sans checks obligatoires, une PR rouge pouvait être fusionnée. *Contre-mesure* : `main` exige la CI et le Quality Gate SonarCloud. *Mesure* : sur `main`, 91 fusions de PR et 2 commits directs, tous deux le setup initial du dépôt.
 
+## Itération #5 — 4 déc. nuit — Jidoka : recette réelle, tests sous charge, traçabilité
+
+Mesures tirées de `git log origin/main` et des descriptions de PR citées (#85 à #120).
+
+### Qualité : la recette et le test de bout en bout trouvent ce que les tests unitaires ne voient pas
+- **Recette en navigateur réel** — *Problème* : le défi « Jour 1 → Dernier jour » n'était validé que par des tests, jamais sur l'image de prod. *Contre-mesure* : recette dans un navigateur sur l'image de prod ; chaque défaut relevé a été corrigé : homonymes indistinguables et panneau de fermeture inaccessible (#110), remise à zéro de la démo avant la vidéo (#113), « en attente » explicite et pause distincte du refus par le texte et non la seule couleur (#115). *Mesure* : toutes les exigences du défi validées ; #110 à 603 tests, #113 à 855 tests, 100 % des 4 métriques sur les fichiers touchés.
+- **Bug trouvé par le test de bout en bout** — *Problème* : en mode local, les échéances (rappel, fermeture) n'étaient traitées qu'après une action : une page rouverte après la date affichait encore « Fermeture programmée ». *Contre-mesure* : le test de parcours de #108 (vraie page `/acces`, sans mock, deux onglets) l'a révélé ; `load()` traite désormais les échéances dues. *Mesure* : 8 lignes de correctif hors tests, test rouge avant / vert après, 935 tests verts, `client-local.ts` à 100 %, canal distinct par onglet validé par mutation.
+- **Tests stabilisés sous charge** — *Problème* : des tests du parcours dépassaient 5 s quand toute la suite tourne en parallèle (risque de CI rouge sur `main`). *Contre-mesure* : cause mesurée avec Docker `--cpus=0.25 --maxWorkers=1` : un `getByRole` sur la page entière coûte environ 0,4 s, la frappe n'est pas en cause ; `userEvent.setup({ delay: null })`, helper `pasteInto`, requêtes restreintes par `within` (#120). Un vrai échec intermittent a aussi été trouvé : `findByRole('heading', { name: 'Connexion' })` dépassait 1000 ms (2 échecs sur 4 avant, 0 sur 8 après). *Mesure* : RequestForm 5,3 s (échec) → 2,4 s ; AccountLifecycle 4,6 → 2,7 s ; journey 9,3 → 4,0-5,0 s ; suite `account-lifecycle` 10/10 verte ; aucun seuil global modifié.
+
 ---
 
 ## Modèle pour les checkpoints de la nuit
