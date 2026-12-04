@@ -13,15 +13,20 @@ describe('WatchTwinView', () => {
   beforeEach(() => window.localStorage.clear())
   afterEach(() => window.localStorage.clear())
 
-  it('shows the watch face, its legend and the way back to the path', async () => {
-    const { user, onNavigate } = renderWatch()
+  it('shows the watch face and its legend inside the shared cockpit shell, Montre being the current page', () => {
+    renderWatch()
 
-    expect(screen.getByRole('heading', { level: 1, name: 'NamibPulse X1' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { current: 'page' })).toHaveAccessibleName('Montre')
+    expect(within(screen.getByRole('main')).getByRole('heading', { level: 1, name: 'NamibPulse X1' })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /^Pouls 74 BPM, eau 78 %/ })).toBeInTheDocument()
     expect(screen.getByText('Vigilance').nextElementSibling).toHaveTextContent('97 %')
+  })
 
-    await user.click(screen.getByRole('button', { name: 'Retour au parcours' }))
-    expect(onNavigate).toHaveBeenCalledWith('/')
+  it('leads from the alerts sent by the watch to Star Command', async () => {
+    const { user, onNavigate } = renderWatch()
+
+    await user.click(screen.getByRole('button', { name: 'Suivre ces alertes au QG' }))
+    expect(onNavigate).toHaveBeenCalledWith('/hq')
   })
 
   it('simulates a breach in a single tap, explains what to do and tells Star Command', async () => {

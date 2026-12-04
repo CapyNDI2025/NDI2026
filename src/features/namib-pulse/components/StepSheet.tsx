@@ -1,4 +1,5 @@
 import { ArrowLeft, Check } from 'lucide-react'
+import { Fragment, type ReactNode } from 'react'
 import { CROSSING_TICKS, JOURNEY_STEPS } from '../defaults.ts'
 import { PACK_LIMIT_KG, formatKg, isPackReady, packWeightKg } from '../pack.ts'
 import { describeStepGoal } from '../progress.ts'
@@ -8,6 +9,7 @@ import { HydrationEnergyStep, StressLockStep } from './BiometricSteps.tsx'
 import { MetricIcon, StepIllustration } from './IllustratedIcons.tsx'
 import { RaidVictory } from './RaidVictory.tsx'
 import { CampScene, CompassScene, PackScene } from './StepScene.tsx'
+import { GearLink } from './GearLink.tsx'
 
 export interface StepSheetProps {
   readonly state: NamibPulseState
@@ -36,26 +38,30 @@ function PackWeight({ items }: { readonly items: readonly PackItem[] }) {
 function ChecklistTiles({
   items,
   onToggle,
+  aside,
 }: {
   readonly items: readonly ChecklistItem[]
   readonly onToggle: (id: string) => void
+  readonly aside?: (item: ChecklistItem) => ReactNode
 }) {
   return (
     <div className={styles.card}>
       {items.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          className={`${styles.tile} ${item.checked ? styles.tileDone : ''}`}
-          aria-pressed={item.checked}
-          onClick={() => onToggle(item.id)}
-        >
-          <span>{item.label}</span>
-          <span className={`${styles.hudPill} ${item.checked ? styles.hudOk : ''}`}>
-            {item.checked ? <Check size={14} aria-hidden="true" /> : null}
-            {item.checked ? 'Fait' : 'À faire'}
-          </span>
-        </button>
+        <Fragment key={item.id}>
+          <button
+            type="button"
+            className={`${styles.tile} ${item.checked ? styles.tileDone : ''}`}
+            aria-pressed={item.checked}
+            onClick={() => onToggle(item.id)}
+          >
+            <span>{item.label}</span>
+            <span className={`${styles.hudPill} ${item.checked ? styles.hudOk : ''}`}>
+              {item.checked ? <Check size={14} aria-hidden="true" /> : null}
+              {item.checked ? 'Fait' : 'À faire'}
+            </span>
+          </button>
+          {aside?.(item)}
+        </Fragment>
       ))}
     </div>
   )
@@ -96,7 +102,7 @@ function renderBody(props: StepSheetProps) {
           ))}
         </div>
         <PackWeight items={state.packItems} />
-        <ChecklistTiles items={state.packItems.map((i) => ({ ...i, label: `${i.label} (${formatKg(i.weightKg)})` }))} onToggle={props.onTogglePack} />
+        <ChecklistTiles items={state.packItems.map((i) => ({ ...i, label: `${i.label} (${formatKg(i.weightKg)})` }))} onToggle={props.onTogglePack} aside={(item) => <GearLink itemId={item.id} itemLabel={item.label} />} />
         <div className={styles.stepScene}>
           <PackScene weightKg={packWeightKg(state.packItems)} limitKg={PACK_LIMIT_KG} ready={isPackReady(state.packItems)} />
         </div>

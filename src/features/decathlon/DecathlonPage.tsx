@@ -4,6 +4,7 @@ import { simplifyForAge, simplifyTextWithAI } from './aiSimplifier.ts'
 import { DECATHLON_CATALOG } from './catalog.ts'
 import { DecathlonToolbar, ProductVisual } from './DecathlonControls.tsx'
 import { ProductMainCard, SecondaryModules, type ResolvedSelection } from './DecathlonModules.tsx'
+import { initialArticle } from './gearLink.ts'
 import {
   buildAdaptedCopy,
   buildVisualTheme,
@@ -15,6 +16,7 @@ import {
   type WearZone,
 } from './logic.ts'
 import styles from './DecathlonPage.module.css'
+import { PackOriginBanner } from './PackOriginBanner.tsx'
 
 const WEAR_LABELS: Readonly<Record<WearZone, string>> = {
   feet: 'Ancré aux pieds · Formes souples',
@@ -49,7 +51,7 @@ function speakText(text: string): void {
 }
 
 export function DecathlonPage(): ReactElement {
-  const [productId, setProductId] = useState<ProductId>('chaussettes')
+  const [productId, setProductId] = useState<ProductId>(initialArticle)
   const [searchQuery, setSearchQuery] = useState('')
   const [level, setLevel] = useState<ExpertiseLevel>('expert')
   const [readingMode, setReadingMode] = useState<ReadingMode>('standard')
@@ -125,6 +127,7 @@ export function DecathlonPage(): ReactElement {
         data-surface-mood={theme.surfaceMood}
         data-simplify-step={simplifyStep}
       >
+        <PackOriginBanner />
         <DecathlonToolbar
           productId={product.id}
           visibleProducts={visibleProducts}

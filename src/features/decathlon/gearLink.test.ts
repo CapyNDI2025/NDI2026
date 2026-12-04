@@ -1,0 +1,32 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { DEFAULT_ARTICLE, gearHref, initialArticle, readArticle, readPackItemId } from './gearLink.ts'
+
+describe('gear deep link', () => {
+  afterEach(() => window.history.replaceState({}, '', '/'))
+
+  it('builds a /decathlon address that preselects the article and names the pack item', () => {
+    const href = gearHref('velo', 'water')
+    expect(href).toBe('/decathlon?article=velo&paquetage=water')
+    expect(readArticle(href.slice(href.indexOf('?')))).toBe('velo')
+    expect(readPackItemId(href.slice(href.indexOf('?')))).toBe('water')
+  })
+
+  it.each([
+    ['?article=chaussettes', 'chaussettes'],
+    ['?article=sac', 'sac'],
+    ['?article=tente&paquetage=chair', 'tente'],
+    ['?article=inconnu', DEFAULT_ARTICLE],
+    ['', DEFAULT_ARTICLE],
+  ])('reads %j as the %s article', (search, expected) => {
+    expect(readArticle(search)).toBe(expected)
+  })
+
+  it('has no pack item when the visitor does not come from the journey', () => {
+    expect(readPackItemId('?article=velo')).toBeNull()
+  })
+
+  it('reads the initial article from the current address', () => {
+    window.history.replaceState({}, '', '/decathlon?article=casque')
+    expect(initialArticle()).toBe('casque')
+  })
+})
