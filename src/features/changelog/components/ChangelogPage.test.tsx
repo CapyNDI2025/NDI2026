@@ -57,10 +57,10 @@ function fakeFetch(changelog: Reply, overrides: Readonly<Record<string, Reply>> 
   return vi.fn<(url: string) => Promise<Response>>((url) => (routes[url] ?? notFound)())
 }
 
-/** Cartes de déploiement, une fois le journal affiché (les commits des `<details>` n'en font pas partie). */
+/** Cartes de déploiement, une fois le journal affiché (ni la navigation, ni les commits des `<details>`). */
 async function findDeploys(): Promise<HTMLElement[]> {
   await screen.findAllByRole('heading', { level: 2 })
-  const dayLists = screen.getAllByRole('list').filter((list) => list.closest('details') === null)
+  const dayLists = within(screen.getByRole('main')).getAllByRole('list').filter((list) => list.closest('details') === null)
   return dayLists.flatMap((list) => Array.from(list.children, (card) => card as HTMLElement))
 }
 
@@ -141,12 +141,19 @@ describe('ChangelogPage', () => {
     expect(await screen.findByText('Nouveauté')).toHaveAttribute('data-type', 'feat')
   })
 
+  it('marks the journal as the current page of the main navigation', () => {
+    render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES))} />)
+
+    expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { current: 'page' })).toHaveAccessibleName('Journal')
+  })
+
   it('shows the journal without an online badge when the health check fails', async () => {
     render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES), { '/api/health': offline })} />)
 
     expect(await findDeploys()).toHaveLength(2)
     expect(screen.queryByText('En ligne')).not.toBeInTheDocument()
-    expect(document.querySelector('[aria-current]')).toBeNull()
+    expect(screen.getByRole('main').querySelector('[aria-current]')).toBeNull()
   })
 
   it.each([
