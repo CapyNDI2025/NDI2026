@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { CurrentAccount } from '../features/account-lifecycle/identity/useCurrentAccount.ts'
+import cockpit from '../features/cockpit/CockpitHome.module.css'
 import { ADMIN, LEAD, makeAccount } from '../test/lifecycle-fixtures.ts'
 import { AdminOnly } from './AdminOnly.tsx'
 
@@ -37,6 +38,7 @@ describe('AdminOnly', () => {
 
     expect(screen.queryByText('Journal des déploiements')).not.toBeInTheDocument()
     expect(screen.getByRole('region', { name: TITLE })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: TITLE })).toHaveClass(String(cockpit.title))
     expect(screen.getByRole('link', { name: 'Se connecter au QG' })).toHaveAttribute('href', '/acces')
     expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument()
   })
