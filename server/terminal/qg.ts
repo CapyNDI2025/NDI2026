@@ -1,34 +1,17 @@
-import type { Account, LifecycleState } from '../../src/features/account-lifecycle/types.ts'
+import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import { rank, score } from '../game/score.ts'
 import type { RunState } from '../game/types.ts'
 import { clean, paint } from './ansi.ts'
-import { numberedAccounts } from './dossiers.ts'
+import { leaders, runEntries, type RunEntry as Entry } from './entries.ts'
 import { liveSummaryLines } from './home.ts'
 import { fit, heading, indent, noticeBlock, tableRow, wrap } from './layout.ts'
 import { commandsFooter, menuLines, type MenuEntry } from './menu.ts'
 import { incidentSummary } from './progress.ts'
 import type { View } from './view.ts'
 
-const LEADERBOARD_SIZE = 10
 const SUGGESTED_RESUPPLIES = 3
 /** N°, aventurier, jour, score, puis le rang en dernière colonne, sans largeur fixe. */
 const COLUMNS = [5, 22, 8, 7] as const
-
-/** Une partie et son aventurier, avec son numéro d'arrivée. */
-interface Entry {
-  readonly number: number
-  readonly account: Account
-  readonly run: RunState
-}
-
-function entriesOf(state: LifecycleState, runs: readonly RunState[]): readonly Entry[] {
-  const accounts = numberedAccounts(state)
-  return runs.flatMap((run) => {
-    const index = accounts.findIndex((account) => account.id === run.accountId)
-    const account = accounts[index]
-    return account === undefined ? [] : [{ number: index + 1, account, run }]
-  })
-}
 
 function row(cells: readonly string[]): string {
   return tableRow(cells, COLUMNS)
@@ -49,7 +32,7 @@ function incidents(site: string, entries: readonly Entry[]): readonly string[] {
 }
 
 function leaderboard(entries: readonly Entry[]): readonly string[] {
-  const top = entries.toSorted((a, b) => score(b.run.stats) - score(a.run.stats)).slice(0, LEADERBOARD_SIZE)
+  const top = leaders(entries)
   if (top.length === 0) return [paint('Aucune partie pour l’instant : créez votre perso avec /nouveau.', 'muted')]
   const lines = top.map((entry) => {
     const points = score(entry.run.stats)
@@ -71,7 +54,7 @@ function interventions(site: string, entries: readonly Entry[]): readonly string
 
 /** Salle du QG : parties en cours, imprévus actifs avec l'hélicoptère prêt, classement et ravitaillements. */
 export function qgView(site: string, state: LifecycleState, runs: readonly RunState[], notice: readonly string[] = []): View {
-  const entries = entriesOf(state, runs)
+  const entries = runEntries(state, runs)
   const playing = entries.filter((entry) => entry.run.phase !== 'mission-over').length
   const outing = entries.filter((entry) => entry.run.phase === 'outing').length
   const alerts = entries.filter((entry) => entry.run.incident !== null).length
