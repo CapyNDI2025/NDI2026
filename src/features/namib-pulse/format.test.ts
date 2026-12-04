@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDecimal, formatKm, formatPercent } from './format.ts'
+import { formatKm, formatPercent } from './format.ts'
 
 describe('formatPercent', () => {
   it.each([
@@ -21,6 +21,6 @@ describe('formatKm', () => {
   it('writes a French distance with at most one decimal and no grouping', () => {
     expect(formatKm(7.25)).toBe('7,3 km')
     expect(formatKm(0)).toBe('0 km')
-    expect(formatDecimal(1500)).toBe('1500')
+    expect(formatKm(1500)).toBe('1500 km')
   })
 })

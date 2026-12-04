@@ -8,12 +8,7 @@ export function formatPercent(value: number): string {
 
 const FRENCH_DECIMAL = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1, useGrouping: false })
 
-/** French number with at most one decimal, e.g. « 7,2 » or « 1500 ». */
-export function formatDecimal(value: number): string {
-  return FRENCH_DECIMAL.format(value)
-}
-
-/** French distance, e.g. « 7,2 km ». */
+/** French distance with at most one decimal, e.g. « 7,2 km ». */
 export function formatKm(km: number): string {
-  return `${formatDecimal(km)} km`
+  return `${FRENCH_DECIMAL.format(km)} km`
 }
