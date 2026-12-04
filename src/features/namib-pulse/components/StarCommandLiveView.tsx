@@ -40,13 +40,13 @@ export function StarCommandLiveView({ onNavigate, connect, liaison }: StarComman
             <p className={styles.kicker}>Télé-assistance vie — Star Command</p>
             <h1 className={styles.title}>Star Command — NamibPulse X1</h1>
             <p className={styles.intro}>
-              Le QG suit Léa en direct : pouls, eau et énergie remontés par sa montre, alertes et SOS, équipe de l'expédition
-              et aventuriers en liaison terminal.
+              Léa Martin, jour {state.dayNumber} dans le Namib. Sa montre remonte ici pouls, eau et énergie chaque seconde ;
+              le QG lit ses alertes, valide l'équipe et suit les aventuriers en curl.
             </p>
           </header>
 
           <section className={styles.card} aria-labelledby="hq-telemetry">
-            <h2 id="hq-telemetry" className={styles.cardTitle}>Flux montre en direct</h2>
+            <h2 id="hq-telemetry" className={styles.cardTitle}>Télémétrie montre</h2>
             <div className={styles.watchScreen}>
               <div className={styles.screenTop}>
                 <span className={styles.bigBpm}>{watch.bpm} BPM</span>
@@ -63,7 +63,7 @@ export function StarCommandLiveView({ onNavigate, connect, liaison }: StarComman
           </section>
 
           <section className={styles.card} aria-labelledby="hq-position">
-            <h2 id="hq-position" className={styles.cardTitle}>Position et progression</h2>
+            <h2 id="hq-position" className={styles.cardTitle}>Position</h2>
             <strong className={styles.lead}>Progression arbre : {state.unlockedIndex + 1} / {JOURNEY_STEPS.length}</strong>
             <span>Étape active : {currentStep?.title ?? 'Hélisurface'}</span>
             <span>Cap : {state.headingLabel}</span>
@@ -73,7 +73,7 @@ export function StarCommandLiveView({ onNavigate, connect, liaison }: StarComman
           <HqWatchAlerts />
 
           <section className={styles.card} aria-labelledby="hq-events">
-            <h2 id="hq-events" className={styles.cardTitle}>Journal temps réel</h2>
+            <h2 id="hq-events" className={styles.cardTitle}>Journal</h2>
             <ul className={styles.events}>
               {state.events.slice(0, 8).map((evt) => (
                 <li key={evt.id}>{evt.message}</li>
