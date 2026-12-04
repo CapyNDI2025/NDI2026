@@ -1,7 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { COMFORT_STORAGE_KEY } from '../comfort/useComfortMode.ts'
+import { describe, expect, it, vi } from 'vitest'
 import { createInitialPulseState } from '../namib-pulse/defaults.ts'
 import type { NamibPulseState } from '../namib-pulse/types.ts'
 import { CampEnvironmentPanel } from './CampEnvironmentPanel.tsx'
@@ -19,14 +18,9 @@ async function openPanel(state: NamibPulseState, onSnakeDetected = vi.fn<() => v
 }
 
 describe('CampEnvironmentPanel', () => {
-  afterEach(() => {
-    window.localStorage.clear()
-  })
-
   it('opens on the morning weather, the 12 h forecast and the storm due in the afternoon', async () => {
     const { panel } = await openPanel(stateAt('06:30'))
     expect(panel).toHaveAttribute('open')
-    expect(panel).not.toHaveAttribute('data-calm')
     expect(screen.getByLabelText('Météo du camp maintenant')).toHaveTextContent('Heure Namibie8 h · jour')
     const slots = within(screen.getByRole('list', { name: 'Prévision sur 12 h' })).getAllByRole('listitem')
     expect(slots).toHaveLength(6)
@@ -69,11 +63,5 @@ describe('CampEnvironmentPanel', () => {
     expect(route).toBeVisible()
     await user.click(button)
     expect(route).not.toBeVisible()
-  })
-
-  it('stills the chevron in fatigue mode', async () => {
-    window.localStorage.setItem(COMFORT_STORAGE_KEY, 'true')
-    const { panel } = await openPanel(stateAt('06:30'))
-    expect(panel).toHaveAttribute('data-calm', 'true')
   })
 })

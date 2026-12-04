@@ -1,6 +1,5 @@
 import { useId, useState } from 'react'
 import { Bot, ChevronDown, CloudLightning, Moon, Siren, Sun } from 'lucide-react'
-import { useComfortMode } from '../comfort/useComfortMode.ts'
 import type { NamibPulseState } from '../namib-pulse/types.ts'
 import pulse from '../namib-pulse/pulse.module.css'
 import { assessHeatRisk, type HeatRiskLevel } from './heat-risk.ts'
@@ -28,7 +27,6 @@ function SkyIcon({ weather }: { readonly weather: CampWeather }) {
 
 /** « Environnement du camp »: weather now and ahead, heat stroke risk, CH2019 and storm alerts, QrX16 return. */
 export function CampEnvironmentPanel({ state, onSnakeDetected }: CampEnvironmentPanelProps) {
-  const comfort = useComfortMode()
   const [showRoute, setShowRoute] = useState(false)
   const id = useId()
   const at = Date.parse(state.updatedAt)
@@ -39,7 +37,7 @@ export function CampEnvironmentPanel({ state, onSnakeDetected }: CampEnvironment
   const snake = state.envHazard === 'snake'
 
   return (
-    <details className={styles.panel} data-calm={comfort.enabled || undefined}>
+    <details className={styles.panel}>
       <summary className={styles.summary}>
         <span className={styles.summaryTitle}>Environnement du camp</span>
         <span className={`${styles.badge} ${styles[risk.level]}`}>

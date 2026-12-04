@@ -1,4 +1,4 @@
-/* « Environnement du camp » : panneau repliable sous le bandeau du jour, jetons namib / pulse uniquement. */
+/* « Environnement du camp » : panneau repliable sous le bandeau du jour, jetons namib / pulse uniquement, sans mouvement (rien à couper en mode fatigue). */
 .panel { margin: 10px 14px 0; border: 2px solid var(--namib-border); border-bottom-width: 4px; border-radius: var(--radius-md); background-color: var(--namib-bg); color: var(--namib-ink); }
 
 .summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 48px; padding: 10px 12px; cursor: pointer; list-style: none; font-family: var(--font-display); font-weight: 700; }
@@ -34,7 +34,3 @@
 .block { display: flex; flex-direction: column; gap: 8px; }
 .alertLine { font-weight: 700; color: var(--namib-red-ink); }
 .action { min-height: 48px; font-size: 15px; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .panel:not([data-calm]) .chevron { transition: transform 200ms var(--ease-out); }
-}
