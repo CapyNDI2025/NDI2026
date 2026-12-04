@@ -3,10 +3,13 @@ import type { ExpeditionProfileId, NamibMissionState, WeatherState } from '../..
 import { newRun } from '../game/day.ts'
 import { applyHqAction, type HqAction } from '../game/hq.ts'
 import { type ActionHint, applyGameAction, availableActions, parseGameAction } from '../game/play.ts'
-import type { GameResult, PlannedIncident, RunState } from '../game/types.ts'
+import type { GameResult, PlannedIncident, RunState, RunStats } from '../game/types.ts'
 
 /** Instant figé des tests des règles du jeu : chaque action est datée pareil, seuls les identifiants varient. */
 export const GAME_NOW = '2026-12-04T08:00:00.000Z'
+
+/** Bilan d'une partie qui n'a encore rien fait. */
+export const NO_STATS: RunStats = { daysLived: 0, outingsDone: 0, discoveries: [], incidentsHandled: 0, evacuations: 0, points: 0 }
 
 /** Partie neuve au jour 1. */
 export function startRun(role: ExpeditionRole = 'explorer', totalDays = 7, accountId = 'acc-1'): RunState {
@@ -56,7 +59,7 @@ export function stable(run: RunState): RunState {
 }
 
 /** Coup d'un conducteur automatique : une commande de joueur ou une intervention du QG. */
-export type Move = { readonly form: string } | { readonly hq: HqAction }
+type Move = { readonly form: string } | { readonly hq: HqAction }
 export type Driver = (run: RunState, hints: readonly ActionHint[]) => Move
 
 function firstForm(hints: readonly ActionHint[]): string {
@@ -79,7 +82,7 @@ export const clumsy: Driver = (run, hints) => (run.incident ? { form: 'action=av
 /** Raid, et appelle l'hélicoptère du QG dès qu'un imprévu survient (s'il est encore libre). */
 export const rescued: Driver = (run, hints) => (run.incident && !run.hqUsed.helico ? { hq: 'helico' } : preferRaid(run, hints))
 
-export function playMove(run: RunState, move: Move): GameResult {
+function playMove(run: RunState, move: Move): GameResult {
   return 'form' in move ? act(run, move.form) : applyHqAction(run, move.hq, GAME_NOW)
 }
 

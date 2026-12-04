@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { computePackRequirements } from '../../src/features/namib-flow/logic.ts'
-import { GAME_NOW, startRun } from '../testing/game-rules.ts'
+import { GAME_NOW, NO_STATS, startRun } from '../testing/game-rules.ts'
 import { type DayPlan, dayEvent, morningMission, planDay, withRolePerk } from './day.ts'
 import { seedOf } from './random.ts'
 
@@ -139,7 +139,7 @@ describe('newRun', () => {
       version: 1, accountId: 'acc-1', seed: seedOf('acc-1'), role: 'explorer', day: 1, totalDays: 7, phase: 'cards',
       pending: [], incident: null, outcome: 'none', condition: { fatigue: 'fresh', hydration: 'good' },
       hqUsed: { resupply: false, helico: false },
-      stats: { daysLived: 0, outingsDone: 0, discoveries: [], incidentsHandled: 0, evacuations: 0, points: 0 },
+      stats: NO_STATS,
     })
     expect(run.mission.dayNumber).toBe(1)
     expect(run.mission.weather).toEqual(plan.weather)

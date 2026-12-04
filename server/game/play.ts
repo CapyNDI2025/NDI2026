@@ -2,13 +2,14 @@ import { EXPEDITION_PROFILES } from '../../src/features/namib-flow/defaults.ts'
 import { canValidateCurrentCard } from '../../src/features/namib-flow/logic.ts'
 import type {
   CardId,
+  ConnectedDevice,
   EvacuationDestination,
   ExpeditionProfileId,
   FatigueLevel,
   HydrationLevel,
 } from '../../src/features/namib-flow/types.ts'
 import { clean } from '../terminal/ansi.ts'
-import { applyCardAction } from './cards.ts'
+import { applyCardAction, needsRecharge } from './cards.ts'
 import { CAMP_IDS } from './day.ts'
 import type { HqAction } from './hq.ts'
 import { INCIDENT_LABELS } from './labels.ts'
@@ -23,7 +24,6 @@ export interface ActionHint {
   readonly form: string
 }
 
-type Device = 'smartphone' | 'radio' | 'qrx16'
 type Parsed = GameAction | { readonly error: string }
 
 /** Valeurs françaises de `curl -d` ; des `Map` pour qu'aucune clé héritée (`constructor`…) ne passe pour une valeur. */
@@ -33,7 +33,7 @@ const PROFILES: ReadonlyMap<string, ExpeditionProfileId> = new Map([['reco', 're
 const ITEMS: ReadonlyMap<string, string> = new Map([
   ['eau', 'water'], ['vivres', 'food'], ['connectique', 'connectors'], ['secours', 'first-aid'], ['tout', 'tout'],
 ])
-const DEVICES: ReadonlyMap<string, Device> = new Map([['smartphone', 'smartphone'], ['radio', 'radio'], ['qrx16', 'qrx16']])
+const DEVICES: ReadonlyMap<string, ConnectedDevice['id']> = new Map([['smartphone', 'smartphone'], ['radio', 'radio'], ['qrx16', 'qrx16']])
 const DESTINATIONS: ReadonlyMap<string, EvacuationDestination> = new Map([['camp', 'camp'], ['heliport', 'helipad']])
 const HQ_ACTIONS: ReadonlyMap<string, HqAction> = new Map([['ravitailler', 'ravitailler'], ['helico', 'helico']])
 
@@ -96,17 +96,21 @@ export function parseHqAction(form: URLSearchParams): { readonly action: HqActio
   return { action, number }
 }
 
+function missionOver(run: RunState): boolean {
+  return run.phase === 'mission-over'
+}
+
 function dayOver(run: RunState, action: GameAction, nowIso: string): GameResult {
   if (action.kind !== 'dormir') return refuse(run, 'Journée terminée. Commande : action=dormir')
   const next = sleep(run, nowIso)
-  const message = next.phase === 'mission-over' ? 'Mission accomplie ! Voici ton bilan.' : `Jour ${next.day}/${next.totalDays} : debout !`
+  const message = missionOver(next) ? 'Mission accomplie ! Voici ton bilan.' : `Jour ${next.day}/${next.totalDays} : debout !`
   return accept(next, message)
 }
 
 /** Aiguille l'action selon la phase ; `recommencer` est toujours possible. */
 export function applyGameAction(run: RunState, action: GameAction, nowIso: string): GameResult {
   if (action.kind === 'recommencer') return accept(restart(run, nowIso), `Nouvelle partie : jour 1/${run.totalDays}.`)
-  if (run.phase === 'mission-over') return refuse(run, 'Mission accomplie : la partie est finie. Commande : action=recommencer')
+  if (missionOver(run)) return refuse(run, 'Mission accomplie : la partie est finie. Commande : action=recommencer')
   if (run.phase === 'cards') return applyCardAction(run, action, nowIso)
   if (run.phase === 'outing') return applyOutingAction(run, action, nowIso)
   return dayOver(run, action, nowIso)
@@ -144,7 +148,7 @@ function expeditionHints(run: RunState): readonly ActionHint[] {
 function packHints(run: RunState): readonly ActionHint[] {
   const { mission } = run
   const check = mission.physicalItems.some((item) => !item.checked) ? [hint('Cocher tout le paquetage', 'action=cocher&objet=tout')] : []
-  const low = mission.connectedDevices.filter((device) => device.batteryPct < 25 || device.status === 'anomaly')
+  const low = mission.connectedDevices.filter(needsRecharge)
   const recharges = low.map((device) => hint(`Recharger : ${device.label}`, `action=recharger&appareil=${french(DEVICES, device.id)}`))
   return [...check, ...recharges, ...validateHint(run, 'Valider le paquetage')]
 }
@@ -175,7 +179,7 @@ function outingHints(run: RunState): readonly ActionHint[] {
 
 /** Les seules commandes acceptées maintenant, valeurs prêtes, la plus utile en premier. */
 export function availableActions(run: RunState): readonly ActionHint[] {
-  if (run.phase === 'mission-over') return [hint('Recommencer une partie', 'action=recommencer')]
+  if (missionOver(run)) return [hint('Recommencer une partie', 'action=recommencer')]
   if (run.phase === 'day-over') return [hint('Dormir : passer au jour suivant', 'action=dormir')]
   const card = run.mission.currentCard
   // La sortie (phase `outing`) se tient toujours au cockpit, la seule étape que le matin ne connaît pas.

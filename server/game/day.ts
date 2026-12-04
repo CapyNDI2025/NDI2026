@@ -87,10 +87,14 @@ function reconOf(seed: number, day: number): readonly PlannedIncident[] {
 }
 
 /** 1 à 3 paliers distincts et triés : 3 = tous, 2 = tous sauf un, 1 = un seul. */
+function raidSteps(count: number, chosen: PlannedIncident['atPct']): readonly PlannedIncident['atPct'][] {
+  if (count === 3) return STEPS
+  return count === 2 ? STEPS.filter((step) => step !== chosen) : [chosen]
+}
+
 function raidOf(seed: number, day: number): readonly PlannedIncident[] {
   const count = between(roll(seed, day, SALT.raidCount), 1, 3)
-  const chosen = pick(STEPS, roll(seed, day, SALT.raidStep))
-  const steps = count === 3 ? STEPS : STEPS.filter((step) => (count === 2 ? step !== chosen : step === chosen))
+  const steps = raidSteps(count, pick(STEPS, roll(seed, day, SALT.raidStep)))
   return steps.map((step, index) => incidentAt(seed, day, step, SALT.raidType + index))
 }
 
@@ -132,14 +136,17 @@ export function morningMission(seed: number, day: number, nowIso: string): Namib
   }
 }
 
-/** Eau et vivres cochés d'office chaque matin pour la logistique (son atout). */
-const LOGISTICS_ITEMS: readonly string[] = ['water', 'food']
+const WATER_AND_FOOD: readonly string[] = ['water', 'food']
+
+/** Eau et vivres cochés : l'atout de la logistique chaque matin, et le largage du QG. */
+export function withWaterAndFood(mission: NamibMissionState): NamibMissionState {
+  const physicalItems = mission.physicalItems.map((item) => (WATER_AND_FOOD.includes(item.id) ? { ...item, checked: true } : item))
+  return { ...mission, physicalItems }
+}
 
 /** Applique l'atout du rôle à la mission du matin. */
 export function withRolePerk(mission: NamibMissionState, role: ExpeditionRole): NamibMissionState {
-  if (role !== 'logistician') return mission
-  const physicalItems = mission.physicalItems.map((item) => (LOGISTICS_ITEMS.includes(item.id) ? { ...item, checked: true } : item))
-  return { ...mission, physicalItems }
+  return role === 'logistician' ? withWaterAndFood(mission) : mission
 }
 
 /** Entrée de journal « Jour X/total : … », la seule que le terminal écrit lui-même au réveil. */

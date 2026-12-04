@@ -1,9 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { NO_STATS as NOTHING } from '../testing/game-rules.ts'
 import { rank, score } from './score.ts'
-import type { RunStats } from './types.ts'
-
-const NOTHING: RunStats = { daysLived: 0, outingsDone: 0, discoveries: [], incidentsHandled: 0, evacuations: 0, points: 0 }
 
 describe('score', () => {
   it('adds the finds, 15 per incident and 5 per day, minus 20 per evacuation', () => {

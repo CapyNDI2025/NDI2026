@@ -18,7 +18,8 @@ const BATTERY_SALT = 7
 const MAX_MISTAKES = 2
 /** Seuls les derniers libellés sont gardés (les points sont déjà cumulés) : la ligne en base reste petite. */
 const KEPT_DISCOVERIES = 10
-const BATTERY_DEVICES: readonly ('radio' | 'qrx16')[] = ['radio', 'qrx16']
+type BatteryDevice = NonNullable<ActiveIncident['device']>
+const BATTERY_DEVICES: readonly BatteryDevice[] = ['radio', 'qrx16']
 
 /** La seule commande qui règle l'imprévu (en plus de `evacuer`) ; seule une batterie critique désigne un appareil. */
 export function replyForm(incident: ActiveIncident): string {
@@ -66,7 +67,7 @@ function answer(run: RunState, incident: ActiveIncident, action: GameAction, now
   return accept({ ...run, mission, incident: null, stats }, `Imprévu maîtrisé : ${INCIDENT_LABELS[incident.type]}.`)
 }
 
-function inject(mission: NamibMissionState, type: IncidentType, device: 'radio' | 'qrx16', nowIso: string): NamibMissionState {
+function inject(mission: NamibMissionState, type: IncidentType, device: BatteryDevice, nowIso: string): NamibMissionState {
   if (type === 'deadman') return startDeadManSwitch(mission, nowIso)
   if (type === 'battery') return injectCriticalBattery(mission, device, nowIso)
   return injectAlert(mission, type, nowIso)

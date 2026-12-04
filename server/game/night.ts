@@ -1,4 +1,5 @@
 import type { ConnectedDevice } from '../../src/features/namib-flow/types.ts'
+import { LOW_BATTERY } from './cards.ts'
 import { dayEvent, morningMission, newRun, withRolePerk } from './day.ts'
 import { FATIGUE_LABELS, HYDRATION_LABELS } from './labels.ts'
 import type { RunState } from './types.ts'
@@ -8,7 +9,6 @@ const KEPT_EVENTS = 8
 const DRAIN = 15
 const LOGISTICIAN_DRAIN = 7
 const MIN_BATTERY = 5
-const LOW_BATTERY = 25
 
 const RESTED: RunState['condition'] = { fatigue: 'fresh', hydration: 'good' }
 const WORN: RunState['condition'] = { fatigue: 'tired', hydration: 'moderate' }

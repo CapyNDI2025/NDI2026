@@ -11,7 +11,7 @@ import {
   togglePhysicalItem,
   validateCurrentCard,
 } from '../../src/features/namib-flow/logic.ts'
-import type { CardId, FatigueLevel, HydrationLevel, NamibMissionState } from '../../src/features/namib-flow/types.ts'
+import type { CardId, ConnectedDevice, FatigueLevel, HydrationLevel, NamibMissionState } from '../../src/features/namib-flow/types.ts'
 import { planDay } from './day.ts'
 import { FATIGUE_LABELS, HYDRATION_LABELS } from './labels.ts'
 import { accept, refuse } from './result.ts'
@@ -21,6 +21,14 @@ type Handler<K extends ActionKind> = (run: RunState, action: ActionMap[K], nowIs
 
 const FATIGUE_ORDER: readonly FatigueLevel[] = ['fresh', 'tired', 'exhausted']
 const HYDRATION_ORDER: readonly HydrationLevel[] = ['good', 'moderate', 'low']
+const PACK_CHECK = 'pack-check' satisfies CardId
+/** Sous ce niveau (en %), une batterie est faible : à recharger avant de partir. */
+export const LOW_BATTERY = 25
+
+/** Appareil à recharger avant le départ : batterie faible ou en anomalie. */
+export function needsRecharge(device: ConnectedDevice): boolean {
+  return device.batteryPct < LOW_BATTERY || device.status === 'anomaly'
+}
 
 function notNow(run: RunState): GameResult {
   return refuse(run, `Pas maintenant : ${CARD_TITLES[run.mission.currentCard]}.`)
@@ -52,14 +60,17 @@ const acquitter: Handler<'acquitter'> = (run, _action, nowIso) => {
   return accept(withMission(run, acknowledgeAlert(run.mission, nowIso)), `Alerte acquittée : ${alert.title}.`)
 }
 
+/** Le paquetage ne bloque que sur une batterie faible (d'abord) ou un objet décoché. */
+function packHint(mission: NamibMissionState): string {
+  const low = mission.connectedDevices.find(needsRecharge)
+  return low ? `action=recharger&appareil=${low.id}` : 'action=cocher&objet=tout'
+}
+
 /** Commande qui lève le blocage de l'étape en cours, ajoutée au motif du refus. */
 function unblockHint(mission: NamibMissionState): string {
   const anomaly = mission.campSystems.find((system) => system.status === 'anomaly')
   if (mission.currentCard === 'camp-maintenance' && anomaly) return `action=reparer&systeme=${anomaly.id}`
-  const low = mission.connectedDevices.find((device) => device.batteryPct < 25 || device.status === 'anomaly')
-  if (mission.currentCard === 'pack-check' && low) return `action=recharger&appareil=${low.id}`
-  if (mission.currentCard === 'pack-check' && mission.physicalItems.some((item) => !item.checked)) return 'action=cocher&objet=tout'
-  return 'action=reporter'
+  return mission.currentCard === PACK_CHECK ? packHint(mission) : 'action=reporter'
 }
 
 /** `valider` regroupe `validateCurrentCard` et `continueToNextCard` ; après le GO commence la sortie. */
@@ -105,7 +116,7 @@ function checkAll(run: RunState, nowIso: string): GameResult {
 
 /** `tout` coche ce qui manque ; un objet nommé bascule (cocher, puis décocher en cas d'erreur). */
 const cocher: Handler<'cocher'> = (run, action, nowIso) => {
-  if (!at(run, 'pack-check')) return notNow(run)
+  if (!at(run, PACK_CHECK)) return notNow(run)
   if (action.item === 'tout') return checkAll(run, nowIso)
   const item = run.mission.physicalItems.find((candidate) => candidate.id === action.item)
   if (!item) return refuse(run, `Objet inconnu : ${action.item}.`)
@@ -115,9 +126,9 @@ const cocher: Handler<'cocher'> = (run, action, nowIso) => {
 
 /** Batterie de secours (85 %), seulement pour un appareil faible : elle ferait baisser une batterie pleine. */
 const recharger: Handler<'recharger'> = (run, action, nowIso) => {
-  if (!at(run, 'pack-check')) return notNow(run)
+  if (!at(run, PACK_CHECK)) return notNow(run)
   const targets = run.mission.connectedDevices.filter((candidate) => candidate.id === action.device)
-  const healthy = targets.find((device) => device.status === 'ok' && device.batteryPct >= 25)
+  const healthy = targets.find((device) => !needsRecharge(device))
   if (healthy) return refuse(run, `${healthy.label} : batterie suffisante (${healthy.batteryPct} %).`)
   const label = targets.map((device) => device.label).join('')
   return accept(withMission(run, restoreConnectedDevice(run.mission, action.device, nowIso)), `${label} : batterie de secours à 85 %.`)

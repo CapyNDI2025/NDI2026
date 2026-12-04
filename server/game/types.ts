@@ -26,7 +26,7 @@ export interface ActiveIncident {
 }
 
 /** Phase de la journée tenue par le terminal (indépendante de `currentCard`). */
-export type Phase = 'cards' | 'outing' | 'day-over' | 'mission-over'
+type Phase = 'cards' | 'outing' | 'day-over' | 'mission-over'
 
 /** Issue de la sortie du jour. */
 export type Outcome = 'none' | 'success' | 'postponed' | 'evacuated' | 'rescued'
@@ -82,7 +82,7 @@ export type GameAction =
   | { readonly kind: 'recommencer' }
   | { readonly kind: 'reparer'; readonly system: string }
   | { readonly kind: 'sortie'; readonly profile: ExpeditionProfileId }
-  | { readonly kind: 'cocher'; readonly item: string } // id ou 'tout'
+  | { readonly kind: 'cocher'; /** Identifiant d'objet, ou `tout`. */ readonly item: string }
   | { readonly kind: 'recharger'; readonly device: 'smartphone' | 'radio' | 'qrx16' }
   | { readonly kind: 'evacuer'; readonly to: EvacuationDestination }
 
