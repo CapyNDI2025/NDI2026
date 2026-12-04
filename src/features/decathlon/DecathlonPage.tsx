@@ -6,6 +6,7 @@ import { DecathlonToolbar, ProductVisual } from './DecathlonControls.tsx'
 import { ProductMainCard, SecondaryModules, type ResolvedSelection } from './DecathlonModules.tsx'
 import { initialArticle } from './gearLink.ts'
 import { WatchDemoLink } from './WatchDemoLink.tsx'
+import { ExpeditionLinkCard } from './ExpeditionLinkCard.tsx'
 import {
   buildAdaptedCopy,
   buildVisualTheme,
@@ -192,6 +193,7 @@ export function DecathlonPage(): ReactElement {
               t={t}
             />
             <WatchDemoLink productId={product.id} />
+            <ExpeditionLinkCard productId={product.id} />
           </div>
         </div>
 

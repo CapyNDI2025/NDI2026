@@ -28,6 +28,9 @@ const PRODUCT_LABELS: Readonly<Record<ProductId, string>> = {
   tente: 'Tente 2 Seconds',
   montre: 'Montre Kiprun GPS 900',
   sac: 'Sac Quechua 20L',
+  toyota: 'Land Cruiser du QG',
+  housse: 'Housse QrX16',
+  bracelet: 'Bracelet NamibPulse X1',
 }
 
 export interface TextHelper {

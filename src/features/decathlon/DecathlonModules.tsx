@@ -79,10 +79,16 @@ export function ProductMainCard({
       <h1 className={styles.title}>{t(product.name)}</h1>
 
       <div className={styles.metaRow}>
-        <span className={styles.price}>{formatEuro(displayPrice)}</span>
-        {sku.previousPrice ? <span className={styles.oldPrice}>{formatEuro(sku.previousPrice)}</span> : null}
-        {discount > 0 ? <span className={styles.discount}>{`−${discount} %`}</span> : null}
-        <span className={styles.muted}>{`★ ${product.rating}/5 (${product.reviewCount} ${t('avis')})`}</span>
+        {product.imaginary ? (
+          <span className={styles.muted}>{t('Article imaginaire de l’expédition · ni prix ni note')}</span>
+        ) : (
+          <>
+            <span className={styles.price}>{formatEuro(displayPrice)}</span>
+            {sku.previousPrice ? <span className={styles.oldPrice}>{formatEuro(sku.previousPrice)}</span> : null}
+            {discount > 0 ? <span className={styles.discount}>{`−${discount} %`}</span> : null}
+            <span className={styles.muted}>{`★ ${product.rating}/5 (${product.reviewCount} ${t('avis')})`}</span>
+          </>
+        )}
       </div>
 
       <output className={styles.pitch} data-testid="product-pitch">

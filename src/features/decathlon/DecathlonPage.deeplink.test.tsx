@@ -19,6 +19,16 @@ describe('DecathlonPage opened from Léa’s pack', () => {
     expect(screen.getByRole('complementary', { name: 'Paquetage de Léa' })).toBeInTheDocument()
   })
 
+  it('shows an imaginary expedition article without price or rating, linked to the HQ', () => {
+    window.history.replaceState({}, '', '/decathlon?article=toyota')
+    render(<DecathlonPage />)
+
+    expect(screen.getByRole('heading', { level: 1, name: /Land Cruiser de ravitaillement/ })).toBeInTheDocument()
+    expect(screen.getByText('Article imaginaire de l’expédition · ni prix ni note')).toBeInTheDocument()
+    expect(screen.queryByText(/€/)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Voir le tableau andon du QG' })).toHaveAttribute('href', '/hq')
+  })
+
   it('keeps the preselected article through a round trip in easy reading', async () => {
     const user = userEvent.setup()
     window.history.replaceState({}, '', '/decathlon?article=velo')
