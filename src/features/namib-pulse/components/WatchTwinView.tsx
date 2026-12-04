@@ -8,6 +8,7 @@ import pulse from '../pulse.module.css'
 import { MetricIcon } from './IllustratedIcons.tsx'
 import { LifeAlerts } from './LifeAlerts.tsx'
 import { PulseShell } from './PulseShell.tsx'
+import { TripStatsCard } from './TripStatsCard.tsx'
 import { WatchFace } from './WatchFace.tsx'
 import styles from './watch.module.css'
 
@@ -99,6 +100,7 @@ export function WatchTwinView({ onNavigate }: WatchTwinViewProps) {
           </section>
         </div>
         <LifeAlerts state={state} onConfirmAlive={actions.confirmAlive} onAckHazard={actions.ackHazard} />
+        <TripStatsCard state={state} />
       </div>
     </PulseShell>
   )
