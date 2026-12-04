@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import celebration from '../celebration/Celebration.module.css'
+import { Celebration } from '../celebration/Celebration.tsx'
 import { formatDate, isoDateToEpoch } from '../format.ts'
 import { EQUIPMENT_LABELS, EXPEDITION_ROLE_LABELS } from '../labels.ts'
 import { ONBOARDING_STEPS } from '../onboarding.ts'
@@ -86,7 +88,12 @@ export function ActivationRecap({ account }: ActivationRecapProps) {
   const headingId = `recap-${account.id}`
 
   return (
-    <section className={shared.panel} aria-labelledby={headingId}>
+    <section className={`${shared.panel} ${celebration.host}`} aria-labelledby={headingId}>
+      <Celebration
+        key={account.id}
+        accountId={account.id}
+        fresh={account.status === 'active' && account.onboardingDone.length === 0}
+      />
       <h2 className={shared.title} id={headingId}>
         Votre compte est actif
       </h2>

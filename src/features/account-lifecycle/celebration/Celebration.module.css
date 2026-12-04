@@ -1,4 +1,8 @@
-/* Découpée au cadre de son hôte positionné : aucun défilement horizontal. */
+/* Posé par l'intégration sur le récapitulatif : la pluie s'y découpe, sans défilement horizontal. */
+.host {
+  position: relative;
+}
+
 .stage {
   position: absolute;
   inset: 0;
