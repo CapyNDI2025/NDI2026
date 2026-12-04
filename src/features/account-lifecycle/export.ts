@@ -88,6 +88,11 @@ export function exportFileName({ account }: ExportDocument): string {
   return `mes-donnees-${account.login ?? account.id}.json`
 }
 
+/** Fichier téléchargé : JSON indenté, lisible tel quel dans un éditeur de texte. */
+export function exportJson(document: ExportDocument): string {
+  return `${JSON.stringify(document, null, 2)}\n`
+}
+
 /** Le client ne fait qu'enregistrer le document reçu : sa version suffit à le reconnaître. */
 export function isExportDocument(value: unknown): value is ExportDocument {
   return typeof value === 'object' && value !== null && 'format' in value && value.format === EXPORT_FORMAT

@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest'
 import { DAY_MS } from '../../src/features/account-lifecycle/config.ts'
+import { exportDocumentOf, type ExportOutcome } from '../../src/features/account-lifecycle/export.ts'
 import type { LifecycleEvent, OnboardingStepId } from '../../src/features/account-lifecycle/types.ts'
-import { makeRequest, makeState, NOW } from '../../src/test/lifecycle-fixtures.ts'
+import { makeAccount, makeRequest, makeState, NOW } from '../../src/test/lifecycle-fixtures.ts'
 import { createRouter } from '../http/router.ts'
 import { createEventHub, type EventHub } from '../http/sse.ts'
 import { startTestServer } from '../testing/http-server.ts'
@@ -16,10 +17,12 @@ import {
 
 const STATE = makeState()
 const OK: ServiceResult = { ok: true }
+const DOCUMENT = exportDocumentOf(makeAccount({ login: 'lea.martin' }), [], NOW)
 
 interface FakeService extends LifecycleService {
   readonly calls: unknown[][]
   result: ServiceResult
+  exported: ExportOutcome
 }
 
 function createFake(): FakeService {
@@ -27,6 +30,7 @@ function createFake(): FakeService {
   const fake: FakeService = {
     calls,
     result: OK,
+    exported: { ok: true, document: DOCUMENT },
     snapshot: () => ({ state: STATE, now: NOW }),
     submit: (request) => {
       calls.push(['submit', request])
@@ -51,6 +55,10 @@ function createFake(): FakeService {
     resetDemo: (...args) => {
       calls.push(['resetDemo', ...args])
       return fake.result
+    },
+    exportData: (...args) => {
+      calls.push(['exportData', ...args])
+      return fake.exported
     },
   }
   return fake
@@ -78,9 +86,12 @@ afterEach(async () => {
   hub = null
 })
 
+function demoHeaders(user: string | null): Record<string, string> {
+  return user === null ? {} : { 'X-Demo-User': user }
+}
+
 function post(url: string, body: unknown, user: string | null = 'admin-1'): Promise<Response> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (user !== null) headers['X-Demo-User'] = user
+  const headers = { 'Content-Type': 'application/json', ...demoHeaders(user) }
   return fetch(url, { method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify(body) })
 }
 
@@ -338,6 +349,49 @@ describe('POST /api/lifecycle/reset', () => {
     expect(await refused.json()).toEqual({ error: 'forbidden' })
     expect((await reset(url, null)).status).toBe(401)
     expect(service.calls).toEqual([['resetDemo', 'account-1']])
+  })
+})
+
+const download = (url: string, user: string | null = 'account-1'): Promise<Response> =>
+  fetch(`${url}/api/lifecycle/accounts/account-1/export`, { headers: demoHeaders(user) })
+
+describe('GET /api/lifecycle/accounts/:id/export', () => {
+  it('sends the holder their data as an indented JSON attachment named after their login, never cached', async () => {
+    const url = await start()
+
+    const response = await download(url)
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-disposition')).toBe('attachment; filename="mes-donnees-lea.martin.json"')
+    expect(response.headers.get('content-type')).toBe('application/json; charset=utf-8')
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(await response.text()).toBe(`${JSON.stringify(DOCUMENT, null, 2)}\n`)
+    expect(service.calls).toEqual([['exportData', 'account-1', 'account-1']])
+  })
+
+  it.each<[(ExportOutcome & { ok: false })['error'], number]>([
+    ['unknown_user', 401],
+    ['forbidden', 403],
+    ['not_found', 404],
+  ])('maps the refusal %s to HTTP %i without any attachment', async (error, status) => {
+    const url = await start()
+    service.exported = { ok: false, error }
+
+    const response = await download(url, 'staff-admin')
+
+    expect(response.status).toBe(status)
+    expect(response.headers.get('content-disposition')).toBeNull()
+    expect(await response.json()).toEqual({ error })
+  })
+
+  it('answers 401 unknown_user without calling the service when the header is missing', async () => {
+    const url = await start()
+
+    const response = await download(url, null)
+
+    expect(response.status).toBe(401)
+    expect(await response.json()).toEqual({ error: 'unknown_user' })
+    expect(service.calls).toEqual([])
   })
 })
 

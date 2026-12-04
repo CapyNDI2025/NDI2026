@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ADMIN, NOW, makeAccount, makeState } from '../../test/lifecycle-fixtures.ts'
 import { DAY_MS } from './config.ts'
-import { exportDocumentOf, exportFileName, exportFor, isExportDocument } from './export.ts'
+import { exportDocumentOf, exportFileName, exportFor, exportJson, isExportDocument } from './export.ts'
 import type { Account, Notification } from './types.ts'
 
 const CLOSE_AT = NOW + 10 * DAY_MS
@@ -98,11 +98,14 @@ describe('exportFileName', () => {
   })
 })
 
-describe('isExportDocument', () => {
-  it('recognises a document of the current format once serialised', () => {
+describe('exportJson and isExportDocument', () => {
+  it('writes an indented file that reads back as a document of the current format', () => {
     const document = exportDocumentOf(makeAccount(), [], NOW)
+    const json = exportJson(document)
 
-    expect(isExportDocument(JSON.parse(JSON.stringify(document)))).toBe(true)
+    expect(json).toMatch(/^\{\n {2}"format": "ndi2026-export\/1",\n/)
+    expect(json.endsWith('}\n')).toBe(true)
+    expect(isExportDocument(JSON.parse(json))).toBe(true)
   })
 
   it.each([null, 'ndi2026-export/1', [], {}, { format: 'ndi2026-export/2' }])('rejects %j', (value) => {
