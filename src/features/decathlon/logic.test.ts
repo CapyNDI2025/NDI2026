@@ -7,6 +7,7 @@ import {
   filterCatalog,
   prioritizeReviews,
   recommendBikeSize,
+  recommendedSkuIndex,
   type ContextualReview,
   type DecathlonProduct,
 } from './logic.ts'
@@ -43,6 +44,9 @@ const SAMPLE_BIKE: DecathlonProduct = {
 
 describe('decathlon logic', () => {
   it('maps rider height in cm to the right gravel frame size', () => {
+    const sku = (size: string) => ({ id: size, size, price: 1, online: true, stores: 0 })
+    expect(recommendedSkuIndex([sku('XS'), sku('M')], 176)).toBe(1)
+    expect(recommendedSkuIndex([sku('39-42')], 176)).toBe(0)
     expect(recommendBikeSize(160)).toBe('XS')
     expect(recommendBikeSize(170)).toBe('S')
     expect(recommendBikeSize(176)).toBe('M')

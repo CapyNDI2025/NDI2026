@@ -11,6 +11,7 @@ import {
   buildVisualTheme,
   filterCatalog,
   recommendBikeSize,
+  recommendedSkuIndex,
   type ExpertiseLevel,
   type ProductId,
   type ReadingMode,
@@ -33,14 +34,17 @@ const WEAR_LABELS: Readonly<Record<WearZone, string>> = {
   back: 'Portage Dos · Silhouette verticale',
 }
 
+/** `skuIndex` à `null` : la taille conseillée pour `heightCm`, tant que le visiteur n'en a pas choisi une. */
 function resolveSelection(
   productId: ProductId,
   modelIndex: number,
-  skuIndex: number,
+  skuIndex: number | null,
+  heightCm: number,
 ): ResolvedSelection | null {
   const product = DECATHLON_CATALOG.find((item) => item.id === productId) ?? DECATHLON_CATALOG[0]
   const model = product?.models[modelIndex] ?? product?.models[0]
-  const sku = model?.skus[skuIndex] ?? model?.skus[0]
+  const skus = model?.skus ?? []
+  const sku = skus[skuIndex ?? recommendedSkuIndex(skus, heightCm)] ?? skus[0]
   if (!product || !model || !sku) return null
   return { product, model, sku }
 }
@@ -62,7 +66,7 @@ export function DecathlonPage(): ReactElement {
   const [level, setLevel] = useState<ExpertiseLevel>('expert')
   const [readingMode, setReadingMode] = useState<ReadingMode>('standard')
   const [modelIndex, setModelIndex] = useState(0)
-  const [skuIndex, setSkuIndex] = useState(0)
+  const [skuIndex, setSkuIndex] = useState<number | null>(null)
   const [packCount, setPackCount] = useState(1)
   const [heightCm, setHeightCm] = useState(176)
   const [activeSpecId, setActiveSpecId] = useState('transmission')
@@ -72,7 +76,7 @@ export function DecathlonPage(): ReactElement {
   const typography = useTypography()
 
   const visibleProducts = filterCatalog(DECATHLON_CATALOG, searchQuery)
-  const selection = resolveSelection(productId, modelIndex, skuIndex)
+  const selection = resolveSelection(productId, modelIndex, skuIndex, heightCm)
   if (!selection) {
     return <p>Catalogue indisponible.</p>
   }
@@ -91,7 +95,7 @@ export function DecathlonPage(): ReactElement {
   const handleSelectProduct = (nextId: ProductId): void => {
     setProductId(nextId)
     setModelIndex(0)
-    setSkuIndex(0)
+    setSkuIndex(null)
     setPackCount(1)
     resetSimplification()
   }
@@ -172,7 +176,7 @@ export function DecathlonPage(): ReactElement {
               level={level}
               readingMode={readingMode}
               modelIndex={modelIndex}
-              skuIndex={skuIndex}
+              skuIndex={model.skus.indexOf(selection.sku)}
               packCount={packCount}
               heightCm={heightCm}
               displayedText={displayedText}
@@ -180,7 +184,7 @@ export function DecathlonPage(): ReactElement {
               isSimplifying={isSimplifying}
               onSelectModel={(idx) => {
                 setModelIndex(idx)
-                setSkuIndex(0)
+                setSkuIndex(null)
               }}
               onSelectSku={setSkuIndex}
               onSelectPack={setPackCount}
