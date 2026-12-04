@@ -10,9 +10,10 @@
 .hudDanger { background-color: var(--namib-red-bg); border-color: var(--namib-red-dark); color: var(--namib-red-ink); }
 .hudButton { appearance: none; cursor: pointer; min-width: 44px; min-height: 44px; justify-content: center; transition: transform 120ms var(--ease-out); }
 
-.unitBanner { margin: 22px 16px 6px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.unitTitle { width: fit-content; margin: 0; padding: 10px 16px; border-radius: var(--cockpit-radius); background-color: var(--cockpit-teal); color: var(--cockpit-night); font-family: var(--font-display); font-size: clamp(22px, 4vw, 30px); font-weight: 800; line-height: 1.15; }
-.unitSub { margin: 12px 0 0; font-size: 15px; line-height: 1.45; color: var(--cockpit-ink-soft); }
+.unitBanner { margin: 24px 16px 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* Titre nu et affirmé : le jour de mission se lit comme un relevé, pas comme un badge. */
+.unitTitle { margin: 0; color: var(--cockpit-ink); font-family: var(--font-display); font-size: clamp(30px, 5vw, 42px); font-weight: 800; line-height: 1.05; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; text-wrap: balance; }
+.unitSub { max-width: 52ch; margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: var(--cockpit-ink-soft); font-variant-numeric: tabular-nums; text-wrap: pretty; }
 /* Sur-titre et intertitres de section : capitales sarcelle, comme « CHECK-LIST, PLANIFICATION, SUIVI » dans le PDF du sujet. */
 .kicker { display: block; margin: 0 0 10px; color: var(--cockpit-teal-ink); font-family: var(--font-display); font-size: 13px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
 

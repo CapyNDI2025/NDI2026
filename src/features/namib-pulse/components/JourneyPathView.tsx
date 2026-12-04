@@ -53,7 +53,9 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
               <div>
                 <p className={styles.kicker}>Check-list, planification, suivi</p>
                 <h1 className={styles.unitTitle}>Jour {state.dayNumber} · Namib</h1>
-                <p className={styles.unitSub}>Le parcours de Léa, du camp à l'hélisurface, suivi en direct par sa montre NamibPulse X1 connectée.</p>
+                <p className={styles.unitSub}>
+                  {state.unlockedIndex} sur {JOURNEY_STEPS.length} étapes validées, du camp à l'hélisurface. La montre NamibPulse X1 de Léa suit son pouls, son eau et son cap en direct.
+                </p>
               </div>
             </section>
 
