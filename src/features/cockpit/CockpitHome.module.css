@@ -1,0 +1,273 @@
+/* Alias à repli sur les jetons existants, puis coque AppShell repeinte localement aux couleurs du sujet 2018. */
+.theme {
+  --c-night: var(--cockpit-night, var(--namib-watch-screen));
+  --c-teal: var(--cockpit-teal, var(--namib-blue));
+  --c-moon: var(--cockpit-moon, var(--namib-gold-bg));
+  --c-radius: var(--cockpit-radius, var(--radius-md));
+  --bg: color-mix(in srgb, var(--cockpit-sand, var(--pulse-clay)) 30%, var(--namib-bg));
+  --surface: var(--namib-bg);
+  --surface-hover: var(--cockpit-cream, var(--pulse-clay));
+  --text: var(--cockpit-ink, var(--namib-ink));
+  --text-muted: var(--cockpit-ink-soft, var(--namib-ink-muted));
+  --accent: var(--cockpit-teal-ink, var(--pulse-oasis-dark));
+  --border: color-mix(in srgb, var(--text) 16%, transparent);
+  --font-body: var(--cockpit-font, ui-rounded, 'Nunito', system-ui, sans-serif);
+  --font-display: var(--font-body);
+  color-scheme: light;
+}
+
+.page,
+.hero,
+.welcome,
+.tiles {
+  display: grid;
+  gap: 28px;
+}
+
+.hero {
+  position: relative;
+  gap: 18px;
+  overflow: hidden;
+  padding: clamp(16px, 5vw, 44px) clamp(16px, 5vw, 44px) 0;
+  border-radius: var(--cockpit-radius-lg, var(--radius-md));
+  background: radial-gradient(120% 90% at 85% 0%, var(--cockpit-night-soft, var(--namib-watch-bezel)), var(--c-night) 60%);
+  color: var(--cockpit-on-dark, var(--namib-bg));
+}
+
+.moon {
+  position: absolute;
+  inset: 20px clamp(16px, 5vw, 44px) auto auto;
+  width: clamp(40px, 9vw, 72px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--namib-bg), var(--c-moon) 60%);
+  box-shadow: 0 0 48px 8px color-mix(in srgb, var(--c-moon) 35%, transparent);
+}
+
+.kicker,
+.heading {
+  margin: 0;
+  padding-right: 64px;
+  color: var(--c-teal);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.heading {
+  color: var(--accent);
+}
+
+.title {
+  max-width: 21ch;
+  margin: 0;
+  padding: 16px 20px;
+  border-radius: var(--c-radius);
+  background: var(--c-teal);
+  color: var(--c-night);
+  font-size: clamp(24px, 5.2vw, 40px);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.welcome {
+  gap: 6px;
+  max-width: 62ch;
+}
+
+.welcome p {
+  margin: 0;
+}
+
+.greeting {
+  font-size: clamp(20px, 4vw, 26px);
+  font-weight: 700;
+}
+
+.cta {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: var(--c-moon);
+  color: var(--c-night);
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 160ms var(--ease-out);
+}
+
+.demo {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* Le décor --cockpit-dunes, puis deux rangées de crêtes plus larges que l'horizon qui glissent en sens contraires. */
+.horizon {
+  position: relative;
+  height: clamp(72px, 14vw, 120px);
+  margin-inline: calc(-1 * clamp(16px, 5vw, 44px));
+  background: var(--cockpit-dunes, linear-gradient(var(--c-moon), var(--pulse-dune)));
+  mask-image: linear-gradient(transparent, var(--c-night) 40%);
+}
+
+.dune {
+  position: absolute;
+  inset: 40% -30% 0;
+  background: radial-gradient(50% 100% at 50% 100%, var(--cockpit-sand, var(--pulse-locked)) 99%, transparent) 0 100% / 320px 100% repeat-x;
+  animation: drift 28s ease-in-out infinite alternate;
+}
+
+.dune + .dune {
+  top: 65%;
+  background-image: radial-gradient(50% 100% at 50% 100%, var(--cockpit-dune, var(--pulse-dune)) 99%, transparent);
+  background-size: 240px 100%;
+  animation-duration: 19s;
+  animation-direction: alternate-reverse;
+}
+
+.journal {
+  display: grid;
+  gap: 12px;
+  padding: clamp(18px, 4vw, 28px);
+  border-left: 6px solid var(--cockpit-dune, var(--pulse-dune));
+  border-radius: var(--c-radius);
+  background: var(--cockpit-cream, var(--pulse-clay));
+  color: var(--pulse-dune-dark);
+  font-size: clamp(16px, 2.4vw, 18px);
+  font-style: italic;
+  line-height: 1.65;
+}
+
+.journal > * {
+  margin: 0;
+}
+
+.tiles {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  height: 100%;
+  padding: 18px;
+  border-radius: var(--c-radius);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: var(--cockpit-shadow, var(--namib-shadow-card));
+  transition: transform 200ms var(--ease-out);
+}
+
+.tileIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--c-teal);
+  color: var(--c-night);
+}
+
+.tileText {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.command {
+  display: flex;
+  gap: 8px;
+}
+
+.commandField {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--c-night);
+  color: var(--cockpit-on-dark, var(--namib-bg));
+  font: 13px var(--font-mono);
+}
+
+.copy {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--cockpit-on-dark, var(--namib-bg));
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+
+.copyStatus {
+  min-height: 1.4em;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cta:focus-visible,
+.copy:focus-visible,
+.commandField:focus-visible,
+.tile:focus-visible {
+  outline: 3px solid var(--c-teal);
+  outline-offset: 3px;
+}
+
+/* Entrée échelonnée « depuis » seulement : sans animation (mode fatigue, mouvement réduit), tout reste à sa place. */
+.hero > *,
+.journal,
+.tiles > li {
+  animation: rise 520ms var(--ease-out) backwards;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(-12%);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  a.tile:hover {
+    transform: translateY(-3px);
+  }
+}
+
+.cta:active,
+.copy:active,
+a.tile:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page * {
+    animation: none;
+    transition: none;
+  }
+}
