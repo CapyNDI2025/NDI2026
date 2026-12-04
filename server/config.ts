@@ -1,3 +1,5 @@
+import { TICK_INTERVAL_MS } from '../src/features/account-lifecycle/config.ts'
+
 /** Configuration du serveur, validée à partir de l'environnement fourni. */
 export interface ServerConfig {
   readonly port: number
@@ -67,7 +69,7 @@ export function readConfig(env: EnvironmentVariables): ServerConfig {
     host: readText(env, 'HOST', '0.0.0.0'),
     databasePath: readText(env, 'DATABASE_PATH', 'data/ndi2026.sqlite'),
     distDir: readText(env, 'DIST_DIR', 'dist'),
-    tickIntervalMs: readInteger(env, 'TICK_INTERVAL_MS', 15000, { min: 1000, max: MAX_TIMER_MS }),
+    tickIntervalMs: readInteger(env, 'TICK_INTERVAL_MS', TICK_INTERVAL_MS, { min: 1000, max: MAX_TIMER_MS }),
     revision: readText(env, 'APP_REVISION', 'dev'),
     trustProxy: readBoolean(env, 'TRUST_PROXY'),
   }
