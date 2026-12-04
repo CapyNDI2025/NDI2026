@@ -1,4 +1,5 @@
 import * as engine from '../../src/features/account-lifecycle/engine.ts'
+import { exportFor } from '../../src/features/account-lifecycle/export.ts'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import type { EventHub } from '../http/sse.ts'
 import type { LifecycleRepository } from './repository.ts'
@@ -73,6 +74,8 @@ export function createLifecycleService(deps: ServiceDeps): LifecycleService & { 
     resetClock: (userId) => apply(asAdmin(state, userId, engine.resetClock)),
     /** Démo remise à neuf à l'heure réelle : les comptes créés en répétition disparaissent. */
     resetDemo: (userId) => apply(asAdmin(state, userId, () => engine.resetDemo(ids, realNow()))),
+    /** Même document que le client local, à l'heure de démo ; rien n'est sauvegardé ni diffusé. */
+    exportData: (accountId, userId) => exportFor(state, accountId, userId, now()),
     /** Appelé par un minuteur : une erreur (disque plein, SQLITE_BUSY) est journalisée, le tick suivant retente. */
     tick: () => {
       try {

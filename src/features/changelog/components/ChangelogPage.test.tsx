@@ -64,9 +64,12 @@ async function findDeploys(): Promise<HTMLElement[]> {
   return dayLists.flatMap((list) => Array.from(list.children, (card) => card as HTMLElement))
 }
 
+const announcement = () => screen.getByText(/affichés?$/)
+
 describe('ChangelogPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+    globalThis.history.replaceState(null, '', '/')
   })
 
   it('announces the loading under the page title', () => {
@@ -188,5 +191,72 @@ describe('ChangelogPage', () => {
       '/commits.json',
       '/pulls.json',
     ])
+  })
+
+  it('filters by type with toggle buttons, keeps the day grouping and lets "Tout" reset', async () => {
+    const user = userEvent.setup()
+    render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES))} />)
+    await findDeploys()
+    const group = screen.getByRole('group', { name: 'Filtrer par type' })
+    const button = (name: string) => within(group).getByRole('button', { name })
+    expect(within(group).getAllByRole('button').map((item) => item.textContent)).toEqual(['Tout', 'Nouveauté (1)', 'Autre (1)'])
+    expect(button('Tout')).toHaveAttribute('aria-pressed', 'true')
+    expect(announcement()).toHaveTextContent('2 déploiements affichés')
+
+    await user.click(button('Nouveauté (1)'))
+    expect(announcement()).toHaveTextContent('1 déploiement affiché')
+    expect(await findDeploys()).toHaveLength(1)
+    expect(screen.getAllByRole('heading', { level: 2 }).map((day) => day.textContent)).toEqual(['4 décembre 2026'])
+    expect(button('Nouveauté (1)')).toHaveAttribute('aria-pressed', 'true')
+    expect(button('Tout')).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(button('Autre (1)'))
+    expect(await findDeploys()).toHaveLength(2)
+    await user.click(button('Nouveauté (1)'))
+    expect(await findDeploys()).toHaveLength(1)
+    expect(screen.getAllByRole('heading', { level: 2 }).map((day) => day.textContent)).toEqual(['3 décembre 2026'])
+
+    await user.click(button('Tout'))
+    expect(await findDeploys()).toHaveLength(2)
+    expect(button('Tout')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('announces the number of deployments shown in a polite live region', async () => {
+    render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES))} />)
+    await findDeploys()
+
+    expect(screen.getByText('2 déploiements affichés')).toHaveAttribute('aria-live', 'polite')
+  })
+
+  it('keeps the chosen types in the URL without adding history entries', async () => {
+    const user = userEvent.setup()
+    globalThis.history.replaceState(null, '', '/log?a=1#top')
+    const length = globalThis.history.length
+    render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES))} />)
+    await findDeploys()
+
+    await user.click(screen.getByRole('button', { name: 'Nouveauté (1)' }))
+    await user.click(screen.getByRole('button', { name: 'Autre (1)' }))
+    expect(globalThis.location.href).toBe('http://localhost:3000/log?a=1&type=feat,other#top')
+    await user.click(screen.getByRole('button', { name: 'Tout' }))
+    expect(globalThis.location.href).toBe('http://localhost:3000/log?a=1#top')
+    expect(globalThis.history.length).toBe(length)
+  })
+
+  it('opens with the types of a shared link already selected', async () => {
+    globalThis.history.replaceState(null, '', '/log?type=other,nope')
+    render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES))} />)
+
+    expect(await findDeploys()).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Autre (1)' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Tout' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByText('1 déploiement affiché')).toBeInTheDocument()
+  })
+
+  it('offers no filter when the journal is unavailable', async () => {
+    render(<ChangelogPage fetchFn={fakeFetch(ok([]))} />)
+
+    expect(await screen.findByText(UNAVAILABLE)).toBeInTheDocument()
+    expect(screen.queryByRole('group')).not.toBeInTheDocument()
   })
 })

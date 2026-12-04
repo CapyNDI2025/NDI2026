@@ -1,0 +1,41 @@
+.contents {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon {
+  transition: transform 160ms var(--ease-out);
+}
+
+.notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 200ms var(--ease-out);
+}
+
+/* Chaque annonce apparaît en fondu (opacité seule : rien ne bouge). */
+@starting-style {
+  .notice {
+    opacity: 0;
+  }
+}
+
+.done {
+  flex: none;
+  color: var(--accent);
+}
+
+/* La flèche plonge vers le fichier au survol ; aucun mouvement si l'utilisateur le refuse. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .button:hover .icon {
+    transform: translateY(2px);
+  }
+}

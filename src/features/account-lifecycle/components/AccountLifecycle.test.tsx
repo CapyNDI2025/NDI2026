@@ -71,6 +71,7 @@ function setup({ load = () => Promise.resolve({ state: STATE, now: NOW }), userI
     advanceClock: vi.fn<LifecycleClient['advanceClock']>(() => Promise.resolve()),
     resetClock: vi.fn<LifecycleClient['resetClock']>(() => Promise.resolve()),
     resetDemo: vi.fn<LifecycleClient['resetDemo']>(() => Promise.resolve()),
+    exportMyData: vi.fn<LifecycleClient['exportMyData']>(),
   } satisfies LifecycleClient
   if (userId !== undefined) writeSession(sessionStorage, { userId })
   // delay: null: no setTimeout between keystrokes, so a CPU-starved CI worker cannot stretch the long flows past 5 s.
