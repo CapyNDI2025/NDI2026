@@ -44,6 +44,7 @@ export interface ProductSeed {
   readonly reviews: readonly (readonly [string, ExpertiseLevel, string, string, string])[]
   readonly models: readonly ProductModel[]
   readonly carbon?: CarbonBreakdown
+  readonly imaginary?: boolean
 }
 
 export function createProduct(seed: ProductSeed): DecathlonProduct {
@@ -61,6 +62,7 @@ export function createProduct(seed: ProductSeed): DecathlonProduct {
     expertPitch,
     easySummary,
     carbon: seed.carbon,
+    imaginary: seed.imaginary,
     jargon: seed.jargon.map(([term, plain]) => ({ term, plain })),
     benefits: seed.benefits.map(([bId, label, detail]) => ({ id: bId, label, detail })),
     specs: seed.specs.map(([sId, title, body]) => ({ id: sId, title, body })),

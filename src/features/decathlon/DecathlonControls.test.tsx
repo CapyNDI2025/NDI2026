@@ -5,8 +5,28 @@ import { DECATHLON_CATALOG } from './catalog.ts'
 import { DecathlonToolbar, ProductVisual, SimplifyControls, VariantControls } from './DecathlonControls.tsx'
 
 const identity = (text: string): string => text
+const noop = (): void => undefined
 
 describe('DecathlonControls', () => {
+  it('sends to the store when a size is not sold online, and stays silent on an imaginary article', () => {
+    const offline = DECATHLON_CATALOG[0]!.models[2]!.skus[0]!
+    const { rerender } = render(<SimplifyControls simplifyStep={0} isSimplifying={false} sku={offline} onSimplify={noop} onReset={noop} t={identity} />)
+    expect(screen.getByText('Voir disponibilité magasin')).toBeInTheDocument()
+
+    rerender(<SimplifyControls simplifyStep={0} isSimplifying={false} sku={offline} imaginary onSimplify={noop} onReset={noop} t={identity} />)
+    expect(screen.queryByText('Voir disponibilité magasin')).not.toBeInTheDocument()
+  })
+
+  it('falls back to the first model, then to no size, when the model index is out of range', () => {
+    const shared = { skuIndex: 0, packCount: 1, heightCm: 176, onSelectModel: noop, onSelectSku: noop, onSelectPack: noop, onChangeHeight: noop, t: identity }
+    const cover = DECATHLON_CATALOG.find((item) => item.id === 'housse')!
+    const { rerender } = render(<VariantControls product={cover} modelIndex={5} {...shared} />)
+    expect(screen.getByRole('button', { name: 'Taille QrX16' })).toBeInTheDocument()
+
+    rerender(<VariantControls product={{ ...cover, models: [] }} modelIndex={0} {...shared} />)
+    expect(screen.queryByRole('button', { name: 'Taille QrX16' })).not.toBeInTheDocument()
+  })
+
   it('renders toolbar search, product tabs, empty state and callbacks', async () => {
     const user = userEvent.setup()
     const onSearchChange = vi.fn<(q: string) => void>()
@@ -37,6 +57,8 @@ describe('DecathlonControls', () => {
     await user.click(screen.getByRole('button', { name: /Montre Kiprun GPS 900/i }))
     expect(onSelectProduct).toHaveBeenCalledWith('montre')
 
+    await user.click(screen.getByRole('button', { name: 'Expert' }))
+    expect(onSelectLevel).toHaveBeenCalledWith('expert')
     await user.click(screen.getByRole('button', { name: 'Débutant' }))
     expect(onSelectLevel).toHaveBeenCalledWith('debutant')
 

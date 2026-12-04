@@ -1,4 +1,4 @@
-export type ProductId = 'chaussettes' | 'velo' | 'casque' | 'tente' | 'montre' | 'sac'
+export type ProductId = 'chaussettes' | 'velo' | 'casque' | 'tente' | 'montre' | 'sac' | 'toyota' | 'housse' | 'bracelet' | 'gourde'
 export type ProductKind = 'essential' | 'technical' | 'headgear' | 'shelter' | 'wearable' | 'backpack'
 export type ExpertiseLevel = 'debutant' | 'expert'
 export type ReadingMode = 'standard' | 'easy'
@@ -69,6 +69,8 @@ export interface DecathlonProduct {
   readonly expertPitch: string
   readonly easySummary: string
   readonly carbon?: CarbonBreakdown
+  /** Article inventé pour l'expédition : la fiche n'affiche ni prix ni note. */
+  readonly imaginary?: boolean
   readonly jargon: readonly JargonEntry[]
   readonly benefits: readonly ProductBenefit[]
   readonly specs: readonly ProductSpec[]
