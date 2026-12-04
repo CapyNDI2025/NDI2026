@@ -1,6 +1,7 @@
 import type { Ref } from 'react'
 import { ACTOR_ROLE_LABELS, STATUS_LABELS } from '../labels.ts'
 import type { Account, StaffMember } from '../types.ts'
+import { handleLabel } from '../handle.ts'
 import shared from '../shared.module.css'
 import styles from './LoginPanel.module.css'
 
@@ -58,7 +59,7 @@ export function LoginPanel({ titleRef, staff, accounts, onLogin, onRequestAccess
     .map((account) => ({
       id: account.id,
       name: account.request.fullName,
-      handle: account.login ?? account.request.email,
+      handle: handleLabel(account),
       badge: STATUS_LABELS[account.status],
     }))
 
