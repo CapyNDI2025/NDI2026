@@ -1,4 +1,4 @@
-import { buildSkus, createProduct } from './catalogCore.ts'
+import { buildSkus, createProduct, decathlonImages } from './catalogCore.ts'
 import type { DecathlonProduct, ProductModel } from './logic.ts'
 
 const TENT_PARTS = 'https://www.decathlon.fr/tous-les-sports/camping/pieces-detachees-tentes'
@@ -10,6 +10,7 @@ function singleSkuModel(
   colorLabel: string,
   colorToken: ProductModel['colorToken'],
   composition: string,
+  imagePaths: readonly string[],
   sizeLabel: string,
   stores: number,
   price: number,
@@ -22,24 +23,24 @@ function singleSkuModel(
     colorToken,
     composition,
     sparePartsUrl,
-    images: [],
+    images: decathlonImages(imagePaths),
     skus: buildSkus(`sku-${id}`, [[sizeLabel, stores]], price, true, previousPrice),
   }
 }
 
 const TENT_MODELS: readonly ProductModel[] = [
-  singleSkuModel('8553542', 'blanc glacier', 'frost', 'Double toit 100 % Polyester Fresh & Black · Arceaux Fibre de verre', '2 places (Fresh & Black)', 210, 109.99, undefined, TENT_PARTS),
-  singleSkuModel('8553541', 'bleu nuit', 'smoke', 'Double toit 100 % Polyester · Arceaux Fibre de verre', '2 places (Classique)', 245, 59.99, undefined, TENT_PARTS),
+  singleSkuModel('8553542', 'blanc glacier', 'frost', 'Double toit 100 % Polyester Fresh & Black · Arceaux Fibre de verre', ['p192895/4f35515e457ceabdbc652deeb023ebc357f26bbb9b140289685e8960c3777a27/3-person-camping-tent-2-seconds-fresh-black-white.jpg', 'p2223200/k$4a6200cfb5445c138e0b519871fde686/roof-tent-mh500-fresh-black-2p-quechua-8642422.jpg'], '2 places (Fresh & Black)', 210, 109.99, undefined, TENT_PARTS),
+  singleSkuModel('8553541', 'bleu nuit', 'smoke', 'Double toit 100 % Polyester · Arceaux Fibre de verre', ['p1259581/k$47977d533ae46915ab592bab64ec7153/tente-de-camping-2-seconds-verte-3-personnes.jpg'], '2 places (Classique)', 245, 59.99, undefined, TENT_PARTS),
 ]
 
 const WATCH_MODELS: readonly ProductModel[] = [
-  singleSkuModel('8732086', 'noir carbone', 'black', WATCH_COMPOSITION, 'Boîtier 46 mm', 118, 199.99, 229.99),
-  singleSkuModel('8732087', 'gris glacier', 'frost', WATCH_COMPOSITION, 'Boîtier 46 mm', 84, 199.99, 229.99),
+  singleSkuModel('8732086', 'noir carbone', 'black', WATCH_COMPOSITION, ['p2330864/k$88f809c78fdef8647193bdca80fd47fc/gps-900-by-coros-smart-watch-black.jpg'], 'Boîtier 46 mm', 118, 199.99, 229.99),
+  singleSkuModel('8732087', 'gris glacier', 'frost', WATCH_COMPOSITION, ['p2148212/k$0e2ad14c7bfe7bfc77218db475069d6e/sq/montre-connectee-gps-500-by-coros-noire.jpg'], 'Boîtier 46 mm', 84, 199.99, 229.99),
 ]
 
 const PACK_MODELS: readonly ProductModel[] = [
-  singleSkuModel('8529024', 'bleu ardoise', 'smoke', PACK_COMPOSITION, '20 Litres', 290, 9.99),
-  singleSkuModel('8529025', 'sable', 'sand', PACK_COMPOSITION, '20 Litres', 255, 9.99),
+  singleSkuModel('8529024', 'bleu ardoise', 'smoke', PACK_COMPOSITION, ['p2422523/k$8615ccb15a852254cc83cc6b8d4d1a95/mountain-walking-30-l-backpack-mh500-quechua-8786738.jpg'], '20 Litres', 290, 9.99),
+  singleSkuModel('8529025', 'sable', 'sand', PACK_COMPOSITION, ['p2698734/k$ade742d4351cdf5d94e4080823360595/balo-hiking-30l-r%E1%BB%99ng-r%C3%A3i-nhi%E1%BB%81u-ng%C4%83n-nh-arpenaz-500-%C4%91en-quechua-8844394.jpg'], '20 Litres', 255, 9.99),
 ]
 
 export const CATALOG_EXTRA: readonly DecathlonProduct[] = [
