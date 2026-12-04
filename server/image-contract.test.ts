@@ -4,7 +4,8 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-// Contrat de l'image de production : elle n'embarque que `server/` et `src/features/account-lifecycle/`, sans
+// Contrat de l'image de production : elle n'embarque que `server/`, `src/features/account-lifecycle/` et
+// `src/features/namib-flow/` (cockpit de Léa, lu par l'écran terminal `/mission`), sans
 // `node_modules`, donc tout module chargé par le serveur doit s'y trouver et n'importer hors d'eux que `node:*`.
 
 type Violation = 'package' | 'outside' | 'missing'
@@ -17,6 +18,7 @@ interface ImportGraph {
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SERVER_DIR = join(ROOT, 'server')
 const LIFECYCLE_DIR = join(ROOT, 'src', 'features', 'account-lifecycle')
+const NAMIB_FLOW_DIR = join(ROOT, 'src', 'features', 'namib-flow')
 /** Utilitaires de test (ils importent `vitest`) : jamais chargés par le serveur en production. */
 const TEST_SUPPORT_PREFIX = `testing${sep}`
 
@@ -33,7 +35,7 @@ function specifiersOf(source: string): string[] {
 }
 
 function isShipped(file: string): boolean {
-  return [SERVER_DIR, LIFECYCLE_DIR].some((dir) => file.startsWith(dir + sep))
+  return [SERVER_DIR, LIFECYCLE_DIR, NAMIB_FLOW_DIR].some((dir) => file.startsWith(dir + sep))
 }
 
 /** Ce qui ferait échouer le démarrage de l'image si `importer` chargeait `specifier`, ou `null`. */
@@ -97,6 +99,7 @@ describe('production image import contract', () => {
     ['node:http', null],
     ['./app.ts', null],
     ['../src/features/account-lifecycle/engine.ts', null],
+    ['../src/features/namib-flow/logic.ts', null],
     ['react', 'package'],
     ['../src/lib/format.ts', 'outside'],
     ['./missing.ts', 'missing'],
