@@ -15,10 +15,10 @@ describe('buildEcgPath', () => {
 })
 
 describe('ecgBeatSeconds', () => {
-  it('converts BPM to seconds per beat in 5 BPM steps', () => {
-    expect(ecgBeatSeconds(60)).toBe(1)
-    expect(ecgBeatSeconds(72)).toBe(ecgBeatSeconds(71))
-    expect(ecgBeatSeconds(142)).toBe(0.43)
+  it('beats a whole resting range (70 to 79 BPM) at one rhythm, then changes band', () => {
+    expect([70, 71, 75, 79].map(ecgBeatSeconds)).toEqual([0.8, 0.8, 0.8, 0.8])
+    expect(ecgBeatSeconds(80)).toBe(0.71)
+    expect(ecgBeatSeconds(142)).toBe(0.41)
   })
 
   it('never goes slower than 40 BPM', () => {

@@ -127,7 +127,7 @@ describe('useNamibPulse', () => {
     expect(triggerAlertFeedback).toHaveBeenCalledWith('warning')
   })
 
-  it('tells Star Command about each new threshold alert, flagging the simulated ones', () => {
+  it('tells Star Command about each new threshold or immobility alert, flagging the simulated ones', () => {
     vi.mocked(publishWatchAlert).mockClear()
     const { result } = renderHook(() => useNamibPulse({ audible: false, simulating: false }))
 
@@ -139,5 +139,8 @@ describe('useNamibPulse', () => {
 
     act(() => result.current.actions.drink())
     expect(publishWatchAlert).toHaveBeenCalledTimes(2)
+
+    act(() => result.current.actions.breach('immobility'))
+    expect(publishWatchAlert).toHaveBeenLastCalledWith(expect.objectContaining({ metric: 'immobility', countdownSec: 15, simulated: true }))
   })
 })

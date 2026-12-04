@@ -1,3 +1,4 @@
+import { ambientTempC } from './sensors.ts'
 import type { JourneyStepMeta, NamibPulseState } from './types.ts'
 
 export const JOURNEY_STEPS: readonly JourneyStepMeta[] = [
@@ -34,7 +35,7 @@ export function createInitialPulseState(nowIso = new Date().toISOString()): Nami
       bpm: 74,
       hydrationPct: 78,
       energyPct: 82,
-      ambientTempC: 43,
+      ambientTempC: ambientTempC(nowIso, 0),
       vigilancePct: 97,
     },
     recovery: { breathing: false, drinkingSec: 0, eatingSec: 0 },

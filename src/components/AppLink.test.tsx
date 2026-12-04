@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { CockpitLink } from './CockpitLink.tsx'
+import { AppLink } from './AppLink.tsx'
 
 /** Clique le lien et dit si l'application a empêché la navigation du navigateur (que jsdom ne sait pas faire). */
 function click(init: MouseEventInit = {}): boolean {
@@ -15,21 +15,22 @@ function click(init: MouseEventInit = {}): boolean {
   return prevented
 }
 
-function renderLink() {
-  const onNavigate = vi.fn<(path: string) => void>()
+function renderLink(onNavigate?: (path: string) => void) {
   render(
-    <CockpitLink className="tile" href="/hq" onNavigate={onNavigate}>
+    <AppLink className="tile" href="/hq" onNavigate={onNavigate} aria-current="page">
       Star Command
-    </CockpitLink>,
+    </AppLink>,
   )
-  return onNavigate
 }
 
-describe('CockpitLink', () => {
+describe('AppLink', () => {
   it("garde un vrai lien et navigue dans l'application sur un clic simple", () => {
-    const onNavigate = renderLink()
+    const onNavigate = vi.fn<(path: string) => void>()
+    renderLink(onNavigate)
 
-    expect(screen.getByRole('link', { name: 'Star Command' })).toHaveAttribute('href', '/hq')
+    const link = screen.getByRole('link', { name: 'Star Command', current: 'page' })
+    expect(link).toHaveAttribute('href', '/hq')
+    expect(link).toHaveClass('tile')
     expect(click()).toBe(true)
     expect(onNavigate).toHaveBeenCalledWith('/hq')
   })
@@ -37,10 +38,17 @@ describe('CockpitLink', () => {
   it.each<MouseEventInit>([{ button: 1 }, { metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }])(
     'laisse le navigateur ouvrir le lien (%o)',
     (init) => {
-      const onNavigate = renderLink()
+      const onNavigate = vi.fn<(path: string) => void>()
+      renderLink(onNavigate)
 
       expect(click(init)).toBe(false)
       expect(onNavigate).not.toHaveBeenCalled()
     },
   )
+
+  it('reste un lien ordinaire sans onNavigate', () => {
+    renderLink()
+
+    expect(click()).toBe(false)
+  })
 })

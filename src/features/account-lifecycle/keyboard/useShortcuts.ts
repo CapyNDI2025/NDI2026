@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { navigateTo } from '../../../lib/navigation.ts'
 import { IDLE, SHORTCUT_ROUTES, SHORTCUT_TARGETS, isTypingTarget, step } from './shortcuts.ts'
 import type { SequenceState, ShortcutAction } from './shortcuts.ts'
-
-/** Navigation sans rechargement : `App` écoute `popstate` pour changer de page. */
-export function navigateTo(path: string): void {
-  window.history.pushState({}, '', path)
-  window.dispatchEvent(new PopStateEvent('popstate'))
-}
 
 /** Place le focus sur la cible si elle existe ; rend vrai quand c'est fait. */
 export function focusTarget(selector: string): boolean {

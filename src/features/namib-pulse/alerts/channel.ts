@@ -6,19 +6,35 @@ export const WATCH_ALERT_CHANNEL = 'namibpulse-alerts'
 const MAX_RECENT_ALERTS = 5
 const RECENT_KEY = `${WATCH_ALERT_CHANNEL}:recent`
 
-/** A threshold crossed on Léa's wrist, as Star Command receives it. */
-export interface WatchAlert {
+interface WatchAlertBase {
   readonly id: string
-  readonly metric: AlertMetric
-  readonly value: number
-  readonly threshold: number
   readonly at: number
   readonly simulated: boolean
 }
 
+/** A vital past its threshold on Léa's wrist. */
+export interface ThresholdAlert extends WatchAlertBase {
+  readonly metric: AlertMetric
+  readonly value: number
+  readonly threshold: number
+}
+
+/** Léa stopped moving: no threshold to quote, only the seconds left before the dead man's switch sends an SOS. */
+export interface ImmobilityAlert extends WatchAlertBase {
+  readonly metric: 'immobility'
+  readonly countdownSec: number
+}
+
+/** An alert of Léa's watch as Star Command receives it, told apart by its `metric`. */
+export type WatchAlert = ThresholdAlert | ImmobilityAlert
+
 type WatchAlertListener = (alert: WatchAlert) => void
 
-const FIELD_TYPES = { id: 'string', metric: 'string', value: 'number', threshold: 'number', at: 'number', simulated: 'boolean' } as const
+type FieldTypes = Readonly<Record<string, 'string' | 'number' | 'boolean'>>
+
+const COMMON_FIELDS: FieldTypes = { id: 'string', metric: 'string', at: 'number', simulated: 'boolean' }
+const THRESHOLD_FIELDS: FieldTypes = { value: 'number', threshold: 'number' }
+const IMMOBILITY_FIELDS: FieldTypes = { countdownSec: 'number' }
 
 /** Same-tab listeners, the in-memory fallback when the browser has no BroadcastChannel. */
 const localListeners = new Set<WatchAlertListener>()
@@ -27,12 +43,22 @@ function hasBroadcastChannel(): boolean {
   return typeof BroadcastChannel === 'function'
 }
 
+function hasFields(rec: Readonly<Record<string, unknown>>, fields: FieldTypes): boolean {
+  return Object.entries(fields).every(([key, type]) => typeof rec[key] === type)
+}
+
 function isWatchAlert(value: unknown): value is WatchAlert {
   if (!value || typeof value !== 'object') {
     return false
   }
   const rec = value as Record<string, unknown>
-  return Object.entries(FIELD_TYPES).every(([key, type]) => typeof rec[key] === type) && Object.hasOwn(ALERT_THRESHOLDS, String(rec.metric))
+  if (!hasFields(rec, COMMON_FIELDS)) {
+    return false
+  }
+  if (rec.metric === 'immobility') {
+    return hasFields(rec, IMMOBILITY_FIELDS)
+  }
+  return Object.hasOwn(ALERT_THRESHOLDS, String(rec.metric)) && hasFields(rec, THRESHOLD_FIELDS)
 }
 
 /** `alert` on top of `current`, newest first, without duplicates nor more than five alerts. */

@@ -1,3 +1,5 @@
+import { navigateTo } from '../lib/navigation.ts'
+import { AppLink } from './AppLink.tsx'
 import styles from './ShellNav.module.css'
 
 export type ShellPage = 'cockpit' | 'voyage' | 'montre' | 'hq' | 'acces' | 'equipement' | 'log'
@@ -16,15 +18,16 @@ const LINKS: readonly { readonly page: ShellPage; readonly href: string; readonl
   { page: 'log', href: '/log', label: 'Journal' },
 ]
 
+/** Barre commune : chaque écran s'ouvre sans recharger la page, donc la session et le flux temps réel de l'onglet restent ouverts. */
 export function ShellNav({ current }: ShellNavProps) {
   return (
     <nav className={styles.nav} aria-label="Navigation principale">
       <ul className={styles.list}>
         {LINKS.map((link) => (
           <li key={link.page}>
-            <a className={styles.link} href={link.href} aria-current={link.page === current ? 'page' : undefined}>
+            <AppLink className={styles.link} href={link.href} onNavigate={navigateTo} aria-current={link.page === current ? 'page' : undefined}>
               {link.label}
-            </a>
+            </AppLink>
           </li>
         ))}
       </ul>
