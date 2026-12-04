@@ -96,7 +96,7 @@
   --cockpit-radius-lg: 24px;
   --cockpit-shadow: 0 12px 32px -16px rgba(16, 32, 58, 0.45), 0 2px 6px rgba(16, 32, 58, 0.1);
   --cockpit-dunes:
-    radial-gradient(130% 70% at 18% 100%, #9A3F1E 0 38%, transparent 38.5%),
-    radial-gradient(150% 80% at 88% 100%, #E2602C 0 42%, transparent 42.5%),
+    radial-gradient(70% 100% at 22% 100%, #9A3F1E 0 46%, transparent 46.5%),
+    radial-gradient(90% 120% at 82% 100%, #E2602C 0 40%, transparent 40.5%),
     linear-gradient(180deg, #F7E8B5 0%, #F4B877 45%, #EE8A4A 100%);
 }
