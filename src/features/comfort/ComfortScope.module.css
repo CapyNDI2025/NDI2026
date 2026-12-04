@@ -1,7 +1,15 @@
-/* Variables redéfinies localement : tokens.css reste intact. */
-.comfort {
+/*
+ * Variables redéfinies localement : tokens.css reste intact. Dans une portée de thème englobante
+ * (page /acces), .comfort les recalcule depuis les jetons hérités. Une portée imbriquée ([data-theme])
+ * les masquerait : elles y sont réappliquées et recalculées depuis ses propres jetons.
+ */
+.comfort,
+.comfort [data-theme] {
   --text-muted: var(--text);
-  --border: rgba(255, 255, 255, 0.4);
+  --border: var(--border-strong, rgba(255, 255, 255, 0.4));
+}
+
+.comfort {
   zoom: 1.18;
   line-height: 1.7;
   letter-spacing: 0.01em;

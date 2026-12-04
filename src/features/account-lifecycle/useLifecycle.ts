@@ -32,9 +32,23 @@ export function errorMessage(error: unknown): string {
   return MESSAGES.get(error.code) ?? GENERIC_MESSAGE
 }
 
+/**
+ * Erreur affichée. Un snapshot reçu prouve que le serveur répond : il efface l'erreur de chargement
+ * et la coupure réseau d'une action, mais pas un refus métier, qui reste jusqu'à l'action suivante.
+ */
+interface ViewError {
+  readonly clearedBySnapshot: boolean
+  readonly message: string
+}
+
+const isNetworkError = (failure: unknown): boolean => failure instanceof ClientError && failure.code === 'network_error'
+
+const dropErrorClearedBySnapshot = (current: ViewError | null): ViewError | null =>
+  current?.clearedBySnapshot ? null : current
+
 export function useLifecycle(client: LifecycleClient): LifecycleView {
   const [snapshot, setSnapshot] = useState<LifecycleSnapshot | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<ViewError | null>(null)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -45,10 +59,12 @@ export function useLifecycle(client: LifecycleClient): LifecycleView {
         if (!cancelled) setSnapshot(loaded)
       })
       .catch((failure: unknown) => {
-        if (!cancelled) setError(errorMessage(failure))
+        if (!cancelled) setError({ clearedBySnapshot: true, message: errorMessage(failure) })
       })
     const unsubscribe = client.subscribe((next) => {
-      if (!cancelled) setSnapshot(next)
+      if (cancelled) return
+      setSnapshot(next)
+      setError(dropErrorClearedBySnapshot)
     })
     return () => {
       cancelled = true
@@ -63,7 +79,7 @@ export function useLifecycle(client: LifecycleClient): LifecycleView {
       await action()
       return true
     } catch (failure) {
-      setError(errorMessage(failure))
+      setError({ clearedBySnapshot: isNetworkError(failure), message: errorMessage(failure) })
       return false
     } finally {
       setBusy(false)
@@ -72,5 +88,5 @@ export function useLifecycle(client: LifecycleClient): LifecycleView {
 
   const clearError = useCallback(() => setError(null), [])
 
-  return { snapshot, error, busy, perform, clearError }
+  return { snapshot, error: error?.message ?? null, busy, perform, clearError }
 }

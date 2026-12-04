@@ -32,6 +32,7 @@ const STAFF_ROLES: Readonly<Record<StaffRole, true>> = { admin: true, lead: true
 
 const NOTIFICATION_KINDS: Readonly<Record<NotificationKind, true>> = {
   request_received: true,
+  request_acknowledged: true,
   review_started: true,
   request_paused: true,
   request_resumed: true,
@@ -105,7 +106,7 @@ export function isLifecycleEvent(value: unknown): value is LifecycleEvent {
   return isRecord(value) && isEventType(value.type) && hasFields(value, EVENT_PAYLOADS[value.type])
 }
 
-const isStaffMember = objectOf<StaffMember>({
+export const isStaffMember = objectOf<StaffMember>({
   id: isString,
   displayName: isString,
   email: isString,
@@ -127,7 +128,7 @@ const isHistoryEntry = objectOf<HistoryEntry>({
   note: nullable(isString),
 })
 
-const isAccount = objectOf<Account>({
+export const isAccount = objectOf<Account>({
   id: isString,
   request: isAccessRequest,
   status: isAccountStatus,
@@ -141,7 +142,7 @@ const isAccount = objectOf<Account>({
   history: arrayOf(isHistoryEntry),
 })
 
-const isNotification = objectOf<Notification>({
+export const isNotification = objectOf<Notification>({
   id: isString,
   at: isNumber,
   kind: keyOf(NOTIFICATION_KINDS),

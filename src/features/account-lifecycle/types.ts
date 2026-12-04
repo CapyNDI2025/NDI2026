@@ -100,6 +100,7 @@ export interface TransitionContext {
 
 export type NotificationKind =
   | 'request_received'
+  | 'request_acknowledged'
   | 'review_started'
   | 'request_paused'
   | 'request_resumed'
@@ -145,7 +146,11 @@ export interface LifecycleStore {
 }
 
 export type TrackerStepId = 'sent' | 'review' | 'validated' | 'onboarding'
-export type TrackerStepState = 'done' | 'current' | 'upcoming' | 'blocked'
+/**
+ * `waiting` : la demande attend que le QG la prenne en charge ; `current` : l'étape est en cours ;
+ * `paused` : arrêt temporaire, l'examen reprendra ; `rejected` : refus définitif.
+ */
+export type TrackerStepState = 'done' | 'current' | 'waiting' | 'paused' | 'rejected' | 'upcoming'
 
 export interface TrackerStep {
   readonly id: TrackerStepId

@@ -8,7 +8,7 @@ import type {
 } from './types.ts'
 
 export const STATUS_LABELS: Readonly<Record<AccountStatus, string>> = {
-  submitted: 'Demande envoyée',
+  submitted: 'En attente de prise en charge',
   in_review: "En cours d'examen",
   paused: 'En pause',
   rejected: 'Refusée',

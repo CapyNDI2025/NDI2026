@@ -78,6 +78,23 @@ describe('LoginPanel', () => {
     expect(onLogin).toHaveBeenNthCalledWith(2, MEMBER.id)
   })
 
+  it('tells namesakes apart by login, or by request e-mail before activation', async () => {
+    const user = userEvent.setup()
+    const onLogin = vi.fn<(id: string) => void>()
+    const namesakes = [
+      makeAccount({ id: 'lea-1', status: 'active', login: 'lea.martin' }),
+      makeAccount({ id: 'lea-2', status: 'active', login: 'lea.martin2' }),
+      makeAccount({ id: 'lea-3', request: makeRequest({ email: 'lea.m@expedition.example' }) }),
+    ]
+    render(<LoginPanel staff={[ADMIN]} accounts={namesakes} onLogin={onLogin} onRequestAccess={vi.fn<() => void>()} />)
+
+    await user.click(screen.getByRole('button', { name: /Léa Martin.*lea\.martin2/ }))
+    await user.click(screen.getByRole('button', { name: /Léa Martin.*lea\.martin(?!2)/ }))
+    await user.click(screen.getByRole('button', { name: /Léa Martin.*lea\.m@expedition\.example/ }))
+
+    expect(onLogin.mock.calls).toEqual([['lea-2'], ['lea-1'], ['lea-3']])
+  })
+
   it('calls onRequestAccess from the primary button', async () => {
     const user = userEvent.setup()
     const { onRequestAccess } = renderPanel()
