@@ -8,14 +8,14 @@ Ce document définit les règles absolues pour **tous** les développeurs et age
 
 Ce projet concourt au défi **Toyota Motor Manufacturing France — « Développez façon TPS »**. **À CHAQUE prompt** (même court, flou ou pressé), l'agent IA doit viser le **score maximum (100/100 + +8 bonus)** et livrer le code le plus propre possible :
 
-- **Qualité à la livraison (60 pts)** : Quality Gate SonarCloud **vert** (`20`), Maintenabilité **A** (`15`), Sécurité **A** (`10`), Couverture **≥ 60 %** (cible équipe **≥ 90 %**, `10`), Supply Chain Trivy **0 vulnérabilité HIGH/CRITICAL & 0 secret** (`5`).
+- **Qualité à la livraison (60 pts)** : Quality Gate SonarCloud **vert** (`20`), Maintenabilité **A** (`15`), Sécurité **A** (`10`), Couverture **≥ 60 %** (règle équipe : **100 %** sur chaque fichier touché, `10`), Supply Chain Trivy **0 vulnérabilité HIGH/CRITICAL & 0 secret** (`5`).
 - **Kaizen — trajectoire (40 pts)** : Pente de progression (`20`), Résilience Jidoka (`10`), **Heijunka** (`10` — entropie de l'heure UTC d'**auteur** des commits de `main`, **≥ 20 commits** → fusion **toujours en merge commit** (`--merge`), jamais `--squash` ni rebase, pour que chaque commit atomique arrive sur `main` avec son heure réelle d'écriture).
 - **Bonus / Malus** : `+5` si aucun run rouge sur `main` (`0` régression), `+3` si correction immédiate, `-5` régression finale, `-10` Quality Gate rouge à la livraison, `-50` hors sujet.
 
 ### Mode autonome systématique obligatoire
 1. **Skill PR & Merge** : appliquer systématiquement `.agent/skills/tps-pr-ship/SKILL.md` (partagé avec Gemini/Antigravity, Claude Code et Copilot) pour toute création, vérification, correction *Andon* et fusion de PR.
 2. **Bootstrap** : si `core.hooksPath` ≠ `.githooks` ou si Docker `web` est arrêté, exécuter d'abord `./scripts/tps-init.sh`.
-3. **Excellence systématique** : code modulaire, logique pure séparée de l'UI, typage strict (`readonly`, zéro `any`), accessibilité, design tokenisé, zéro duplication et tests colocalisés ≥ 90 %.
+3. **Excellence systématique** : code modulaire, logique pure séparée de l'UI, typage strict (`readonly`, zéro `any`), accessibilité, design tokenisé, zéro duplication (0 clone jscpd) et tests colocalisés à 100 %.
 4. **Livraison 1-commande** : pour **chaque** lot, committer en Conventional Commits puis exécuter **`./scripts/tps-ship.sh "<type>(<scope>): <titre>" "<résumé>"`** (Poka-Yoke + Docker `check` + `audit:deps` + push + PR + `gh pr checks --watch` + `gh pr merge --merge --delete-branch` + resync `main`). Le développeur ne doit jamais gérer Git, les PR ni les merges à la main.
 
 ---
@@ -56,7 +56,7 @@ Les membres de l'équipe envoient volontairement des prompts larges, rapides ou 
 
 ### Règle de découpage AVANT de coder
 Si une demande couvre plusieurs responsabilités indépendantes, l'agent la découpe en lots atomiques séquentiels et livre **1 branche courte + 1 PR par lot** (aucune limite de taille imposée : on découpe par responsabilité, pas par nombre de lignes) :
-1. **Lot 1 — Logique pure & tests** (`feat(<scope>): add pure logic and unit tests`) : types + fonctions pures (`src/lib/` ou `src/features/<nom>/logic.ts`) + tests unitaires ≥ 90 %.
+1. **Lot 1 — Logique pure & tests** (`feat(<scope>): add pure logic and unit tests`) : types + fonctions pures (`src/lib/` ou `src/features/<nom>/logic.ts`) + tests unitaires à 100 %.
 2. **Lot 2 — Interface & tests** (`feat(<scope>): add UI component and tests`) : composant React + `.module.css` (tokens uniquement) + tests Testing Library.
 3. **Lot 3 — Intégration minimale** (`feat(<scope>): integrate feature into App`) : branchement minimal dans `src/App.tsx` (enveloppé dans `<ErrorBoundary label="...">`) + test.
 
@@ -79,7 +79,7 @@ Si une demande couvre plusieurs responsabilités indépendantes, l'agent la déc
 
 ### Checklist pré-push non négociable (même si le prompt utilisateur est pressé ou informel)
 - [ ] Bootstrap vérifié (`./scripts/tps-init.sh`), branche courte dédiée (jamais `main`).
-- [ ] Chaque fichier `src/` ajouté/modifié a son test colocalisé (≥ 90 %) et `./scripts/tps-ship.sh` passe à 100 % (Docker `check` + `audit:deps`).
+- [ ] Chaque fichier `src/` ajouté/modifié a son test colocalisé (100 % des 4 métriques), 0 clone jscpd, et `./scripts/tps-ship.sh` passe à 100 % (Docker `check` + `audit:deps`).
 - [ ] Aucun `Math.random()`, `any`, `TODO`, `console.log`, clé réaliste/faux secret Trivy, prop non `readonly` ou couleur hex en dur.
 - [ ] La PR est ouverte, vérifiée par CI + SonarCloud et mergée avec `--merge --delete-branch` (ou lien `compare/main...<branche>` fourni si `gh` absent), sans toucher `.github/workflows/appeler-tps-challenge.yml`.
 
@@ -88,7 +88,7 @@ Si une demande couvre plusieurs responsabilités indépendantes, l'agent la déc
 ## 4. Definition of Done — Tests & Couverture (LCOV / Vitest)
 
 - **Zéro code non testé** : chaque module logique (`src/**/*.ts`) et chaque composant React (`src/**/*.tsx`) doit être livré avec son fichier `*.test.ts(x)` colocalisé.
-- **Objectif équipe : ≥ 90 %** sur tout nouveau fichier (seuil bloquant configuré à **85 %** lignes/fonctions/statements, **80 %** branches).
+- **Règle équipe : 100 %** des 4 métriques (lignes, branches, fonctions, instructions) sur chaque fichier `.ts`/`.tsx` ajouté ou modifié. Le seuil global bloquant de `vite.config.ts` (**85 %** lignes/fonctions/statements, **80 %** branches) n'est qu'un filet : il ne suffit pas et ne se baisse jamais.
 - **Tester utile** : couvrir les cas nominaux, les cas limites (`null`, `undefined`, tableaux vides, bornes) et les chemins d'erreur.
 - **Séparation logique / rendu** : extraire toute logique métier, calcul, formatage ou machine à états dans des fonctions pures sous `src/lib/` ou `src/features/<nom>/logic.ts` (faciles à tester à 100 %). Garder les composants React fins.
 
@@ -101,7 +101,7 @@ Tout agent doit prévenir à la source les Bugs, Vulnerabilities, Security Hotsp
 - **Complexité cognitive maîtrisée** :
   - Fonctions courtes (≤ 40 lignes), profondeur d'imbrication ≤ 3 (`max-depth`), complexité cyclomatique ≤ 12 (`complexity`).
   - Privilégier les *early returns* et le découpage en helpers nommés.
-- **Zéro duplication (< 3 %, cible 0 %)** :
+- **Zéro duplication (< 3 % au sens SonarCloud, 0 clone jscpd à 50 tokens minimum, tests compris)** :
   - Factoriser immédiatement tout bloc ou logique répété dans `src/components/` ou `src/lib/`.
 - **Sécurité (zéro Security Hotspot / Vulnérabilité)** :
   - **Jamais de `Math.random()`** (flaggé en Security Hotspot par SonarCloud) → utiliser `crypto.randomUUID()`, `crypto.getRandomValues()` ou un compteur déterministe.
