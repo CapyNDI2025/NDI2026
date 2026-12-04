@@ -17,6 +17,10 @@ import {
 } from './logic.ts'
 import styles from './DecathlonPage.module.css'
 import { PackOriginBanner } from './PackOriginBanner.tsx'
+import { GravelGeometry } from './levels/GravelGeometry.tsx'
+import { SecondLifePanel } from './levels/SecondLifePanel.tsx'
+import { TypographyControls } from './levels/TypographyControls.tsx'
+import { useTypography } from './levels/useTypography.ts'
 
 const WEAR_LABELS: Readonly<Record<WearZone, string>> = {
   feet: 'Ancré aux pieds · Formes souples',
@@ -63,6 +67,7 @@ export function DecathlonPage(): ReactElement {
   const [simplifyStep, setSimplifyStep] = useState(0)
   const [simplifiedPitch, setSimplifiedPitch] = useState<string | null>(null)
   const [isSimplifying, setIsSimplifying] = useState(false)
+  const typography = useTypography()
 
   const visibleProducts = filterCatalog(DECATHLON_CATALOG, searchQuery)
   const selection = resolveSelection(productId, modelIndex, skuIndex)
@@ -126,6 +131,7 @@ export function DecathlonPage(): ReactElement {
         data-media-placement={theme.mediaPlacement}
         data-surface-mood={theme.surfaceMood}
         data-simplify-step={simplifyStep}
+        style={typography.style}
       >
         <PackOriginBanner />
         <DecathlonToolbar
@@ -141,6 +147,7 @@ export function DecathlonPage(): ReactElement {
           onSpeak={() => speakText(`${t(product.name)}. ${displayedText}`)}
           t={t}
         />
+        <TypographyControls typography={typography} />
 
         <div className={styles.banner}>
           <span className={styles.badge}>{t(`Expédition Namib · ${WEAR_LABELS[theme.wearZone]}`)}</span>
@@ -185,14 +192,18 @@ export function DecathlonPage(): ReactElement {
         </div>
 
         {readingMode === 'standard' ? (
-          <SecondaryModules
-            product={product}
-            model={model}
-            level={level}
-            activeSpecId={activeSpecId}
-            onSelectSpec={setActiveSpecId}
-            t={t}
-          />
+          <>
+            <SecondaryModules
+              product={product}
+              model={model}
+              level={level}
+              activeSpecId={activeSpecId}
+              onSelectSpec={setActiveSpecId}
+              t={t}
+            />
+            <GravelGeometry product={product} selectedSize={selection.sku.size} t={t} />
+            <SecondLifePanel productId={product.id} t={t} />
+          </>
         ) : null}
       </section>
     </AppShell>
