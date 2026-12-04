@@ -3,6 +3,7 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { AccessPage } from './features/account-lifecycle/components/AccessPage.tsx'
 import { connectBrowserClient } from './features/account-lifecycle/create-client.ts'
 import { isAccessRoute } from './features/account-lifecycle/route.ts'
+import { ChangelogPage } from './features/changelog/components/ChangelogPage.tsx'
 import { JourneyPathView } from './features/namib-pulse/components/JourneyPathView.tsx'
 import { StarCommandLiveView } from './features/namib-pulse/components/StarCommandLiveView.tsx'
 import { WatchTwinView } from './features/namib-pulse/components/WatchTwinView.tsx'
@@ -29,6 +30,14 @@ function App() {
 
   if (isAccessRoute(pathname)) {
     return <AccessPage connect={connectBrowserClient} />
+  }
+
+  if (isRoute(pathname, '/log')) {
+    return (
+      <ErrorBoundary label="Journal des déploiements">
+        <ChangelogPage />
+      </ErrorBoundary>
+    )
   }
 
   if (isRoute(pathname, '/montre')) {

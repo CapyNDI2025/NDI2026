@@ -37,22 +37,47 @@
   background-color: var(--surface-hover);
 }
 
-.current .marker {
+.current .marker,
+.waiting .marker {
   border-color: var(--accent);
   color: var(--accent);
 }
 
-.blocked .marker {
-  border-color: var(--danger, var(--accent));
-  color: var(--danger, var(--accent));
+.waiting .marker {
+  border-style: dashed;
 }
 
-.blocked .label {
+.paused {
+  --step-tone: var(--warning, var(--accent));
+}
+
+.rejected {
+  --step-tone: var(--danger, var(--accent));
+}
+
+.paused .marker,
+.rejected .marker {
+  border-color: var(--step-tone);
+  color: var(--step-tone);
+}
+
+.paused .label,
+.rejected .label {
   font-weight: 600;
+}
+
+.paused .state,
+.rejected .state {
+  color: var(--step-tone);
 }
 
 .label {
   font-weight: 500;
+}
+
+.state {
+  font-weight: 400;
+  color: var(--text-muted);
 }
 
 .time {

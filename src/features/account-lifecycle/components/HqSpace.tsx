@@ -28,6 +28,8 @@ interface HqSpaceProps {
   readonly onAction: (accountId: string, event: LifecycleEvent) => Promise<boolean>
   readonly onAdvanceClock: (ms: number) => void
   readonly onResetClock: () => void
+  /** Remise à zéro de la démo, confirmée dans l'horloge : renvoie `true` si elle a abouti. */
+  readonly onResetDemo: () => Promise<boolean>
 }
 
 function formatMissionDate(iso: string): string {
@@ -69,6 +71,7 @@ export function HqSpace({
   onAction,
   onAdvanceClock,
   onResetClock,
+  onResetDemo,
 }: HqSpaceProps) {
   const [pickedId, setPickedId] = useState<string | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -126,6 +129,7 @@ export function HqSpace({
                 account={selected}
                 available={availableEvents(selected, actor)}
                 busy={busy}
+                focusAfterAction={headingRef}
                 onAction={(event) => onAction(selected.id, event)}
               />
               <ClosurePanel
@@ -146,7 +150,7 @@ export function HqSpace({
         </section>
         <section className={shared.stack} aria-label="Outils du QG">
           {staffMember.role === 'admin' && (
-            <DemoClock now={now} onAdvance={onAdvanceClock} onReset={onResetClock} />
+            <DemoClock now={now} onAdvance={onAdvanceClock} onReset={onResetClock} onResetDemo={onResetDemo} />
           )}
           <Inbox notifications={inbox} />
         </section>

@@ -7,6 +7,7 @@ import {
 } from './notifications.ts'
 import { completeStep } from './onboarding.ts'
 import { dueClosures, dueReminders, markReminderSent } from './schedule.ts'
+import { seedState } from './seed.ts'
 import type {
   AccessRequest,
   Account,
@@ -262,4 +263,9 @@ export function bootstrapState(seed: LifecycleState, ids: IdSource, now: number)
     seed,
     seed.accounts.flatMap((account) => announce(account, seed.staff, ids, now)),
   )
+}
+
+/** Démo remise à neuf à l'heure réelle `now` : données de démonstration, leur boîte de réception, horloge au présent. */
+export function resetDemo(ids: IdSource, now: number): LifecycleState {
+  return bootstrapState(seedState(now), ids, now)
 }

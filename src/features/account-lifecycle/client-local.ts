@@ -80,5 +80,9 @@ export function createLocalClient({ store, ids, realNow }: LocalClientOptions): 
     resetClock: async (userId) => {
       asAdmin(userId, engine.resetClock)
     },
+    /** L'état de démo neuf remplace celui du store, qui l'écrit et l'annonce aux autres onglets. */
+    resetDemo: async (userId) => {
+      asAdmin(userId, () => engine.resetDemo(ids, realNow()))
+    },
   }
 }

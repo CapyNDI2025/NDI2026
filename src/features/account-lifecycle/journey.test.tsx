@@ -1,7 +1,7 @@
 import { within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
-import { confirmWithReason } from '../../test/lifecycle-actions.ts'
+import { confirmWithReason, pasteInto } from '../../test/lifecycle-actions.ts'
 import { makeRequest } from '../../test/lifecycle-fixtures.ts'
 import {
   closeTabs,
@@ -35,7 +35,7 @@ describe('Jour 1 → Dernier jour, through the /acces page', () => {
   afterEach(closeTabs)
 
   it('takes a newcomer through the three request steps, past a validation error, to a tracking id', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const tab = await openTab('demandeur')
     expect(tab.getByRole('alert')).toBeEmptyDOMElement()
     await user.click(tab.getByRole('button', { name: 'Demander un accès' }))
@@ -48,14 +48,16 @@ describe('Jour 1 → Dernier jour, through the /acces page', () => {
     await fillRequest(tab, user, NEWCOMER, () => expectLabelledControls(form))
     expect(await tab.findByRole('heading', { name: 'Demande envoyée, Zoé !' })).toBeInTheDocument()
     expect(tab.getByText(/^demandeur-\d+$/)).toBeInTheDocument()
-  })
+    // Parcours complet de bout en bout : une douzaine de requêtes par rôle (~0,4 s chacune à 0,25 CPU), ~5 s mesurés
+    // sur un CPU saturé. Marge locale, comme pour les deux parcours suivants, sans toucher au délai global.
+  }, 15_000)
 
   it('lets HQ pause with a mandatory reason, resume and approve while the requester follows, then onboards them', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const tab = await openTab('demandeur')
     await requestAccess(tab, user, NEWCOMER)
     await user.click(await tab.findByRole('button', { name: 'Suivre ma demande' }))
-    expect(currentStep(tab)).toHaveTextContent('Examen par le QG : en cours')
+    expect(currentStep(tab)).toHaveTextContent('Examen par le QG : en attente de prise en charge')
 
     await switchTo(tab, user, 'Camille Durand')
     await openInQueue(tab, user, 'À traiter', NEWCOMER.fullName)
@@ -64,12 +66,12 @@ describe('Jour 1 → Dernier jour, through the /acces page', () => {
     await user.click(tab.getByRole('button', { name: 'Confirmer' }))
     const reason = tab.getByLabelText('Motif de la mise en pause')
     expect(reason).toHaveAccessibleDescription('Indiquez un motif avant de confirmer.')
-    await user.type(reason, PAUSE_REASON)
+    await pasteInto(user, reason, PAUSE_REASON)
     await user.click(tab.getByRole('button', { name: 'Confirmer' }))
 
     await switchTo(tab, user, NEWCOMER.fullName)
     expect(trackerOf(tab).getByText(`Motif : ${PAUSE_REASON}`)).toBeInTheDocument()
-    expect(currentStep(tab)).toHaveTextContent('Examen par le QG : bloqué')
+    expect(currentStep(tab)).toHaveTextContent('Examen par le QG : en pause, reprise possible')
 
     await switchTo(tab, user, 'Camille Durand')
     await openInQueue(tab, user, 'En pause', NEWCOMER.fullName)
@@ -85,7 +87,7 @@ describe('Jour 1 → Dernier jour, through the /acces page', () => {
     const inbox = memberInbox(tab)
     expect(inbox.getByRole('heading', { name: 'Boîte de réception 5' })).toBeInTheDocument()
     for (const subject of [
-      "Compte activé : récapitulatif d'activation",
+      "Récapitulatif d'activation : Zoé Lefèvre",
       'Votre demande reprend',
       'Votre demande est en pause',
       "Votre demande est en cours d'examen",
@@ -102,7 +104,7 @@ describe('Jour 1 → Dernier jour, through the /acces page', () => {
   }, 20_000)
 
   it('lets HQ refuse a pending request with a reason that the requester reads when signing back in', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const tab = await openTab('qg')
     await loginAs(tab, user, 'Camille Durand')
     await openInQueue(tab, user, 'À traiter', 'Noé Petit')
@@ -110,7 +112,7 @@ describe('Jour 1 → Dernier jour, through the /acces page', () => {
 
     await switchTo(tab, user, 'Noé Petit')
     expect(trackerOf(tab).getByText(`Motif : ${REFUSAL_REASON}`)).toBeInTheDocument()
-    expect(currentStep(tab)).toHaveTextContent('Compte validé : bloqué')
+    expect(currentStep(tab)).toHaveTextContent('Validation du compte : refusée, décision définitive')
     expect(memberInbox(tab).getByText('Votre demande est refusée')).toBeInTheDocument()
   })
 })
