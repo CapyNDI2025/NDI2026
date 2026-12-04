@@ -7,7 +7,7 @@ describe('explorerLinks', () => {
     const state = createInitialPulseState('2026-12-04T03:00:00.000Z')
 
     expect(explorerLinks(state).map(({ label, value }) => `${label} : ${value.replaceAll('\u00a0', ' ')}`)).toEqual([
-      'Énergie : Batteries 91 %',
+      'Énergie : Batteries du matériel 91 %',
       'Santé : 74 BPM',
       'Habitat : Camp 0/3',
       'Alimentation : Réserves 82 %',
@@ -27,7 +27,7 @@ describe('explorerLinks', () => {
     const values = explorerLinks(state).map((link) => link.value)
 
     expect(values).toContain('Camp 2/3')
-    expect(values).toContain('Batteries 12\u00a0%')
+    expect(values).toContain('Batteries du matériel 12\u00a0%')
   })
 })
 

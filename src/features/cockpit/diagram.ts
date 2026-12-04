@@ -21,7 +21,7 @@ export function explorerLinks(state: NamibPulseState): readonly ExplorerLink[] {
   const battery = Math.min(...state.connectedGear.map((gear) => gear.batteryPct))
   const campDone = state.campTasks.filter((task) => task.checked).length
   return [
-    { id: 'energie', label: 'Énergie', value: `Batteries ${percent(battery)}`, icon: Zap, side: 'left', row: 1 },
+    { id: 'energie', label: 'Énergie', value: `Batteries du matériel ${percent(battery)}`, icon: Zap, side: 'left', row: 1 },
     { id: 'sante', label: 'Santé', value: `${watch.bpm}\u00a0BPM`, icon: HeartPulse, side: 'right', row: 1 },
     { id: 'habitat', label: 'Habitat', value: `Camp ${campDone}/${state.campTasks.length}`, icon: Tent, side: 'left', row: 2 },
     { id: 'alimentation', label: 'Alimentation', value: `Réserves ${percent(watch.energyPct)}`, icon: Utensils, side: 'right', row: 2 },
