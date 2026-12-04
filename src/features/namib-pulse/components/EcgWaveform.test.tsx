@@ -11,7 +11,7 @@ describe('EcgWaveform', () => {
   it('scrolls one beat per heartbeat and colours the trace by threshold', () => {
     const { rerender } = render(<EcgWaveform bpm={72} />)
     expect(trace(72).path?.style.stroke).toBe('var(--namib-green)')
-    expect(trace(72).group?.style.animationDuration).toBe('0.86s')
+    expect(trace(72).group?.style.animationDuration).toBe('0.8s')
 
     rerender(<EcgWaveform bpm={112} />)
     expect(trace(112).path?.style.stroke).toBe('var(--namib-amber)')
