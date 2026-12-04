@@ -47,7 +47,7 @@ export function AccessPage({ connect }: { readonly connect: () => Promise<Lifecy
               <h1 className={styles.title}>Jour 1 → Dernier jour</h1>
               <p className={`${shared.muted} ${styles.lead}`}>
                 Un compte, de la demande à la fermeture. Vous écrivez au QG, Camille valide votre accès, vous cochez profil,
-                équipement, contact d'urgence et visite du cockpit, puis vous fixez votre date de départ et le sort de vos données.
+                équipement, contact d'urgence, montre et check-list, puis vous fixez votre date de départ et le sort de vos données.
               </p>
             </div>
             <ErrorBoundary label="Accès expédition">
