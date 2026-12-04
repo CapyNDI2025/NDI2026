@@ -53,6 +53,45 @@ NamibPulse accompagne un explorateur seul pendant 121 jours dans le désert du N
 - **Données** : SQLite intégré (`node:sqlite`), requêtes préparées et migrations versionnées, dans le volume `/app/data`. Si l'API ne répond pas, `/acces` bascule sur une démo locale dans le navigateur.
 - **Livraison** : `Dockerfile.prod` (Node 22 alpine épinglé par digest, utilisateur non-root `node`, `HEALTHCHECK`). Chaque push sur `main` relance `npm run check` et l'audit des dépendances, puis publie l'image sur GHCR (`latest` et `sha-<commit>`). Watchtower sur le VPS, ou une tâche cron sur l'instance de test, la met en ligne : voir [DEPLOY.md](DEPLOY.md).
 
+## Tester l'application
+
+### Lancer en local
+
+```bash
+docker compose up
+```
+
+L'application est servie sur <http://localhost:5173> (service `web`, qui attend que l'API soit saine). Les écrans `/`, `/montre`, `/hq`, `/acces` et `/log` sont décrits dans [Les écrans](#les-écrans). L'image de production est publiée sur GHCR à chaque push sur `main` : voir [DEPLOY.md](DEPLOY.md). L'instance de test n'est joignable que depuis le tailnet de l'équipe.
+
+### Comptes de test de `/acces`
+
+Aucun mot de passe : on choisit son identité sur l'écran « Connexion ». Source : `src/features/account-lifecycle/seed.ts`.
+
+| Rôle | Compte | Identifiant | État de départ |
+|---|---|---|---|
+| QG : administration | Camille Durand | `staff-admin` | Valide, met en pause, refuse ; seule à voir l'horloge de démo |
+| Membre actif | Léa Martin | `lea.martin` | Compte actif |
+| Chef de mission | Sacha Morel | `staff-lead` | Peut programmer ou annuler une fermeture |
+| Demande en attente | Noé Petit | `demo-pending` | Envoyée il y a 2 h |
+| Demande en pause | Inès Roux | `demo-paused` | Motif : « Balise GPS en rupture : commande lancée » |
+
+### Parcours express « Jour 1 → Dernier jour »
+
+1. **Demande** : sur `/acces`, « Demander un accès », remplir les 3 étapes (« Suivant »), puis « Envoyer la demande ».
+2. **Prise en charge et pause** : connecté en Camille Durand, « Prendre en charge », puis « Mettre en pause ». Saisir un motif, puis « Confirmer ».
+3. **Validation** : « Reprendre », puis « Valider ». Le récapitulatif d'activation s'affiche.
+4. **Fermeture programmée** : « Programmer la fermeture » (au moins 3 jours à l'avance), avec la durée de conservation de son choix.
+5. **Horloge de démo** : en Camille Durand, « +3 jours », puis « +1 jour » jusqu'à la date de fermeture.
+
+Pour repartir de zéro : « Réinitialiser la démo », puis « Confirmer la réinitialisation ».
+
+### Où lire la démarche qualité
+
+- [docs/defis/jour1-dernier-jour.md](docs/defis/jour1-dernier-jour.md) : choix de conception, parcours couvert, preuves de qualité.
+- [KAIZEN.md](KAIZEN.md) : le journal d'amélioration continue.
+- `/log` : ce que chaque merge sur `main` a mis en ligne. Le journal est généré au build de production ; en local, la page affiche « Journal indisponible pour cette version ».
+- Classement Toyota : <https://haingue.github.io/nuitdelinfo2026/>.
+
 ## Stack & Chaîne Qualité
 
 - **Environnement unifié** : Docker (`node:22.23.5-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a` en dev pour la parité exacte avec la Quality Factory Toyota, image Node non-root en prod).
