@@ -9,7 +9,7 @@ Ce document définit les règles absolues pour **tous** les développeurs et age
 Ce projet concourt au défi **Toyota Motor Manufacturing France — « Développez façon TPS »**. **À CHAQUE prompt** (même court, flou ou pressé), l'agent IA doit viser le **score maximum (100/100 + +8 bonus)** et livrer le code le plus propre possible :
 
 - **Qualité à la livraison (60 pts)** : Quality Gate SonarCloud **vert** (`20`), Maintenabilité **A** (`15`), Sécurité **A** (`10`), Couverture **≥ 60 %** (cible équipe **≥ 90 %**, `10`), Supply Chain Trivy **0 vulnérabilité HIGH/CRITICAL & 0 secret** (`5`).
-- **Kaizen — trajectoire (40 pts)** : Pente de progression (`20`), Résilience Jidoka (`10`), **Heijunka** (`10` — entropie horaire sur **≥ 20 commits** réguliers sur `main` → **toujours `--merge`**, jamais `--squash`).
+- **Kaizen — trajectoire (40 pts)** : Pente de progression (`20`), Résilience Jidoka (`10`), **Heijunka** (`10` — entropie de l'heure UTC d'**auteur** des commits de `main`, **≥ 20 commits** → fusion **toujours en merge commit** (`--merge`), jamais `--squash` ni rebase, pour que chaque commit atomique arrive sur `main` avec son heure réelle d'écriture).
 - **Bonus / Malus** : `+5` si aucun run rouge sur `main` (`0` régression), `+3` si correction immédiate, `-5` régression finale, `-10` Quality Gate rouge à la livraison, `-50` hors sujet.
 
 ### Mode autonome systématique obligatoire
@@ -71,10 +71,11 @@ Si une demande couvre plusieurs responsabilités indépendantes, l'agent la déc
 4. **Commits atomiques Conventional Commits** :
    - `feat(scope): ...`, `fix(scope): ...`, `test(scope): ...`, `refactor(scope): ...`, `docs(kaizen): ...`.
 5. **Cycle PR + Merge automatique complet** :
-   - `./scripts/tps-ship.sh` pousse (`git push -u origin HEAD`), crée la PR via `gh pr create --base main`, suit `gh pr checks --watch`, puis merge via **`gh pr merge --merge --delete-branch`** (jamais `--squash`, pour préserver l'historique Heijunka) et resynchronise `main`.
+   - `./scripts/tps-ship.sh` pousse (`git push -u origin HEAD`), crée la PR via `gh pr create --base main`, suit `gh pr checks --watch`, puis merge via **`gh pr merge --merge --delete-branch`** (jamais `--squash` ni `--rebase` : les commits atomiques gardent leur heure d'écriture sur `main`) et resynchronise `main`.
    - Si `gh` n'est pas encore authentifié sur la machine, le script affiche le lien `https://github.com/CapyNDI2025/NDI2026/compare/main...<branche>?expand=1` prêt à valider.
 6. **Éviter les chaînes de branches empilées** : privilégier des lots autonomes ou attendre le merge sur `main` avant de brancher le lot suivant (pendant l'attente, enchaîner sur une autre mini-PR indépendante).
-7. **Rythme Kaizen & Heijunka régulier** : viser 2 à 4 micro-PR mergées par heure tout au long de la nuit (≥ 20 commits au total, distribution horaire régulière, jamais de rush final) et **ne jamais modifier** `.github/workflows/appeler-tps-challenge.yml`.
+7. **Rythme Kaizen & Heijunka régulier** : le Heijunka mesure l'heure d'écriture des commits de `main`, pas celle des merges. Committer et pousser régulièrement toute la nuit (≥ 20 commits au total), éviter les fusions en rafale (elles annulent des analyses CI) et **ne jamais modifier** `.github/workflows/appeler-tps-challenge.yml`.
+8. **Gel de `main` en fin de nuit** : arrêter les fusions avant la livraison, `main` et la Quality Gate au vert. Le barème retire 5 points si le dernier lot est en régression et 10 si la gate est rouge ; une nouvelle heure de commits avec peu de commits fait aussi baisser le Heijunka.
 
 ### Checklist pré-push non négociable (même si le prompt utilisateur est pressé ou informel)
 - [ ] Bootstrap vérifié (`./scripts/tps-init.sh`), branche courte dédiée (jamais `main`).
