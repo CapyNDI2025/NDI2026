@@ -52,11 +52,9 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  /* Halo de lune discret centré sur la boussole (1200 px de contenu, 20 px de marge, icône de 24 px). */
-  background:
-    radial-gradient(circle at max(32px, calc(50% - 568px)) 32px, color-mix(in srgb, var(--cockpit-moon) 30%, transparent), transparent 80px),
-    linear-gradient(180deg, var(--cockpit-night) 40%, var(--cockpit-night-soft));
-  box-shadow: var(--cockpit-shadow);
+  /* Aplat nuit et filet clair : le bandeau se détache par le contraste, sans halo ni ombre portée. */
+  border-bottom: 1px solid color-mix(in srgb, var(--cockpit-on-dark) 12%, transparent);
+  background-color: var(--cockpit-night);
   color: var(--text);
   color-scheme: dark;
   font-family: var(--cockpit-font);
@@ -168,6 +166,11 @@
 
   .headerInner {
     padding-block-start: 10px;
+  }
+
+  /* Le slogan répète le titre des pages : sur téléphone, la marque seule suffit et le contenu remonte. */
+  .tagline {
+    display: none;
   }
 }
 

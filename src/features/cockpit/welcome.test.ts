@@ -23,7 +23,7 @@ describe('welcomeFor', () => {
 
   it('salue le visiteur connecté par son nom et accueille un visiteur anonyme', () => {
     expect(welcomeFor(visitor('lead')).greeting).toBe('Bonjour Sacha Morel')
-    expect(welcomeFor(null).greeting).toBe('Bienvenue au cockpit')
+    expect(welcomeFor(null).greeting).toBe('Léa marche, le QG veille.')
   })
 
   it('explique une demande en attente, un accès en pause et un compte refusé ou fermé', () => {

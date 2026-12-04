@@ -72,8 +72,8 @@ export function CockpitHome({ visitor, onNavigate }: CockpitHomeProps) {
             <section className={styles.axes} aria-labelledby="cockpit-axes">
               <h2 id="cockpit-axes" className={styles.heading}>Les axes du sujet</h2>
               <ul className={styles.tiles}>
-                {welcome.tiles.map((id, index) => (
-                  <li key={id} className={id === 'terminal' ? styles.wide : undefined} style={{ animationDelay: `${300 + index * 60}ms` }}>
+                {welcome.tiles.map((id) => (
+                  <li key={id} className={id === 'terminal' ? styles.wide : undefined}>
                     {id === 'terminal' ? (
                       <SatelliteTile />
                     ) : (
