@@ -55,8 +55,9 @@ describe('describeVitals', () => {
 })
 
 describe('namibClock', () => {
-  it('shows Namibian local time (UTC+2)', () => {
+  it('shows Namibian local time (UTC+2), from an ISO date or a timestamp', () => {
     expect(namibClock('2026-12-04T08:05:09.000Z')).toBe('10:05:09')
+    expect(namibClock(Date.parse('2026-12-04T08:05:09.000Z'))).toBe('10:05:09')
   })
 
   it('never shows "Invalid Date"', () => {
