@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
-/** En-têtes de sécurité appliqués à toutes les réponses (alignés sur `nginx.conf`). */
+/** En-têtes de sécurité (CSP, anti-framing, nosniff, referrer, permissions) appliqués à toutes les réponses. */
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
@@ -8,7 +8,7 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'Content-Security-Policy':
     "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; " +
-    "font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; " +
+    "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://contents.mediadecathlon.com; connect-src 'self'; " +
     "object-src 'none'; frame-ancestors 'none'; base-uri 'self';",
 }
 
@@ -47,13 +47,25 @@ export function sendJson(res: ServerResponse, status: number, body: unknown): vo
   sendText(res, status, JSON.stringify(body), 'application/json; charset=utf-8')
 }
 
-/** Répond avec le statut d'une `HttpError`, ou 500 sans divulguer le détail d'une erreur inattendue. */
+/** Méthode et URL pour les journaux, entre guillemets JSON : aucun saut de ligne ne peut y être injecté. */
+function requestLine(res: ServerResponse): string {
+  return JSON.stringify(`${res.req.method} ${res.req.url}`)
+}
+
+/**
+ * Répond avec le statut d'une `HttpError`, ou 500 sans divulguer le détail d'une erreur inattendue,
+ * journalisée avec la méthode et l'URL. En-têtes déjà partis : la réponse est coupée.
+ */
 export function sendError(res: ServerResponse, error: unknown): void {
-  if (error instanceof HttpError) {
+  if (error instanceof HttpError && !res.headersSent) {
     sendJson(res, error.status, { error: error.message })
     return
   }
-  console.error('[server] erreur inattendue', error)
+  console.error(`[server] erreur inattendue sur ${requestLine(res)}`, error)
+  if (res.headersSent) {
+    res.destroy()
+    return
+  }
   sendJson(res, 500, { error: 'Erreur interne du serveur' })
 }
 

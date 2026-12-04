@@ -36,13 +36,14 @@ function entry(to: Account['status'], note: string | null = null) {
 const closure = { closeAt: NOW + 5 * 86_400_000, retention: 'standard', reminderSentAt: null } as const
 
 const MARK_DONE = /^Marquer « .+ » comme fait$/
+const CARD = { name: /^Carte d'expédition de Léa Martin, identifiant lea\.martin,/ }
 
 describe('MemberSpace', () => {
   it('greets the member with the first name, role and status', () => {
     setup(makeAccount())
     expect(screen.getByRole('heading', { level: 2, name: 'Bonjour Léa' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Bonjour Léa' })).toHaveTextContent('Explorateur ou exploratrice')
-    expect(screen.getByRole('region', { name: 'Bonjour Léa' })).toHaveTextContent('Demande envoyée')
+    expect(screen.getByRole('region', { name: 'Bonjour Léa' })).toHaveTextContent('En attente de prise en charge')
   })
 
   it('shows tracker and inbox but no onboarding for a submitted request', () => {
@@ -51,6 +52,7 @@ describe('MemberSpace', () => {
     expect(screen.getByText('Demande bien reçue')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: MARK_DONE })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Programmer/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', CARD)).not.toBeInTheDocument()
   })
 
   it('shows the pause reason', () => {
@@ -63,6 +65,7 @@ describe('MemberSpace', () => {
     expect(screen.getByRole('heading', { name: 'Votre compte est actif' })).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Prise en main' })).getAllByRole('button', { name: MARK_DONE })).not.toHaveLength(0)
     expect(screen.getByRole('button', { name: /Programmer/ })).toBeInTheDocument()
+    expect(screen.getByRole('img', CARD)).toBeInTheDocument()
     const user = userEvent.setup()
     const buttons = screen.getAllByRole('button', { name: MARK_DONE })
     expect(buttons[0]).toBeDefined()

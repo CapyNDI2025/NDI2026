@@ -12,8 +12,10 @@ import { commandsFooter, menuLines } from './menu.ts'
 const STEP_MARKS: Readonly<Record<TrackerStepState, readonly [string, Tone]>> = {
   done: ['[✓]', 'mint'],
   current: ['[▸]', 'sun'],
+  waiting: ['[…]', 'sky'],
+  paused: ['[‖]', 'sun'],
+  rejected: ['[✗]', 'alert'],
   upcoming: ['[ ]', 'muted'],
-  blocked: ['[✗]', 'alert'],
 }
 const HISTORY_SIZE = 8
 const TEXT_WIDTH = 64

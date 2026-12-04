@@ -40,4 +40,18 @@ describe('AppShell', () => {
 
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
+
+  it('renders the main navigation with the current page when given', () => {
+    render(<AppShell current="log">Contenu</AppShell>)
+
+    const nav = screen.getByRole('navigation', { name: 'Navigation principale' })
+    expect(screen.getByRole('banner')).toContainElement(nav)
+    expect(screen.getByRole('link', { current: 'page' })).toHaveAccessibleName('Journal')
+  })
+
+  it('omits the main navigation when no current page is given', () => {
+    render(<AppShell>Contenu</AppShell>)
+
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+  })
 })

@@ -1,7 +1,13 @@
-import { applyEvent, createAccount } from './machine.ts'
-import { notificationForEvent, notificationForSubmission, reminderNotification } from './notifications.ts'
+import { applyEvent, createAccount, makeLogin, uniqueLogin } from './machine.ts'
+import {
+  notificationForAcknowledgement,
+  notificationForEvent,
+  notificationForSubmission,
+  reminderNotification,
+} from './notifications.ts'
 import { completeStep } from './onboarding.ts'
 import { dueClosures, dueReminders, markReminderSent } from './schedule.ts'
+import { seedState } from './seed.ts'
 import type {
   AccessRequest,
   Account,
@@ -88,6 +94,15 @@ function locate(state: LifecycleState, accountId: string, userId: string): Targe
   return account ? { actor, account } : 'not_found'
 }
 
+/**
+ * Identifiant de l'approbation : celui du nom, suffixé s'il est déjà porté par un autre compte,
+ * quel que soit son statut (un compte fermé garde le sien tant que ses données existent).
+ */
+function withUniqueLogin(state: LifecycleState, account: Account): Account {
+  const taken = new Set(state.accounts.flatMap((other) => (other.id === account.id || other.login === null ? [] : [other.login])))
+  return { ...account, login: uniqueLogin(makeLogin(account.request.fullName), taken) }
+}
+
 function transition(
   state: LifecycleState,
   { actor, account }: Target,
@@ -99,8 +114,9 @@ function transition(
   if (!result.ok) {
     return { state, error: result.error }
   }
-  const notification = notificationForEvent(event, result.value, state.staff, ids.next(), now)
-  return { state: withNotifications(withAccount(state, result.value), [notification]), error: null }
+  const updated = event.type === 'approve' ? withUniqueLogin(state, result.value) : result.value
+  const notification = notificationForEvent(event, updated, state.staff, ids.next(), now)
+  return { state: withNotifications(withAccount(state, updated), [notification]), error: null }
 }
 
 function sendReminder(state: LifecycleState, account: Account, ids: IdSource, now: number): LifecycleState {
@@ -133,11 +149,10 @@ function announce(account: Account, staff: readonly StaffMember[], ids: IdSource
   }
   const at = arrival?.at ?? now
   const id = ids.next()
-  return [
-    announcement === 'submission'
-      ? notificationForSubmission(account, staff, id, at)
-      : notificationForEvent(announcement, account, staff, id, at),
-  ]
+  if (announcement === 'submission') {
+    return [notificationForSubmission(account, staff, id, at), notificationForAcknowledgement(account, ids.next(), at)]
+  }
+  return [notificationForEvent(announcement, account, staff, id, at)]
 }
 
 /** Heure de la démo : heure réelle décalée par le voyage dans le temps. */
@@ -154,7 +169,7 @@ export function resolveActor(state: LifecycleState, userId: string): Actor | nul
   return findAccount(state, userId) ? { id: userId, role: 'member' } : null
 }
 
-/** Nouvelle demande : consomme trois identifiants (compte, entrée d'historique, notification aux admins). */
+/** Nouvelle demande : consomme quatre identifiants (compte, entrée d'historique, notifications aux admins et au demandeur). */
 export function submitRequest(
   state: LifecycleState,
   request: AccessRequest,
@@ -164,8 +179,11 @@ export function submitRequest(
   const accountId = ids.next()
   const actor: Actor = { id: accountId, role: 'member' }
   const account = createAccount(request, accountId, { now, actor, entryId: ids.next() })
-  const notification = notificationForSubmission(account, state.staff, ids.next(), now)
-  return { state: withNotifications({ ...state, accounts: [...state.accounts, account] }, [notification]), accountId }
+  const notifications = [
+    notificationForSubmission(account, state.staff, ids.next(), now),
+    notificationForAcknowledgement(account, ids.next(), now),
+  ]
+  return { state: withNotifications({ ...state, accounts: [...state.accounts, account] }, notifications), accountId }
 }
 
 /** Applique un événement au nom de `userId`, puis ajoute la notification correspondante. */
@@ -245,4 +263,9 @@ export function bootstrapState(seed: LifecycleState, ids: IdSource, now: number)
     seed,
     seed.accounts.flatMap((account) => announce(account, seed.staff, ids, now)),
   )
+}
+
+/** Démo remise à neuf à l'heure réelle `now` : données de démonstration, leur boîte de réception, horloge au présent. */
+export function resetDemo(ids: IdSource, now: number): LifecycleState {
+  return bootstrapState(seedState(now), ids, now)
 }

@@ -10,6 +10,7 @@ import {
   dispatch,
   inboxFor,
   resetClock,
+  resetDemo,
   resolveActor,
   submitRequest,
   tick,
@@ -113,7 +114,7 @@ describe('currentTime and resolveActor', () => {
 })
 
 describe('submitRequest', () => {
-  it('creates a submitted account owned by the applicant and alerts the admins', () => {
+  it('creates a submitted account owned by the applicant, alerts the admins and acknowledges receipt', () => {
     const { state, accountId } = submitRequest(frozenState({ accounts: [] }), makeRequest(), counter(), NOW)
 
     expect(accountId).toBe('id-1')
@@ -123,6 +124,7 @@ describe('submitRequest', () => {
     ])
     expect(state.notifications).toEqual([
       expect.objectContaining({ id: 'id-3', at: NOW, kind: 'request_received', accountId, to: [ADMIN.id] }),
+      expect.objectContaining({ id: 'id-4', at: NOW, kind: 'request_acknowledged', accountId, to: [accountId] }),
     ])
   })
 
@@ -166,6 +168,55 @@ describe('dispatch', () => {
       expect.objectContaining({ id: 'id-2', at: LATER, kind: 'review_started', to: [MEMBER_ID] }),
     ])
     expect(mixed.accounts[0]?.status).toBe('submitted')
+  })
+})
+
+function approveAll(state: LifecycleState, ids: readonly string[]): LifecycleState {
+  return ids.reduce((current, id) => unwrap(dispatch(current, id, APPROVE, ADMIN.id, counter(), LATER)), state)
+}
+
+function recapLines(state: LifecycleState, id: string): readonly string[] {
+  return state.notifications.find((item) => item.kind === 'activation_recap' && item.accountId === id)?.lines ?? []
+}
+
+describe('login uniqueness on approval', () => {
+  const namesakes = frozenState({
+    accounts: ['a1', 'a2', 'a3'].map((id) => makeAccount({ id })),
+  })
+
+  it('gives namesakes lea.martin, lea.martin2 then lea.martin3, and the recap shows the final login', () => {
+    const next = approveAll(namesakes, ['a1', 'a2', 'a3'])
+
+    expect(next.accounts.map((account) => account.login)).toEqual(['lea.martin', 'lea.martin2', 'lea.martin3'])
+    expect(recapLines(next, 'a3')).toContain('Identifiant : lea.martin3')
+  })
+
+  it('keeps a login that is already unique', () => {
+    const next = approveAll(frozenState({ accounts: [makeAccount({ request: makeRequest({ fullName: 'Noé Petit' }) }), active({ id: OTHER_ID })] }), [MEMBER_ID])
+
+    expect(accountOf(next).login).toBe('noe.petit')
+  })
+
+  it('never reuses the login of a closed account', () => {
+    const closed = makeAccount({ id: 'old', status: 'closed', login: 'lea.martin' })
+    const next = approveAll(frozenState({ accounts: [closed, makeAccount()] }), [MEMBER_ID])
+
+    expect(accountOf(next).login).toBe('lea.martin2')
+  })
+
+  it('makes the fallback login unique too', () => {
+    const nameless = makeRequest({ fullName: '李 明' })
+    const accounts = ['a1', 'a2'].map((id) => makeAccount({ id, request: nameless }))
+    const next = approveAll(frozenState({ accounts }), ['a1', 'a2'])
+
+    expect(next.accounts.map((account) => account.login)).toEqual(['membre', 'membre2'])
+  })
+
+  it('avoids the demo member login', () => {
+    const demo = seedState(NOW)
+    const next = approveAll({ ...demo, accounts: [...demo.accounts, makeAccount()] }, [MEMBER_ID])
+
+    expect(accountOf(next).login).toBe('lea.martin2')
   })
 })
 
@@ -327,9 +378,10 @@ describe('bootstrapState', () => {
     expect(state.notifications).toEqual([
       expect.objectContaining({ id: 'id-1', at: activatedAt, kind: 'activation_recap', to: [MEMBER_ID, ADMIN.id, LEAD.id] }),
       expect.objectContaining({ id: 'id-2', at: NOW, kind: 'request_received', accountId: 'pending', to: [ADMIN.id] }),
-      expect.objectContaining({ id: 'id-3', at: pausedAt, kind: 'request_paused', accountId: 'paused', to: ['paused'] }),
+      expect.objectContaining({ id: 'id-3', at: NOW, kind: 'request_acknowledged', accountId: 'pending', to: ['pending'] }),
+      expect.objectContaining({ id: 'id-4', at: pausedAt, kind: 'request_paused', accountId: 'paused', to: ['paused'] }),
     ])
-    expect(state.notifications[2]?.lines.join(' ')).toContain(PAUSE_REASON)
+    expect(state.notifications[3]?.lines.join(' ')).toContain(PAUSE_REASON)
     expect(state.accounts).toBe(seed.accounts)
     expect(parseState(state)).toEqual(state)
   })
@@ -358,12 +410,19 @@ describe('bootstrapState', () => {
     [LEAD.id, ['activation_recap']],
     ['demo-member', ['activation_recap']],
     ['demo-paused', ['request_paused']],
-    ['demo-pending', []],
+    ['demo-pending', ['request_acknowledged']],
   ])('fills the inbox of %s from the demo seed', (userId, kinds) => {
     const state = bootstrapState(deepFreeze(seedState(NOW)), counter(), NOW)
 
     expect(kindsOf(inboxFor(state, userId))).toEqual(kinds)
     expect(parseState(state)).toEqual(state)
+  })
+})
+
+describe('resetDemo', () => {
+  it('rebuilds the seeded demo and its inbox at the given time, with the clock back to the present', () => {
+    expect(resetDemo(counter(), LATER)).toEqual(bootstrapState(seedState(LATER), counter(), LATER))
+    expect(resetDemo(counter(), LATER).clockOffsetMs).toBe(0)
   })
 })
 
@@ -410,6 +469,7 @@ describe('full journey', () => {
       'request_resumed',
       'request_paused',
       'review_started',
+      'request_acknowledged',
     ])
     expect(kindsOf(inboxFor(closed, ADMIN.id))).toEqual([...sharedWithStaff, 'request_received'])
 

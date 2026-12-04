@@ -6,8 +6,10 @@ import { ReasonForm } from './ReasonForm.tsx'
 function setup() {
   const onConfirm = vi.fn<(reason: string) => void>()
   const onCancel = vi.fn<() => void>()
-  render(<ReasonForm title="Motif du refus" onConfirm={onConfirm} onCancel={onCancel} />)
-  return { onConfirm, onCancel, user: userEvent.setup(), field: screen.getByLabelText('Motif du refus') }
+  const view = render(<ReasonForm title="Motif du refus" onConfirm={onConfirm} onCancel={onCancel} />)
+  const setBusy = (busy: boolean) =>
+    view.rerender(<ReasonForm title="Motif du refus" busy={busy} onConfirm={onConfirm} onCancel={onCancel} />)
+  return { onConfirm, onCancel, setBusy, user: userEvent.setup(), field: screen.getByLabelText('Motif du refus') }
 }
 
 describe('ReasonForm', () => {
@@ -19,6 +21,28 @@ describe('ReasonForm', () => {
     expect(field).not.toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByText('(obligatoire)')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Confirmer' })).toBeEnabled()
+  })
+
+  it('disables Confirmer while sending, then gives the focus back to the kept reason after a failure', async () => {
+    const { setBusy, user, field } = setup()
+
+    await user.type(field, 'Dossier incomplet')
+    await user.click(screen.getByRole('button', { name: 'Confirmer' }))
+    setBusy(true)
+    expect(screen.getByRole('button', { name: 'Confirmer' })).toBeDisabled()
+
+    setBusy(false)
+    expect(field).toHaveFocus()
+    expect(field).toHaveValue('Dossier incomplet')
+  })
+
+  it('leaves the focus alone when another action ends', async () => {
+    const { setBusy, user } = setup()
+
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    setBusy(true)
+    setBusy(false)
+    expect(screen.getByRole('button', { name: 'Annuler' })).toHaveFocus()
   })
 
   it('explains an empty or blank reason, links the error and refocuses the field', async () => {

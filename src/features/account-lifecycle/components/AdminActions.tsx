@@ -17,7 +17,12 @@ const REASON_FIELD_LABELS: Readonly<Record<ReasonEventType, string>> = {
 interface AdminActionsProps {
   readonly account: Account
   readonly available: readonly LifecycleEventType[]
-  readonly onAction: (event: LifecycleEvent) => void
+  /** Une action est en cours : les boutons sont désactivés. */
+  readonly busy?: boolean
+  /** Reçoit le focus après une action : la section disparaît quand plus aucune action n'est possible. */
+  readonly focusAfterAction: RefObject<HTMLElement | null>
+  /** Renvoie `true` si l'action a abouti : le formulaire de motif ne se ferme qu'à ce moment-là. */
+  readonly onAction: (event: LifecycleEvent) => Promise<boolean>
 }
 
 interface PendingReason {
@@ -32,11 +37,12 @@ function isReasonEvent(type: ReviewEventType): type is ReasonEventType {
 interface ActionButtonsProps {
   readonly types: readonly ReviewEventType[]
   readonly openType: ReasonEventType | null
+  readonly busy?: boolean
   readonly triggers: RefObject<Partial<Record<ReviewEventType, HTMLButtonElement | null>>>
   readonly onClick: (type: ReviewEventType) => void
 }
 
-function ActionButtons({ types, openType, triggers, onClick }: ActionButtonsProps) {
+function ActionButtons({ types, openType, busy, triggers, onClick }: ActionButtonsProps) {
   return (
     <div className={shared.row}>
       {types.map((type) => (
@@ -48,6 +54,7 @@ function ActionButtons({ types, openType, triggers, onClick }: ActionButtonsProp
           type="button"
           className={`${shared.button} ${type === 'approve' ? shared.primary : ''}`}
           aria-expanded={isReasonEvent(type) ? openType === type : undefined}
+          disabled={busy}
           onClick={() => onClick(type)}
         >
           {EVENT_LABELS[type]}
@@ -57,9 +64,12 @@ function ActionButtons({ types, openType, triggers, onClick }: ActionButtonsProp
   )
 }
 
-function useReviewActions(account: Account, onAction: (event: LifecycleEvent) => void) {
+function useReviewActions(
+  account: Account,
+  onAction: AdminActionsProps['onAction'],
+  focusAfterAction: AdminActionsProps['focusAfterAction'],
+) {
   const [pending, setPending] = useState<PendingReason | null>(null)
-  const zone = useRef<HTMLHeadingElement>(null)
   const triggers = useRef<Partial<Record<ReviewEventType, HTMLButtonElement | null>>>({})
   const openType = pending?.accountId === account.id ? pending.type : null
 
@@ -68,8 +78,8 @@ function useReviewActions(account: Account, onAction: (event: LifecycleEvent) =>
       setPending({ accountId: account.id, type })
       return
     }
-    onAction({ type })
-    zone.current?.focus()
+    void onAction({ type })
+    focusAfterAction.current?.focus()
   }
 
   function cancel(type: ReasonEventType) {
@@ -77,30 +87,36 @@ function useReviewActions(account: Account, onAction: (event: LifecycleEvent) =>
     triggers.current[type]?.focus()
   }
 
-  function confirm(type: ReasonEventType, reason: string) {
-    setPending(null)
-    onAction({ type, reason })
-    zone.current?.focus()
+  /** En cas d'échec, le formulaire reste ouvert avec le motif saisi. */
+  async function confirm(type: ReasonEventType, reason: string) {
+    if (await onAction({ type, reason })) {
+      setPending(null)
+      focusAfterAction.current?.focus()
+    }
   }
 
-  return { zone, triggers, openType, handleClick, cancel, confirm }
+  return { triggers, openType, handleClick, cancel, confirm }
 }
 
-export function AdminActions({ account, available, onAction }: AdminActionsProps) {
-  const { zone, triggers, openType, handleClick, cancel, confirm } = useReviewActions(account, onAction)
+export function AdminActions({ account, available, busy, focusAfterAction, onAction }: AdminActionsProps) {
+  const { triggers, openType, handleClick, cancel, confirm } = useReviewActions(account, onAction, focusAfterAction)
   const visible = REVIEW_EVENTS.filter((type) => available.includes(type))
+  if (visible.length === 0) {
+    return null
+  }
 
   return (
     <div className={shared.stack}>
-      <h3 ref={zone} className={shared.srOnly} tabIndex={-1}>
-        Actions de revue
-      </h3>
-      <ActionButtons types={visible} openType={openType} triggers={triggers} onClick={handleClick} />
+      <h3 className={shared.srOnly}>Actions de revue</h3>
+      <ActionButtons types={visible} openType={openType} busy={busy} triggers={triggers} onClick={handleClick} />
       {openType !== null && (
         <ReasonForm
           key={openType}
           title={REASON_FIELD_LABELS[openType]}
-          onConfirm={(reason) => confirm(openType, reason)}
+          busy={busy}
+          onConfirm={(reason) => {
+            void confirm(openType, reason)
+          }}
           onCancel={() => cancel(openType)}
         />
       )}

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ADMIN, LEAD, makeAccount, makeRequest, NOW, STAFF } from '../../test/lifecycle-fixtures.ts'
 import { DAY_MS, ONBOARDING_STEP_IDS } from './config.ts'
 import {
+  notificationForAcknowledgement,
   notificationForEvent,
   notificationForSubmission,
   reminderNotification,
@@ -16,6 +17,7 @@ const scheduled = makeAccount({
   closure: { closeAt: CLOSE_AT, retention: 'extended', reminderSentAt: null },
 })
 const everyone = [account.id, ADMIN.id, LEAD.id]
+const SCHEDULE: LifecycleEvent = { type: 'schedule_closure', closeAt: CLOSE_AT, retention: 'extended' }
 const text = (lines: readonly string[]): string => lines.join('\n')
 
 describe('notificationForSubmission', () => {
@@ -23,6 +25,22 @@ describe('notificationForSubmission', () => {
     const n = notificationForSubmission(makeAccount(), STAFF, 'n1', NOW)
     expect(n).toMatchObject({ id: 'n1', at: NOW, kind: 'request_received', accountId: 'account-1', to: [ADMIN.id] })
     expect(text(n.lines)).toContain('Léa Martin')
+  })
+})
+
+describe('notificationForAcknowledgement', () => {
+  it('accuse réception au demandeur seul, en le nommant', () => {
+    const n = notificationForAcknowledgement(makeAccount(), 'n0', NOW)
+    expect(n).toMatchObject({
+      id: 'n0',
+      at: NOW,
+      kind: 'request_acknowledged',
+      accountId: 'account-1',
+      to: ['account-1'],
+      subject: 'Demande bien reçue',
+    })
+    expect(n.lines[0]).toBe('Bonjour Léa Martin,')
+    expect(text(n.lines)).toContain('Prochaine étape')
   })
 })
 
@@ -75,8 +93,7 @@ describe('notificationForEvent : membre, admins et chefs', () => {
   })
 
   it('fermeture programmée : date et conservation', () => {
-    const event: LifecycleEvent = { type: 'schedule_closure', closeAt: CLOSE_AT, retention: 'extended' }
-    const n = notificationForEvent(event, scheduled, STAFF, 'n4', NOW)
+    const n = notificationForEvent(SCHEDULE, scheduled, STAFF, 'n4', NOW)
     expect(n.kind).toBe('closure_scheduled')
     expect(n.to).toEqual(everyone)
     expect(text(n.lines)).toContain('14 décembre 2026')
@@ -98,6 +115,15 @@ describe('notificationForEvent : membre, admins et chefs', () => {
     expect(text(n.lines)).toContain('3 janvier 2027')
   })
 
+  it.each<[LifecycleEvent, string]>([
+    [{ type: 'approve' }, "Récapitulatif d'activation : Léa Martin"],
+    [SCHEDULE, 'Fermeture programmée : Léa Martin'],
+    [{ type: 'cancel_closure' }, 'Fermeture annulée : Léa Martin'],
+    [{ type: 'close' }, 'Compte fermé : Léa Martin'],
+  ])('%j : le sujet nomme le compte, « %s »', (event, subject) => {
+    expect(notificationForEvent(event, scheduled, STAFF, 'n', NOW).subject).toBe(subject)
+  })
+
   it('sans plan de fermeture, signale une échéance non précisée', () => {
     const n = notificationForEvent({ type: 'schedule_closure', closeAt: NOW, retention: 'standard' }, makeAccount(), STAFF, 'n', NOW)
     expect(text(n.lines)).toContain("L'échéance n'est pas encore précisée.")
@@ -113,6 +139,7 @@ describe('reminderNotification', () => {
   it('prévient membre, admins et chefs avec la date', () => {
     const n = reminderNotification(scheduled, STAFF, 'n7', NOW)
     expect(n).toMatchObject({ kind: 'closure_reminder', to: everyone, id: 'n7', at: NOW })
+    expect(n.subject).toBe('Rappel : fermeture de Léa Martin le 14 décembre 2026')
     expect(text(n.lines)).toContain('14 décembre 2026')
   })
 

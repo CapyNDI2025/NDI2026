@@ -39,6 +39,12 @@ export interface ChecklistItem {
   readonly checked: boolean
 }
 
+/** Pack item: essentials are required, extras only add weight. */
+export interface PackItem extends ChecklistItem {
+  readonly weightKg: number
+  readonly essential: boolean
+}
+
 export interface ConnectedGear {
   readonly id: 'watch' | 'radio' | 'rover'
   readonly label: string
@@ -68,6 +74,8 @@ export interface StepFeedback {
   readonly tone: 'success' | 'danger'
   readonly title: string
   readonly detail: string
+  /** Tick at which an automatic success closes the step sheet on its own. */
+  readonly closeAtTick?: number
 }
 
 export interface PulseEvent {
@@ -75,6 +83,13 @@ export interface PulseEvent {
   readonly timestamp: string
   readonly severity: 'info' | 'warning' | 'critical' | 'success'
   readonly message: string
+}
+
+/** Cap Erg crossing: ticks walked towards the beacon and the hazard waiting on the way. */
+export interface CrossingState {
+  readonly walkedTicks: number
+  readonly hazardAtTick: number | null
+  readonly hazard: EnvHazard
 }
 
 export interface NamibPulseState {
@@ -87,11 +102,12 @@ export interface NamibPulseState {
   readonly campTasks: readonly ChecklistItem[]
   readonly expeditionMode: ExpeditionMode
   readonly connectedGear: readonly ConnectedGear[]
-  readonly packItems: readonly ChecklistItem[]
+  readonly packItems: readonly PackItem[]
   readonly activeAlert: PulseAlert | null
   readonly envHazard: EnvHazard | null
   readonly deadMan: DeadManTimer
   readonly feedback: StepFeedback | null
+  readonly crossing: CrossingState
   readonly stats: RaidStats
   readonly headingLabel: string
   readonly gpsCoords: string

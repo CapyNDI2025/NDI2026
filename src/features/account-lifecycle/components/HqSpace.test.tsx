@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ADMIN, LEAD, NOW, makeAccount, makeRequest } from '../../../test/lifecycle-fixtures.ts'
 import { confirmWithReason } from '../../../test/lifecycle-actions.ts'
-import type { Account, LifecycleEvent, StaffMember } from '../types.ts'
+import type { Account, LifecycleEvent, Notification, StaffMember } from '../types.ts'
 import { HqSpace } from './HqSpace.tsx'
 
 const IRIS = makeAccount({ id: 'account-9', status: 'active', login: 'iris.blanc', request: makeRequest({ fullName: 'Iris Blanc' }) })
@@ -19,9 +19,10 @@ const accounts: readonly Account[] = [
 ]
 
 const handlers = {
-  onAction: vi.fn<(accountId: string, event: LifecycleEvent) => void>(),
+  onAction: vi.fn<(accountId: string, event: LifecycleEvent) => Promise<boolean>>(() => Promise.resolve(true)),
   onAdvanceClock: vi.fn<(ms: number) => void>(),
   onResetClock: vi.fn<() => void>(),
+  onResetDemo: vi.fn<() => Promise<boolean>>(() => Promise.resolve(true)),
 }
 
 function space(staffMember: StaffMember, list: readonly Account[]) {
@@ -47,11 +48,17 @@ describe('HqSpace', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Espace QG' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Léa Martin' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Léa Martin/ })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('lea.martin@expedition.example')).toBeInTheDocument()
+    expect(screen.getByText('lea.martin@expedition.example', { selector: 'dd' })).toBeInTheDocument()
     expect(screen.getByText('Explorateur ou exploratrice', { selector: 'dd' })).toBeInTheDocument()
     expect(screen.getByText(/du 10 décembre 2026 au 10 avril 2027/)).toBeInTheDocument()
     expect(screen.getByText('Téléphone satellite, Balise GPS de détresse')).toBeInTheDocument()
     expect(screen.getByText(/Seule dans le Namib/)).toBeInTheDocument()
+  })
+
+  it('ages the queue badges on the demo clock, not on the mount time', () => {
+    setup(ADMIN, [makeAccount({ id: 'account-1', createdAt: NOW - 5 * 3_600_000 })])
+
+    expect(screen.getByText('en attente depuis 5 h 0 min')).toHaveAttribute('data-level', 'warn')
   })
 
   it('changes the sheet when another request is selected', async () => {
@@ -61,7 +68,7 @@ describe('HqSpace', () => {
     await user.click(screen.getByRole('button', { name: /Noé Petit/ }))
 
     expect(screen.getByRole('heading', { level: 2, name: 'Noé Petit' })).toBeInTheDocument()
-    expect(screen.getByText('noe.petit@expedition.example')).toBeInTheDocument()
+    expect(screen.getByText('noe.petit@expedition.example', { selector: 'dd' })).toBeInTheDocument()
     expect(screen.getByText('Aucun')).toBeInTheDocument()
   })
 
@@ -82,13 +89,16 @@ describe('HqSpace', () => {
 
   it('shows the demo clock to admins and wires it', async () => {
     const user = userEvent.setup()
-    const { onAdvanceClock, onResetClock } = setup(ADMIN)
+    const { onAdvanceClock, onResetClock, onResetDemo } = setup(ADMIN)
 
     await user.click(screen.getByRole('button', { name: '+1 jour' }))
     await user.click(screen.getByRole('button', { name: 'Revenir au présent' }))
+    await user.click(screen.getByRole('button', { name: 'Réinitialiser la démo' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmer la réinitialisation' }))
 
     expect(onAdvanceClock).toHaveBeenCalledExactlyOnceWith(24 * 60 * 60 * 1000)
     expect(onResetClock).toHaveBeenCalledOnce()
+    expect(onResetDemo).toHaveBeenCalledOnce()
   })
 
   it('hides the demo clock from mission leads', () => {
@@ -161,6 +171,19 @@ describe('HqSpace', () => {
     ])
   })
 
+  it('drops the review section once nothing is left to review, focus moving to the sheet title', async () => {
+    const user = userEvent.setup()
+    const { rerender } = setup(ADMIN, [makeAccount({ id: 'account-3', status: 'in_review' })])
+    await user.click(screen.getByRole('button', { name: /Léa Martin/ }))
+    expect(screen.getByRole('heading', { level: 3, name: 'Actions de revue' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Valider' }))
+    rerender([makeAccount({ id: 'account-3', status: 'active' })])
+
+    expect(screen.queryByRole('heading', { name: 'Actions de revue' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Léa Martin' })).toHaveFocus()
+  })
+
   it.each([
     ['paused', 'En pause'],
     ['rejected', 'Refusée'],
@@ -183,6 +206,7 @@ describe('HqSpace', () => {
     expect(screen.queryByRole('button', { name: '+1 jour' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Prendre en charge' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Refuser' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Actions de revue' })).not.toBeInTheDocument()
 
     await scheduleIrisClosure(user)
     expect(onAction).toHaveBeenCalledOnce()
@@ -203,5 +227,24 @@ describe('HqSpace', () => {
     setup(ADMIN, [IRIS])
 
     expect(screen.getByText('Sélectionnez une demande dans la file')).toBeInTheDocument()
+  })
+
+  it('opens on the key figures, above the queue, with the reminders of the HQ inbox', () => {
+    const reminder: Notification = {
+      id: 'reminder',
+      at: NOW,
+      kind: 'closure_reminder',
+      accountId: IRIS.id,
+      to: [IRIS.id, ADMIN.id],
+      subject: 'Rappel',
+      lines: [],
+    }
+    render(<HqSpace staffMember={ADMIN} accounts={accounts} now={NOW} inbox={[reminder]} {...handlers} />)
+
+    const board = screen.getByRole('region', { name: 'Tableau de bord' })
+    const read = (label: string) => within(board).getByText(label).nextElementSibling?.lastElementChild?.textContent
+    expect([read('Demandes à traiter'), read('Comptes actifs'), read('Rappels envoyés')]).toEqual(['2', '1', '1'])
+    const queue = screen.getByRole('region', { name: 'File des demandes' })
+    expect(board.compareDocumentPosition(queue)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 })
