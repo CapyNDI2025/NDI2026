@@ -18,7 +18,7 @@ export function TripStatsCard({ state }: TripStatsCardProps) {
       <dl className={styles.stats}>
         <div className={styles.stat}><dt>Jour</dt><dd>{trip.day}</dd></div>
         <div className={styles.stat}><dt>Distance</dt><dd>{trip.distance}</dd></div>
-        <div className={styles.stat}><dt>Étapes faites</dt><dd>{trip.stepsDone} sur {trip.stepsTotal}</dd></div>
+        <div className={styles.stat}><dt>Étapes validées</dt><dd>{trip.stepsDone} sur {trip.stepsTotal}</dd></div>
         <div className={styles.stat}><dt>Poids du sac</dt><dd>{trip.packLoad}</dd></div>
         <div className={styles.stat}><dt>Prochaine étape</dt><dd>{trip.nextStep}</dd></div>
       </dl>
