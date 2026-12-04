@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChangeType, DeployEntry } from './changelog.ts'
-import { filterEntries, isSelected, toggleType, typeCounts } from './filter.ts'
+import { filterEntries, isSelected, shownMessage, toggleType, typeCounts } from './filter.ts'
 
 function entry(type: ChangeType, n: number): DeployEntry {
   return { sha: `${n}`.repeat(7), shortSha: `${n}`.repeat(7), date: n, pr: null, branch: null, title: `t${n}`, type, scope: null, breaking: false }
@@ -55,5 +55,15 @@ describe('toggleType', () => {
     expect(toggleType(new Set<ChangeType>(['build']), 'ci').size).toBe(0)
     expect(isSelected(new Set<ChangeType>(['build']), 'ci')).toBe(true)
     expect(isSelected(new Set<ChangeType>(['fix']), 'ci')).toBe(false)
+  })
+})
+
+describe('shownMessage', () => {
+  it.each([
+    [0, '0 déploiement affiché'],
+    [1, '1 déploiement affiché'],
+    [12, '12 déploiements affichés'],
+  ])('announces %i as "%s"', (count, message) => {
+    expect(shownMessage(count)).toBe(message)
   })
 })

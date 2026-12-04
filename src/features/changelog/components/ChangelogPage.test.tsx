@@ -64,6 +64,8 @@ async function findDeploys(): Promise<HTMLElement[]> {
   return dayLists.flatMap((list) => Array.from(list.children, (card) => card as HTMLElement))
 }
 
+const announcement = () => screen.getByText(/affichés?$/)
+
 describe('ChangelogPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -198,8 +200,10 @@ describe('ChangelogPage', () => {
     const button = (name: string) => within(group).getByRole('button', { name })
     expect(within(group).getAllByRole('button').map((item) => item.textContent)).toEqual(['Tout', 'Nouveauté (1)', 'Autre (1)'])
     expect(button('Tout')).toHaveAttribute('aria-pressed', 'true')
+    expect(announcement()).toHaveTextContent('2 déploiements affichés')
 
     await user.click(button('Nouveauté (1)'))
+    expect(announcement()).toHaveTextContent('1 déploiement affiché')
     expect(await findDeploys()).toHaveLength(1)
     expect(screen.getAllByRole('heading', { level: 2 }).map((day) => day.textContent)).toEqual(['4 décembre 2026'])
     expect(button('Nouveauté (1)')).toHaveAttribute('aria-pressed', 'true')
@@ -214,6 +218,13 @@ describe('ChangelogPage', () => {
     await user.click(button('Tout'))
     expect(await findDeploys()).toHaveLength(2)
     expect(button('Tout')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('announces the number of deployments shown in a polite live region', async () => {
+    render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES))} />)
+    await findDeploys()
+
+    expect(screen.getByText('2 déploiements affichés')).toHaveAttribute('aria-live', 'polite')
   })
 
   it('offers no filter when the journal is unavailable', async () => {

@@ -40,3 +40,8 @@ export function toggleType(selected: ReadonlySet<ChangeType>, type: ChangeType):
   const kept = Array.from(selected).filter((chosen) => !sameLabel(chosen, type))
   return new Set(isSelected(selected, type) ? kept : [...kept, type])
 }
+
+/** Annonce lue après chaque changement de filtre, par exemple « 12 déploiements affichés ». */
+export function shownMessage(count: number): string {
+  return count > 1 ? `${count} déploiements affichés` : `${count} déploiement affiché`
+}

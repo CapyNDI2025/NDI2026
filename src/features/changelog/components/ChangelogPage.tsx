@@ -8,7 +8,7 @@ import type { ChangeType, DeployEntry } from '../changelog.ts'
 import { commitsOf, commitTime, parseRawCommits } from '../commits.ts'
 import type { CommitGraph } from '../commits.ts'
 import { parsePulls } from '../description.ts'
-import { filterEntries, toggleType, typeCounts } from '../filter.ts'
+import { filterEntries, shownMessage, toggleType, typeCounts } from '../filter.ts'
 import styles from './ChangelogPage.module.css'
 import { TypeFilter } from './TypeFilter.tsx'
 
@@ -81,6 +81,7 @@ function Deploys({ journal }: { readonly journal: Journal }) {
   if (journal.entries.length === 0) {
     return <p className={shared.muted}>Journal indisponible pour cette version : il est généré lors du build de production.</p>
   }
+  const visible = filterEntries(journal.entries, selected)
   return (
     <>
       <TypeFilter
@@ -89,7 +90,8 @@ function Deploys({ journal }: { readonly journal: Journal }) {
         onToggle={(type) => setSelected(toggleType(selected, type))}
         onReset={() => setSelected(new Set())}
       />
-      {groupByDay(filterEntries(journal.entries, selected)).map(({ day, entries: deploys }) => (
+      <p className={shared.muted} aria-live="polite">{shownMessage(visible.length)}</p>
+      {groupByDay(visible).map(({ day, entries: deploys }) => (
         <section key={day} className={shared.stack}>
           <h2 className={shared.title}><time dateTime={day}>{formatDate(deploys[0].date)}</time></h2>
           <ol className={shared.list}>
