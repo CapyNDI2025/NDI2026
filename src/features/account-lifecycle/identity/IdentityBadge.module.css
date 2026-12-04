@@ -1,0 +1,85 @@
+/* Badge de la barre commune : il lit les jetons génériques, que la page ou l'en-tête redéfinit pour son thème. */
+.badge,
+.link {
+  font-family: var(--cockpit-font, var(--font-body));
+  font-size: 13px;
+}
+
+.badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  max-width: 100%;
+  padding: 4px 4px 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--cockpit-radius, var(--radius-md));
+  background-color: var(--surface-hover);
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  font-weight: 700;
+}
+
+.role,
+.loading {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* Paires fond clair et encre foncée des jetons Namib : contraste AA dans l'en-tête clair comme dans la nuit. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: var(--tone-bg);
+  color: var(--tone-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.status::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.status[data-tone='ok'] { --tone-bg: var(--namib-green-bg); --tone-ink: var(--namib-green-ink); }
+.status[data-tone='info'] { --tone-bg: var(--namib-blue-bg); --tone-ink: var(--namib-blue-ink); }
+.status[data-tone='warn'] { --tone-bg: var(--namib-amber-bg); --tone-ink: var(--namib-amber-ink); }
+.status[data-tone='stop'] { --tone-bg: var(--namib-red-bg); --tone-ink: var(--namib-red-ink); }
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding-inline: 10px;
+  border-radius: var(--cockpit-radius, var(--radius-sm));
+  color: var(--text);
+  font-weight: 700;
+  text-underline-offset: 3px;
+  transition: transform 120ms var(--ease-out);
+}
+
+.link:active { transform: scale(0.97); }
+
+.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.signIn { border: 1px solid var(--border); background-color: var(--surface-hover); }
+
+@media (hover: hover) and (pointer: fine) {
+  .link:hover { text-decoration-thickness: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link { transition: none; }
+  .link:active { transform: none; }
+}

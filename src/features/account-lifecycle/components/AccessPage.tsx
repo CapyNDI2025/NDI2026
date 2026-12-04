@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react'
 import { AppShell } from '../../../components/AppShell.tsx'
 import { ErrorBoundary } from '../../../components/ErrorBoundary.tsx'
 import { ComfortScope } from '../../comfort/ComfortScope.tsx'
@@ -6,14 +5,15 @@ import { ComfortToggle } from '../../comfort/ComfortToggle.tsx'
 import { useComfortMode } from '../../comfort/useComfortMode.ts'
 import type { LifecycleClient } from '../client.ts'
 import { SoundToggle } from '../feedback/SoundToggle.tsx'
+import { CurrentIdentity } from '../identity/IdentityBadge.tsx'
 import { useFeedbackCues } from '../feedback/useFeedbackCues.ts'
 import { ShortcutsButton, ShortcutsDialog } from '../keyboard/ShortcutsDialog.tsx'
 import { useShortcuts } from '../keyboard/useShortcuts.ts'
+import { useConnection } from '../useConnection.ts'
+import type { Connection } from '../useConnection.ts'
 import shared from '../shared.module.css'
 import styles from './AccessPage.module.css'
 import { AccountLifecycle } from './AccountLifecycle.tsx'
-
-type Connection = LifecycleClient | 'failed' | null
 
 /** `sessionStorage` n'est lu qu'à l'appel : un accès refusé par le navigateur est absorbé par `session.ts`. */
 const tabStorage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = {
@@ -30,29 +30,18 @@ function Journey({ connection }: { readonly connection: Connection }) {
 
 /**
  * Parcours « Jour 1 → Dernier jour » (`/acces`), entièrement sous le thème clair Namib Flow.
- * La ref garde l'unique appel à `connect` au remontage de StrictMode.
+ * `connect` n'est appelé qu'une fois (StrictMode compris) : le badge d'identité de l'en-tête réutilise cette connexion.
  */
 export function AccessPage({ connect }: { readonly connect: () => Promise<LifecycleClient> }) {
   const comfort = useComfortMode()
   const shortcuts = useShortcuts()
-  const pending = useRef<Promise<LifecycleClient> | null>(null)
-  const [connection, setConnection] = useState<Connection>(null)
+  const connection = useConnection(connect)
   const sound = useFeedbackCues({ client: typeof connection === 'string' ? null : connection, storage: tabStorage })
-  useEffect(() => {
-    let active = true
-    const settle = (next: Connection) => {
-      if (active) setConnection(next)
-    }
-    pending.current ??= connect()
-    pending.current.then(settle, () => settle('failed'))
-    return () => {
-      active = false
-    }
-  }, [connect])
   return (
     <div className={styles.namibTheme} data-theme="namib">
       <AppShell
         current="acces"
+        identity={<CurrentIdentity connection={connection} storage={tabStorage} />}
         headerActions={
           <>
             <ShortcutsButton onOpen={shortcuts.openHelp} />
