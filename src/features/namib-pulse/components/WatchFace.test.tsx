@@ -12,7 +12,7 @@ function rings(container: HTMLElement): readonly SVGCircleElement[] {
 describe('WatchFace', () => {
   it('reads the whole face as one image for screen readers', () => {
     render(<WatchFace watch={CALM} heading="045° NE" />)
-    expect(screen.getByRole('img', { name: 'Pouls 74 BPM, eau 78 %, énergie 82 %, 43 °C' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Pouls 74 BPM, eau 77 %, énergie 82 %, 43 °C' })).toBeInTheDocument()
   })
 
   it('fills the water and energy rings from the sensors', () => {

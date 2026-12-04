@@ -25,8 +25,11 @@ export function buildEcgPath(beats: number): string {
   return `M0 ${BASELINE} ${segments.join(' ')}`
 }
 
-/** Seconds per heartbeat, quantised to 5 BPM steps so the trace does not stutter on every sensor tick. */
+/**
+ * Seconds per heartbeat, by 10 BPM bands (70 to 79 beat as 75), so the trace keeps one rhythm while the
+ * living pulse wanders around its resting value instead of jumping at every sensor tick.
+ */
 export function ecgBeatSeconds(bpm: number): number {
-  const quantised = Math.max(40, Math.round(bpm / 5) * 5)
-  return Number((60 / quantised).toFixed(2))
+  const band = Math.max(40, Math.floor(bpm / 10) * 10 + 5)
+  return Number((60 / band).toFixed(2))
 }

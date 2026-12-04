@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialPulseState } from '../defaults.ts'
-import { triggerBreach, triggerEnvHazard } from '../simulation.ts'
+import { tickWatchSimulation, triggerBreach, triggerEnvHazard } from '../simulation.ts'
 import type { WatchAlert } from './channel.ts'
 import { describeWatchAlert, detectWatchAlert } from './watch-alert.ts'
 
@@ -32,6 +32,19 @@ describe('detectWatchAlert', () => {
     expect(detectWatchAlert(racing, thirstyWhileRacing, false)).toMatchObject({ metric: 'bpm', value: 144, simulated: false })
   })
 
+  it('tells Star Command once that Léa stopped moving, with the seconds left before the SOS', () => {
+    const still = triggerBreach(calm, 'immobility', NOW)
+
+    expect(detectWatchAlert(calm, still, true)).toEqual({
+      id: `immobility-${Date.parse(NOW)}`,
+      metric: 'immobility',
+      countdownSec: 15,
+      at: Date.parse(NOW),
+      simulated: true,
+    })
+    expect(detectWatchAlert(still, tickWatchSimulation(still, NOW), false)).toBeNull()
+  })
+
   it('stays silent without a new alert or for hazards the watch does not measure', () => {
     const racing = triggerBreach(calm, 'stress', NOW)
 
@@ -48,5 +61,11 @@ describe('describeWatchAlert', () => {
     expect(describeWatchAlert(base)).toBe('Pouls 144 BPM, seuil 130 BPM')
     expect(describeWatchAlert({ ...base, metric: 'hydrationPct', value: 29.94, threshold: 30 })).toBe('Eau 29,9 %, seuil 30 %')
     expect(describeWatchAlert({ ...base, metric: 'energyPct', value: 19, threshold: 25 })).toBe('Énergie 19 %, seuil 25 %')
+  })
+
+  it('has no threshold to quote when Léa stopped moving, only the countdown', () => {
+    expect(describeWatchAlert({ id: 'immobility-0', metric: 'immobility', countdownSec: 15, at: 0, simulated: true })).toBe(
+      'Plus de mouvement, SOS dans 15 s sans réponse',
+    )
   })
 })

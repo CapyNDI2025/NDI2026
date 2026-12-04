@@ -1,5 +1,6 @@
 import { CROSSING_TICKS, JOURNEY_STEPS, createInitialPulseState, createPulseEventId } from './defaults.ts'
 import { isMissingEssential, isPackReady } from './pack.ts'
+import { ambientTempC, pulseVariability } from './sensors.ts'
 import type {
   BreachScenario,
   EnvHazard,
@@ -11,6 +12,7 @@ import type {
   PulseEvent,
   WatchTelemetry,
 } from './types.ts'
+import { ALERT_THRESHOLDS } from './vitals.ts'
 
 const MAX_EVENTS = 25
 
@@ -37,20 +39,27 @@ function stepTitle(stepId: JourneyStepId | null): string {
   return JOURNEY_STEPS.find((step) => step.id === stepId)?.title ?? 'étape'
 }
 
-function nextBpm(state: NamibPulseState, tickCount: number): number {
-  const cur = state.watch.bpm
-  if (state.recovery.breathing) {
-    return cur > 78 ? Math.max(78, Math.round(cur - 7)) : Math.round(76 + Math.sin(tickCount * 0.6))
-  }
-  const wave = Math.round(Math.sin(tickCount * 0.9) * 1.6)
-  if (cur > 130) {
-    return clamp(cur + wave, 132, 165)
-  }
-  const base = isEffort(state) ? 102 : 75
-  return clamp(Math.round(cur + (base - cur) * 0.15 + wave), 58, 175)
+/** Pulse a racing heart settles around until Léa breathes, as in the « Pouls qui s’emballe » simulation. */
+const RACING_BPM = 144
+
+/** One second of a pulse drawn back towards `target`, with its natural variability on top. */
+function settle(cur: number, target: number, variability: number): number {
+  return Math.round(cur + (target - cur) * 0.15 + variability)
 }
 
-function nextWatchValues(state: NamibPulseState, tickCount: number): WatchTelemetry {
+function nextBpm(state: NamibPulseState, tickCount: number): number {
+  const cur = state.watch.bpm
+  const variability = pulseVariability(tickCount)
+  if (state.recovery.breathing) {
+    return cur > 78 ? Math.max(78, Math.round(cur - 7)) : Math.round(76 + variability)
+  }
+  if (cur > ALERT_THRESHOLDS.bpm) {
+    return clamp(settle(cur, RACING_BPM, variability), ALERT_THRESHOLDS.bpm + 2, 165)
+  }
+  return clamp(settle(cur, isEffort(state) ? 102 : 75, variability), 58, 175)
+}
+
+function nextWatchValues(state: NamibPulseState, tickCount: number, nowIso: string): WatchTelemetry {
   const inEffort = isEffort(state)
   const bpm = nextBpm(state, tickCount)
   const hydrationPct =
@@ -62,7 +71,7 @@ function nextWatchValues(state: NamibPulseState, tickCount: number): WatchTeleme
       ? clamp(Number((state.watch.energyPct + 12).toFixed(1)), 0, 98)
       : clamp(Number((state.watch.energyPct - (inEffort ? 0.25 : 0.12)).toFixed(1)), 5, 100)
   const vigilancePct = state.deadMan.active ? 25 : clamp(Math.round(state.watch.vigilancePct + (state.recovery.breathing ? 3 : 0)), 40, 99)
-  return { ...state.watch, bpm, hydrationPct, energyPct, vigilancePct }
+  return { ...state.watch, bpm, hydrationPct, energyPct, vigilancePct, ambientTempC: ambientTempC(nowIso, tickCount) }
 }
 
 function isAlertResolved(alert: PulseAlert, watch: WatchTelemetry): boolean {
@@ -76,21 +85,21 @@ function detectNewBreach(watch: WatchTelemetry, nowIso: string, events: readonly
   readonly alert: PulseAlert | null
   readonly events: readonly PulseEvent[]
 } {
-  if (watch.bpm > 130) {
+  if (watch.bpm > ALERT_THRESHOLDS.bpm) {
     return {
-      alert: makeAlert('stress', 'Pouls critique (> 130 BPM)', 'Activez la respiration guidée pour redescendre sous 100 BPM.'),
+      alert: makeAlert('stress', `Pouls critique (> ${ALERT_THRESHOLDS.bpm} BPM)`, 'Activez la respiration guidée pour redescendre sous 100 BPM.'),
       events: addEvent(events, 'critical', `Seuil BPM franchi (${watch.bpm} BPM) — Alerte QG.`, nowIso),
     }
   }
-  if (watch.hydrationPct < 30) {
+  if (watch.hydrationPct < ALERT_THRESHOLDS.hydrationPct) {
     return {
-      alert: makeAlert('thirst', 'Hydratation critique (< 30 %)', 'Buvez 500 ml immédiatement pour remonter dans le vert.'),
+      alert: makeAlert('thirst', `Hydratation critique (< ${ALERT_THRESHOLDS.hydrationPct} %)`, 'Buvez 500 ml immédiatement pour remonter dans le vert.'),
       events: addEvent(events, 'critical', `Déshydratation détectée (${watch.hydrationPct} %).`, nowIso),
     }
   }
-  if (watch.energyPct < 25) {
+  if (watch.energyPct < ALERT_THRESHOLDS.energyPct) {
     return {
-      alert: makeAlert('hunger', 'Énergie critique (< 25 %)', 'Prenez une ration énergétique avant de poursuivre.'),
+      alert: makeAlert('hunger', `Énergie critique (< ${ALERT_THRESHOLDS.energyPct} %)`, 'Prenez une ration énergétique avant de poursuivre.'),
       events: addEvent(events, 'critical', `Hypoglycémie détectée (${watch.energyPct} %).`, nowIso),
     }
   }
@@ -109,10 +118,10 @@ function evaluateAutoAlert(state: NamibPulseState, watch: WatchTelemetry, nowIso
   return detectNewBreach(watch, nowIso, state.events)
 }
 
-/** Advances the 1 Hz NamibPulse X1 physiological simulation, recovery curves and threshold checks. */
+/** Advances the 1 Hz NamibPulse X1 simulation: seeded pulse variability, Namib day-night air, recovery curves and threshold checks. */
 export function tickWatchSimulation(state: NamibPulseState, nowIso: string): NamibPulseState {
   const tickCount = state.tickCount + 1
-  const watch = nextWatchValues(state, tickCount)
+  const watch = nextWatchValues(state, tickCount, nowIso)
   const drinkingSec = Math.max(0, state.recovery.drinkingSec - 1)
   const eatingSec = Math.max(0, state.recovery.eatingSec - 1)
   const breathing = state.recovery.breathing && watch.bpm > 84
@@ -283,8 +292,11 @@ const STEP_RULES: Readonly<Partial<Record<JourneyStepId, StepRule>>> = {
   },
 }
 
+/** Outcome of a step check: either the goal is reached, or the sentence telling what is still missing. */
+export type StepCheck = { readonly ok: true; readonly blocker: null } | { readonly ok: false; readonly blocker: string }
+
 /** Validates active journey step or returns a clear blocker for red Duolingo drawer. */
-export function canCompleteStep(state: NamibPulseState): { readonly ok: boolean; readonly blocker: string | null } {
+export function canCompleteStep(state: NamibPulseState): StepCheck {
   const rule = state.activeStep ? STEP_RULES[state.activeStep] : undefined
   if (!rule || rule.isMet(state)) {
     return { ok: true, blocker: null }
@@ -296,7 +308,7 @@ export function canCompleteStep(state: NamibPulseState): { readonly ok: boolean;
 export function completeActiveStep(state: NamibPulseState, nowIso: string, closeAtTick?: number): NamibPulseState {
   const check = canCompleteStep(state)
   if (!check.ok) {
-    return { ...state, feedback: { tone: 'danger', title: 'Action requise', detail: check.blocker ?? 'Étape incomplète.' }, updatedAt: nowIso }
+    return { ...state, feedback: { tone: 'danger', title: 'Action requise', detail: check.blocker }, updatedAt: nowIso }
   }
   const nextUnlocked = Math.min(JOURNEY_STEPS.length - 1, Math.max(state.unlockedIndex, JOURNEY_STEPS.findIndex((s) => s.id === state.activeStep) + 1))
   const distanceKm = Number((state.stats.distanceKm + (state.activeStep === 'helipad-finish' ? 0 : 1.8)).toFixed(1))
@@ -312,8 +324,11 @@ export function completeActiveStep(state: NamibPulseState, nowIso: string, close
 
 /** Computes QrX16 mood and concise 1-sentence guidance for the HUD. */
 export function getPulseMascot(state: NamibPulseState): { readonly mood: MascotMood; readonly message: string } {
-  if (state.deadMan.active || state.activeAlert) {
-    return { mood: 'alert', message: state.deadMan.active ? 'Confirme que tu es conscient maintenant !' : state.activeAlert?.instruction ?? 'Alerte active.' }
+  if (state.deadMan.active) {
+    return { mood: 'alert', message: 'Confirme que tu es conscient maintenant !' }
+  }
+  if (state.activeAlert) {
+    return { mood: 'alert', message: state.activeAlert.instruction }
   }
   if (state.watch.bpm > 110 || state.watch.hydrationPct < 40) {
     return { mood: 'attentive', message: 'Surveille tes jauges sur la NamibPulse X1.' }
