@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { HOUR_MS, MINUTE_MS } from '../config.ts'
 import { NOW, makeAccount, makeRequest } from '../../../test/lifecycle-fixtures.ts'
 import { AdminQueue } from './AdminQueue.tsx'
 
@@ -10,6 +11,11 @@ const accounts = [
   makeAccount({ id: 'a3', status: 'paused', request: makeRequest({ fullName: 'Iris Blanc' }) }),
   makeAccount({ id: 'a4', status: 'closure_scheduled', request: makeRequest({ fullName: 'Paul Roux' }) }),
 ]
+
+const todoNames = () =>
+  within(screen.getByRole('region', { name: /À traiter/ }))
+    .getAllByRole('button')
+    .map((button) => button.textContent?.slice(0, 4))
 
 describe('AdminQueue', () => {
   it('renders the four sections with their counts and empty placeholders', () => {
@@ -55,8 +61,94 @@ describe('AdminQueue', () => {
     render(<AdminQueue accounts={accounts} selectedId={null} onSelect={onSelect} />)
 
     await user.tab()
+    await user.tab()
+    await user.tab()
     await user.keyboard('{Enter}')
 
     expect(onSelect).toHaveBeenCalledWith('a2')
+  })
+
+  describe('search, sort and SLA age', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    const fresh = makeAccount({ id: 'p1', createdAt: NOW - 2 * HOUR_MS - 14 * MINUTE_MS, request: makeRequest({ fullName: 'Éloïse Brun' }) })
+    const pending = [
+      fresh,
+      makeAccount({ id: 'p2', createdAt: NOW - 10 * HOUR_MS, status: 'in_review', request: makeRequest({ fullName: 'Anna Vial' }) }),
+      makeAccount({ id: 'p3', createdAt: NOW - 30 * HOUR_MS, request: makeRequest({ fullName: 'Zoé Cler' }) }),
+    ]
+    const renderPending = () =>
+      render(<AdminQueue accounts={pending} selectedId={null} onSelect={() => undefined} now={NOW} />)
+
+    it('shows an SLA badge with a text age and a level on pending requests only', () => {
+      render(<AdminQueue accounts={[...pending, makeAccount({ id: 'p4', status: 'paused' })]} selectedId={null} onSelect={() => undefined} now={NOW} />)
+
+      expect(screen.getByText('en attente depuis 2 h 14 min')).toHaveAttribute('data-level', 'ok')
+      expect(screen.getByText('en attente depuis 10 h 0 min')).toHaveAttribute('data-level', 'warn')
+      expect(screen.getByText('en attente depuis 1 j 6 h')).toHaveAttribute('data-level', 'late')
+      expect(screen.getAllByText(/en attente depuis/)).toHaveLength(3)
+    })
+
+    it('uses the real clock when no reference instant is given', () => {
+      vi.useFakeTimers({ now: NOW + 5 * HOUR_MS, toFake: ['Date'] })
+      render(<AdminQueue accounts={[fresh]} selectedId={null} onSelect={() => undefined} />)
+
+      expect(screen.getByText('en attente depuis 7 h 14 min')).toBeInTheDocument()
+    })
+
+    it('sorts oldest first by default, then newest first or by name', async () => {
+      const user = userEvent.setup()
+      renderPending()
+      expect(todoNames()).toEqual(['Zoé ', 'Anna', 'Éloï'])
+
+      await user.selectOptions(screen.getByLabelText('Trier par'), 'newest')
+      expect(todoNames()).toEqual(['Éloï', 'Anna', 'Zoé '])
+
+      await user.selectOptions(screen.getByLabelText('Trier par'), 'name')
+      expect(todoNames()).toEqual(['Anna', 'Éloï', 'Zoé '])
+    })
+
+    it('filters instantly, ignoring case and accents, and announces the count politely', async () => {
+      const user = userEvent.setup()
+      renderPending()
+      const live = screen.getByText('3 demandes affichées')
+      expect(live).toHaveAttribute('aria-live', 'polite')
+
+      await user.type(screen.getByLabelText(/Rechercher une demande/), 'ELOISE')
+
+      expect(live).toHaveTextContent('1 demande affichée')
+      expect(todoNames()).toEqual(['Éloï'])
+      const todo = screen.getByRole('region', { name: /À traiter/ })
+      expect(within(todo).getByText('1')).toBeInTheDocument()
+    })
+
+    it('says so clearly when nothing matches, then recovers', async () => {
+      const user = userEvent.setup()
+      renderPending()
+      const search = screen.getByLabelText(/Rechercher une demande/)
+
+      await user.type(search, 'introuvable')
+      expect(screen.getByText('Aucune demande affichée')).toBeInTheDocument()
+      expect(screen.getByText('Aucune demande ne correspond à votre recherche.')).toBeInTheDocument()
+      expect(screen.getAllByText('Rien ici')).toHaveLength(4)
+
+      await user.clear(search)
+      expect(screen.queryByText(/ne correspond/)).not.toBeInTheDocument()
+      expect(screen.getByText('3 demandes affichées')).toBeInTheDocument()
+    })
+
+    it('keeps filtered-out rows mounted for the exit animation but hidden and inert', async () => {
+      const user = userEvent.setup()
+      const { container } = renderPending()
+
+      await user.type(screen.getByLabelText(/Rechercher une demande/), 'anna')
+
+      const rows = container.querySelectorAll('li')
+      expect(rows).toHaveLength(3)
+      expect([...rows].filter((row) => row.hasAttribute('inert'))).toHaveLength(2)
+      expect([...rows].filter((row) => row.getAttribute('aria-hidden') === 'true')).toHaveLength(2)
+    })
   })
 })
