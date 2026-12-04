@@ -1,6 +1,7 @@
-import { formatPercent } from './format.ts'
+import { JOURNEY_STEPS } from './defaults.ts'
+import { formatKm, formatPercent } from './format.ts'
 import { describeCrossing } from './journey.ts'
-import { PACK_LIMIT_KG, formatKg, packWeightKg } from './pack.ts'
+import { describePackLoad } from './pack.ts'
 import type { ChecklistItem, NamibPulseState } from './types.ts'
 
 function countChecked(items: readonly ChecklistItem[]): number {
@@ -17,7 +18,7 @@ export function describeStepGoal(state: NamibPulseState): string | null {
     case 'camp-check':
       return `${countChecked(state.campTasks)} sur ${state.campTasks.length} vérifications faites`
     case 'pack-prep':
-      return `${formatKg(packWeightKg(state.packItems))} sur ${formatKg(PACK_LIMIT_KG)} dans le sac`
+      return `${describePackLoad(state.packItems)} dans le sac`
     case 'dune-stress':
       return `Pouls ${watch.bpm} BPM, objectif sous 100`
     case 'thirst-hunger':
@@ -26,5 +27,28 @@ export function describeStepGoal(state: NamibPulseState): string | null {
       return describeCrossing(state)
     default:
       return null
+  }
+}
+
+/** Léa's journey at a glance, as shown on /voyage: day, distance, steps, pack load and next step. */
+export interface TripSummary {
+  readonly day: number
+  readonly distance: string
+  readonly stepsDone: number
+  readonly stepsTotal: number
+  readonly packLoad: string
+  readonly nextStep: string
+}
+
+/** Summary of the journey read from the shared NamibPulse state, for the watch page. */
+export function tripSummary(state: NamibPulseState): TripSummary {
+  const stepsTotal = JOURNEY_STEPS.length
+  return {
+    day: state.dayNumber,
+    distance: formatKm(state.stats.distanceKm),
+    stepsDone: Math.min(state.unlockedIndex, stepsTotal),
+    stepsTotal,
+    packLoad: describePackLoad(state.packItems),
+    nextStep: JOURNEY_STEPS[state.unlockedIndex]?.title ?? 'Parcours terminé',
   }
 }

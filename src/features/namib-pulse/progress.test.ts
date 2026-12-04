@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialPulseState } from './defaults.ts'
-import { describeStepGoal } from './progress.ts'
+import { describeStepGoal, tripSummary } from './progress.ts'
 import { openJourneyStep, toggleCampTask, togglePackItem } from './simulation.ts'
 
 const NOW = '2026-12-04T00:00:00.000Z'
@@ -25,5 +25,28 @@ describe('describeStepGoal', () => {
   it('has no goal on the helipad or the path', () => {
     expect(describeStepGoal(base)).toBeNull()
     expect(describeStepGoal(openJourneyStep(base, 'helipad-finish', NOW))).toBeNull()
+  })
+})
+
+describe('tripSummary', () => {
+  it('sums up the journey from the shared state at the start of the day', () => {
+    expect(tripSummary(base)).toEqual({
+      day: 47,
+      distance: '0 km',
+      stepsDone: 0,
+      stepsTotal: 6,
+      packLoad: '0 kg sur 10 kg',
+      nextStep: 'Camp',
+    })
+  })
+
+  it('follows the walked distance, validated steps and packed items', () => {
+    const walked = togglePackItem({ ...base, unlockedIndex: 2, stats: { ...base.stats, distanceKm: 3.6 } }, 'water', NOW)
+    expect(tripSummary(walked)).toMatchObject({ distance: '3,6 km', stepsDone: 2, packLoad: '4 kg sur 10 kg', nextStep: 'Dune Est' })
+  })
+
+  it('caps the steps and ends the journey once the helipad is reached', () => {
+    expect(tripSummary({ ...base, unlockedIndex: 6 })).toMatchObject({ stepsDone: 6, nextStep: 'Parcours terminé' })
+    expect(tripSummary({ ...base, unlockedIndex: 9 }).stepsDone).toBe(6)
   })
 })

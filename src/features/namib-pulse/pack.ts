@@ -22,3 +22,8 @@ export function isPackReady(items: readonly PackItem[]): boolean {
 export function formatKg(kg: number): string {
   return `${String(Math.round(kg * 10) / 10).replace('.', ',')} kg`
 }
+
+/** Load of the pack against the limit, e.g. « 8,5 kg sur 10 kg ». */
+export function describePackLoad(items: readonly PackItem[]): string {
+  return `${formatKg(packWeightKg(items))} sur ${formatKg(PACK_LIMIT_KG)}`
+}

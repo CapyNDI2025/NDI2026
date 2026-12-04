@@ -7,6 +7,7 @@ import { ALERT_THRESHOLDS, energyTone, hydrationTone, namibClock } from '../vita
 import { MetricIcon } from './IllustratedIcons.tsx'
 import { LifeAlerts } from './LifeAlerts.tsx'
 import { PulseShell } from './PulseShell.tsx'
+import { TripStatsCard } from './TripStatsCard.tsx'
 import { WatchFace } from './WatchFace.tsx'
 import styles from './watch.module.css'
 
@@ -62,6 +63,8 @@ export function WatchTwinView({ onNavigate }: WatchTwinViewProps) {
                 <div><dt>Vigilance</dt><dd>{formatPercent(watch.vigilancePct)}</dd></div>
               </dl>
             </section>
+
+            <TripStatsCard state={state} />
 
             <section className={styles.panel} aria-labelledby="watch-id">
               <h2 id="watch-id" className={styles.panelTitle}>Fiche de la montre</h2>

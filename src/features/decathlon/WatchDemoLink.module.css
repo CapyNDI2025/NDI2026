@@ -1,0 +1,21 @@
+.bridge {
+  margin-top: 16px;
+  padding: 16px clamp(16px, 3vw, 20px);
+  border-left: 4px solid var(--cockpit-teal);
+  border-radius: var(--cockpit-radius);
+  color: var(--cockpit-ink);
+  background-color: var(--cockpit-cream);
+  font-family: var(--cockpit-font);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.text {
+  flex: 1 1 220px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
