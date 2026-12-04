@@ -11,7 +11,7 @@ Le parcours est sur la route `/acces` de NamibPulse.
 
 Le compte choisi sur `/acces` vaut pour tout l'onglet (session propre à l'onglet, `session.ts`) : la barre commune des autres écrans (`/`, `/voyage`, `/montre`, `/hq`, `/decathlon`) affiche qui est connecté. Les mêmes dossiers sont lisibles en terminal (`curl -sL https://pixelpostmortem-hq.tail2479d8.ts.net:10000/equipe`), et un dossier créé en terminal (`POST /nouveau`, validé aussitôt au nom du QG) ou une décision prise en terminal (`POST /aventurier/<n>`) passe par le même service serveur et arrive sur `/acces` sans recharger, par le flux SSE : voir [curl-moi-ca.md](curl-moi-ca.md).
 
-**Vidéo ou GIF de 2 minutes** : pas encore enregistré(e) dans le dépôt. Le scénario est prêt plus bas ([Scénario de vidéo](#scénario-de-vidéo-2-minutes-maximum)).
+**Vidéo de démonstration** : enregistrée, 1 min 33 s, écran partagé entre le membre et le QG. Elle est téléversée dans le formulaire de rendu et n'est pas versionnée dans le dépôt. Son déroulé suit le [scénario de vidéo](#scénario-de-vidéo-2-minutes-maximum) ci-dessous.
 
 La connexion se fait sans mot de passe : on choisit son identité sur l'écran « Connexion ». Aucun secret n'est impliqué.
 
