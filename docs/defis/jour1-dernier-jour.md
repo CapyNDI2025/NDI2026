@@ -15,6 +15,8 @@ Le compte choisi sur `/acces` vaut pour tout l'onglet (session propre à l'ongle
 
 La connexion se fait sans mot de passe : on choisit son identité sur l'écran « Connexion ». Aucun secret n'est impliqué.
 
+`/acces` est fait de panneaux à plat. Les comptes de démo forment une liste à filets, le tableau de bord du QG tient en un seul relevé, et les animations durent moins de 300 ms.
+
 | Rôle | Compte | Identifiant | État de départ |
 |---|---|---|---|
 | Administrateur | Camille Durand (QG : administration) | `staff-admin` | Valide, met en pause, refuse |

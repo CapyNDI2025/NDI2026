@@ -23,6 +23,17 @@ La page présélectionne l'article demandé (`?article=`, `gearLink.ts`). Un ban
 
 **Lien avec la montre de Léa** (PR #192) : la fiche de la montre Kiprun 900 (`/decathlon?article=montre`) affiche un encart « Léa porte la NamibPulse X1 dans le Namib » et un bouton « Essayer la NamibPulse X1 en démo », qui ouvre `/montre`. En retour, la carte « Ton voyage aujourd’hui » de `/montre` mène à `/voyage` (« Reprendre le parcours ») et à cette fiche (« Voir la fiche équipement partenaire »).
 
+**Articles imaginaires de l'expédition** (`catalogExpedition.ts`). Le catalogue compte aussi quatre articles inventés pour l'histoire. Chacun porte la mention « Article imaginaire de l’expédition · non vendu, non livré » et un lien vers l'écran de NamibPulse qui le concerne :
+
+| Article | Lien |
+|---|---|
+| Land Cruiser de ravitaillement du QG, livré avec son andon | « Voir le tableau andon du QG » (`/hq`) |
+| Housse anti-sable pour robot-mule QrX16 | « Retrouver QrX16 sur le voyage » (`/voyage`) |
+| Bracelet de rechange pour NamibPulse X1, 22 mm | « Ouvrir la NamibPulse X1 » (`/montre`) |
+| Gourde Jidoka 0,75 L, arrêt sur défaut | « Voir l’alerte « Gourde vide » de la montre » (`/montre`) |
+
+La fiche va jusqu'aux bords de l'écran, sans feuille posée sur le fond de nuit, et l'article affiché reste dans l'adresse (`?article=`).
+
 La page garde son identité Decathlon : l'orange de la marque en couleur d'accent, et les photos officielles servies par `contents.mediadecathlon.com`.
 
 ## D'où viennent les données

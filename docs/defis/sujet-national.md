@@ -18,6 +18,8 @@ Le sujet s'inspire de Stéphane Lévin, resté 121 jours seul dans le désert du
 
 Le compte choisi sur `/acces` (sans mot de passe) devient l'identité de tout l'onglet : la barre commune affiche qui est connecté, et l'accueil `/` s'adapte. Léa retrouve sa traversée (« Jour 47 dans le Namib : votre check-list et votre paquetage vous attendent »), Camille ouvre Star Command, Noé suit sa demande, et un visiteur non connecté est invité à choisir un compte de démo.
 
+L'accueil montre un héros sans plaque, le registre des comptes de démo et une carte avec la commande du terminal. Sur `/voyage`, la journée est un chemin de nœuds plats avec une check-list à filets. Star Command (`/hq`) est une salle de contrôle : télémétrie, journal dans la colonne des relevés, équipe en tableau.
+
 `/voyage` exige un compte d'expédition actif. Sans compte, la page propose « Créer mon compte d'expédition » (vers `/acces`) et « Explorer en démo avec Léa Martin », qui connecte l'onglet sur Léa. Un compte en attente, en pause ou fermé voit son état et un lien vers son dossier.
 
 ## Les trois axes du sujet et l'écran qui répond à chacun

@@ -28,7 +28,7 @@
 - **« Journal de la montre »** : les 6 derniers événements.
 - **« Ton voyage aujourd’hui »** (`TripStatsCard.tsx`) : jour, distance, étapes faites, poids du sac et prochaine étape, lus dans le même état que `/voyage`. Deux boutons : « Reprendre le parcours » (`/voyage`) et « Voir la fiche équipement partenaire » (`/decathlon?article=montre`, la Kiprun 900). Cette fiche renvoie à `/montre` par « Essayer la NamibPulse X1 en démo ».
 
-La page se met à jour seule, chaque seconde.
+La page se met à jour seule, chaque seconde. Le cadran est dans un boîtier, entouré de panneaux en fiche technique, avec un seul bouton plein. Sur téléphone, le panneau « Simuler un dépassement » suit le cadran.
 
 ## La simulation
 
