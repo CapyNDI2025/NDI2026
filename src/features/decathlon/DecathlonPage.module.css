@@ -12,11 +12,14 @@
   --item-radius: var(--radius-sm);
   --card-clip: none;
   min-height: calc(100vh - 48px);
-  padding: 28px 20px 64px;
+  padding: 8px 0 64px;
   color: var(--ink);
   font-family: var(--font-body);
   background: var(--page-bg);
-  transition: background-color 240ms var(--ease-out);
+  /* Le fond de la fiche file jusqu'aux bords de l'écran : plus de feuille blanche posée sur la nuit du bandeau. */
+  box-shadow: 0 0 0 100vmax var(--page-bg);
+  clip-path: inset(-24px -100vmax);
+  transition: background-color 240ms var(--ease-out), box-shadow 240ms var(--ease-out);
 }
 .page > * { max-width: 1120px; margin-inline: auto; }
 .page :focus-visible { outline: 2px solid var(--cockpit-teal-ink); outline-offset: 2px; }
