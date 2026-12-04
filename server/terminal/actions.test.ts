@@ -96,4 +96,23 @@ describe('requestFromForm', () => {
       ],
     })
   })
+
+  it.each([
+    ['3', '2026-12-06'],
+    ['30', '2027-01-02'],
+    ['09', '2026-12-12'],
+  ])('accepts jours=%s, a mission that starts today', (jours, missionEnd) => {
+    expect(requestFromForm(form({ nom: 'Ada Lovelace', jours }), TEST_NOW)).toMatchObject({ request: { missionStart: '2026-12-03', missionEnd } })
+  })
+
+  it.each(['2', '31', '0', '100', '-5', '7.5', 'sept', ''])('refuses jours=%s', (jours) => {
+    expect(requestFromForm(form({ nom: 'Ada Lovelace', jours }), TEST_NOW)).toEqual({ errors: ['Durée invalide : jours=3 à 30 (7 par défaut).'] })
+  })
+
+  it('drops wide characters and their joiners from the name, and collapses the spaces', () => {
+    const parsed = requestFromForm(form({ nom: 'Ada 👩\u200D🚀 漢字 \u2615\uFE0F  Lovelace' }), TEST_NOW)
+
+    expect('request' in parsed && parsed.request.fullName).toBe('Ada Lovelace')
+    expect(requestFromForm(form({ nom: '🐍🔥' }), TEST_NOW)).toMatchObject({ errors: ['Indiquez votre nom (2 caractères minimum).'] })
+  })
 })

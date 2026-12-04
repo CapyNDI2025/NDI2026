@@ -11,6 +11,7 @@ import type { View } from './view.ts'
 
 const LEADERBOARD_SIZE = 10
 const SUGGESTED_RESUPPLIES = 3
+/** N°, aventurier, jour, score, puis le rang en dernière colonne, sans largeur fixe. */
 const COLUMNS = [5, 22, 8, 7] as const
 
 /** Une partie et son aventurier, avec son numéro d'arrivée. */
@@ -38,13 +39,12 @@ function name(entry: Entry): string {
 }
 
 function incidents(site: string, entries: readonly Entry[]): readonly string[] {
-  const live = entries.filter((entry) => entry.run.incident !== null)
+  const live = entries.flatMap((entry) => (entry.run.incident === null ? [] : [{ entry, incident: entry.run.incident }]))
   if (live.length === 0) return [paint('Aucun imprévu en cours : le désert est calme.', 'mint')]
-  return live.flatMap((entry) => {
-    const { incident, hqUsed } = entry.run
-    const what = incident === null ? '' : `${INCIDENT_LABELS[incident.type]} · erreurs ${incident.mistakes}/2`
+  return live.flatMap(({ entry, incident }) => {
+    const what = `${INCIDENT_LABELS[incident.type]} · erreurs ${incident.mistakes}/2`
     const helico: MenuEntry = { label: `Hélicoptère pour n°${entry.number}`, path: '/qg', form: `action=helico&aventurier=${entry.number}` }
-    return [`${paint(`n°${entry.number}`, 'sun')} ${name(entry)} · ${paint(what, 'alert')}`, ...(hqUsed.helico ? [] : menuLines(site, [helico]))]
+    return [`${paint(`n°${entry.number}`, 'sun')} ${name(entry)} · ${paint(what, 'alert')}`, ...(entry.run.hqUsed.helico ? [] : menuLines(site, [helico]))]
   })
 }
 
@@ -53,9 +53,9 @@ function leaderboard(entries: readonly Entry[]): readonly string[] {
   if (top.length === 0) return [paint('Aucune partie pour l’instant : créez votre perso avec /nouveau.', 'muted')]
   const lines = top.map((entry) => {
     const points = score(entry.run.stats)
-    return `${row([paint(String(entry.number).padStart(3), 'sun'), name(entry), `${entry.run.day}/${entry.run.totalDays}`, String(points)])}${rank(points)}`
+    return row([paint(String(entry.number).padStart(3), 'sun'), name(entry), `${entry.run.day}/${entry.run.totalDays}`, String(points), rank(points)])
   })
-  return [paint(`${row(['N°', 'AVENTURIER', 'JOUR', 'SCORE'])}RANG`, 'muted'), ...lines]
+  return [paint(row(['N°', 'AVENTURIER', 'JOUR', 'SCORE', 'RANG']), 'muted'), ...lines]
 }
 
 function interventions(site: string, entries: readonly Entry[]): readonly string[] {

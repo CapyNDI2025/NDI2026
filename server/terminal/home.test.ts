@@ -34,4 +34,19 @@ describe('homeView', () => {
       '1 actif · 0 en attente · 0 en pause',
     ])
   })
+
+  it('explains how to play in six lines, then how to create a character', () => {
+    const text = expectTerminalText(stillText(homeView('https://namib.example.org', demoState())))
+
+    expect(text).toMatch(/▌ COMMENT JOUER\n {2}1\. Créez votre perso : le QG valide aussitôt son dossier\.\n/)
+    expect(text).toContain('2. Chaque matin, 6 étapes : santé, camp, sortie, paquetage, GO/NO-GO, départ.')
+    expect(text).toContain('3. En sortie, des imprévus surgissent : serpent, tempête, chaleur, batterie…')
+    expect(text).toContain('4. Répondez juste : deux erreurs, et QrX16 vous évacue.')
+    expect(text).toContain('5. Le soir, dormez : chaque aventurier vit son propre jour, à son rythme.')
+    expect(text).toContain('6. Découvertes et imprévus maîtrisés font votre score. Le QG veille sur /qg.')
+    expect(text).not.toContain('7.')
+    expect(text).toContain('▌ CRÉER SON PERSO')
+    expect(text).toContain('curl -sL -d "nom=Ada Lovelace&role=science&jours=7" \\\n      https://namib.example.org/nouveau')
+    expect(text).not.toContain('Décision du QG')
+  })
 })

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Account } from '../../src/features/account-lifecycle/types.ts'
 import { demoState, expectTerminalText } from '../testing/terminal.ts'
+import { eveningRun, leaRun } from '../testing/terminal-runs.ts'
 import { aventurierView } from './aventurier.ts'
 import { stillText } from './view.ts'
 
@@ -50,5 +51,27 @@ describe('aventurierView', () => {
     expect(text).toMatch(/\n\n  ✓ Décision enregistrée\.\n\n▌ DOSSIER\n/)
     expect(text).toContain('DÉCISIONS DU QG')
     expect(text).toContain(`curl -sL -d "action=examiner" ${SITE}/aventurier/3`)
+  })
+
+  it('opens the « Partie » block of an active account with its day, score, discoveries and play command', () => {
+    const run = eveningRun('success', { day: 3 })
+    const found = { ...run, stats: { ...run.stats, discoveries: ['Géode', 'Oasis cachée'], points: 30 } }
+    const text = expectTerminalText(stillText(aventurierView(SITE, demoState(), account('demo-member'), [], found)))
+
+    expect(text).toMatch(/▌ PARTIE\n {2}Jour {8}3\/7 · Soirée\n {2}Bilan {7}Score 30 · Bleu du désert\n {2}Découvertes Géode, Oasis cachée\n/)
+    expect(text).toContain(`curl -sL ${SITE}/aventurier/1/journee`)
+    expect(expectTerminalText(stillText(aventurierView(SITE, demoState(), account('demo-member'), [], leaRun())))).toContain(
+      'Découvertes aucune pour l’instant',
+    )
+  })
+
+  it('invites an active account without a run to play, and shows no game to a dossier that cannot play', () => {
+    const fresh = expectTerminalText(stillText(aventurierView(SITE, demoState(), account('demo-member'))))
+    const paused = expectTerminalText(stillText(aventurierView(SITE, demoState(), account('demo-paused'), [], leaRun())))
+
+    expect(fresh).toContain('Pas encore de partie : la première action crée le jour 1.')
+    expect(fresh).toContain('Jouer la journée')
+    expect(paused).not.toContain('PARTIE')
+    expect(paused).not.toContain('Jouer la journée')
   })
 })
