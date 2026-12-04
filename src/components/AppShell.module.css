@@ -107,11 +107,12 @@
   margin-inline-start: auto;
 }
 
-/* Badge d'identité : sa cible tactile suit celle des onglets (44 px), qu'il soit seul ou passé à la ligne. */
+/* Badge d'identité : calé à droite comme les actions quand il passe à la ligne ; cible tactile de 44 px comme les onglets. */
 .who {
   display: flex;
   flex-shrink: 0;
   max-width: 100%;
+  margin-inline-start: auto;
 }
 
 .who a,

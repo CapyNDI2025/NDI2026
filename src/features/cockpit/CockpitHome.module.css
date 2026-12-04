@@ -181,20 +181,15 @@
 
 .tiles {
   grid-template-columns: minmax(0, 1fr);
-  grid-auto-flow: dense;
   gap: 14px;
   padding: 0;
   list-style: none;
 }
 
-/* Une colonne sur téléphone, deux sur tablette, trois sur PC ; la tuile terminal couvre deux colonnes dès qu'il y en a deux. */
+/* Six tuiles égales : une colonne sur téléphone, deux sur tablette (3 rangs), trois sur PC (2 rangs), sans case vide. */
 @media (min-width: 640px) {
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .wide {
-    grid-column: span 2;
   }
 }
 
