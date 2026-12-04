@@ -55,7 +55,7 @@ function tracker(account: Account): readonly string[] {
 function history(state: LifecycleState, account: Account): readonly string[] {
   return account.history.slice(-HISTORY_SIZE).map((entry) => {
     const when = paint(padVisible(formatDateTime(entry.at), 20), 'muted')
-    return `${when}${padVisible(STATUS_LABELS[entry.to], 24)}${fit(clean(actorName(state, entry.actorId)), 32)}`
+    return `${when}${padVisible(STATUS_LABELS[entry.to], 31)}${fit(clean(actorName(state, entry.actorId)), 27)}`
   })
 }
 
