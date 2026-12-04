@@ -6,6 +6,7 @@ import type { Account, Notification, OnboardingStepId, RetentionPolicy } from '.
 import shared from '../shared.module.css'
 import { ActivationRecap } from './ActivationRecap.tsx'
 import { ClosurePanel } from './ClosurePanel.tsx'
+import { ExpeditionCard } from './ExpeditionCard.tsx'
 import { Inbox } from './Inbox.tsx'
 import { OnboardingGuide } from './OnboardingGuide.tsx'
 import { StatusTracker } from './StatusTracker.tsx'
@@ -53,6 +54,7 @@ export function MemberSpace({
       <div className={styles.main}>
         <StatusTracker view={trackerView(account)} history={account.history} />
         {isOnboarding && <ActivationRecap account={account} />}
+        <ExpeditionCard account={account} />
         {isOnboarding && <OnboardingGuide account={account} busy={busy} onComplete={onCompleteStep} />}
         <ClosurePanel
           account={account}
