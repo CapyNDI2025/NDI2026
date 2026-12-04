@@ -36,7 +36,7 @@
 .reason {
   padding: 8px 12px;
   border-left: 3px solid var(--tone);
-  background-color: color-mix(in srgb, var(--tone) 8%, var(--surface));
+  background-color: color-mix(in srgb, var(--tone) 5%, var(--surface));
   color: var(--text);
 }
 
