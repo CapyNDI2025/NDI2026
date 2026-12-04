@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ADMIN } from '../../../test/lifecycle-fixtures.ts'
-import access from '../../account-lifecycle/components/AccessPage.module.css'
+import cockpit from '../../cockpit/CockpitHome.module.css'
 import type { RawMerge } from '../changelog.ts'
 import type { RawCommit } from '../commits.ts'
 import { ChangelogPage } from './ChangelogPage.tsx'
@@ -79,7 +79,8 @@ describe('ChangelogPage', () => {
   it('announces the loading under the page title', () => {
     render(<ChangelogPage fetchFn={fakeFetch(pending, { '/api/health': pending })} />)
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Journal des déploiements' })).toBeInTheDocument()
+    expect(screen.getByText('Défi Toyota · développez façon TPS')).toHaveClass(String(cockpit.heading))
+    expect(screen.getByRole('heading', { level: 1, name: 'Journal des déploiements' })).toHaveClass(String(cockpit.title))
     expect(screen.getByRole('status')).toHaveTextContent('Chargement du journal…')
   })
 
@@ -134,13 +135,13 @@ describe('ChangelogPage', () => {
     expect(screen.queryByText('Ferme les comptes à la date prévue.')).not.toBeInTheDocument()
   })
 
-  it('themes the whole page with the light Namib Flow scope of /acces and tags each type badge', async () => {
+  it('themes the whole page like the cockpit home and tags each type badge', async () => {
     render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES))} />)
 
     const scope = screen.getByRole('banner').closest('[data-theme]')
-    expect(access.namibTheme).toBeTruthy()
-    expect(scope).toHaveClass(String(access.namibTheme))
-    expect(scope).toHaveAttribute('data-theme', 'namib')
+    expect(cockpit.theme).toBeTruthy()
+    expect(scope).toHaveClass(String(cockpit.theme))
+    expect(scope).toHaveAttribute('data-theme', 'cockpit')
     expect(scope).toContainElement(screen.getByRole('contentinfo'))
     expect(await screen.findByText('Nouveauté')).toHaveAttribute('data-type', 'feat')
   })

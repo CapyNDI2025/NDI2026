@@ -6,8 +6,8 @@
   --card-bg: color-mix(in srgb, var(--text) 96%, var(--bg) 4%);
   --pill-bg: color-mix(in srgb, var(--text) 92%, var(--bg) 8%);
   --pill-hover: color-mix(in srgb, var(--text) 84%, var(--bg) 16%);
-  --card-shadow: 0 2px 8px color-mix(in srgb, var(--bg) 8%, transparent), 0 0 0 1px var(--line);
-  --card-radius: var(--radius-md);
+  --card-shadow: var(--cockpit-shadow), 0 0 0 1px var(--line);
+  --card-radius: var(--cockpit-radius);
   --control-radius: var(--radius-sm);
   --item-radius: var(--radius-sm);
   --card-clip: none;
@@ -19,6 +19,7 @@
   transition: background-color 240ms var(--ease-out);
 }
 .page > * { max-width: 1120px; margin-inline: auto; }
+.page :focus-visible { outline: 2px solid var(--cockpit-teal-ink); outline-offset: 2px; }
 .page[data-wear-zone='feet'] > :not(.toolbar) { max-width: 780px; }
 .page[data-wear-zone='head'] > :not(.toolbar),
 .page[data-reading-mode='easy'] > :not(.toolbar) { max-width: 720px; }
@@ -262,7 +263,7 @@
 .eyebrow { margin: 0 0 6px; font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .title { margin: 0 0 12px; font-family: var(--font-display); font-size: clamp(1.45rem, 2.6vw, 2.1rem); letter-spacing: -0.03em; line-height: 1.15; overflow-wrap: anywhere; }
 .page[data-shape='angular'] .title { text-transform: uppercase; letter-spacing: -0.01em; }
-.subtitle { margin: 0 0 12px; font-family: var(--font-display); font-size: 1.1rem; letter-spacing: -0.02em; }
+.subtitle { margin: 0 0 12px; font-family: var(--cockpit-font); font-size: 0.95rem; font-weight: 800; color: var(--cockpit-teal-ink); text-transform: uppercase; letter-spacing: 0.08em; }
 .metaRow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; margin-bottom: 14px; }
 .price { font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; }
 .oldPrice { font-family: var(--font-mono); color: var(--ink-muted); text-decoration: line-through; }
@@ -276,7 +277,7 @@
 .glossary { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .listItem { min-width: 0; padding: 12px 18px; background: var(--pill-bg); border: 1px solid var(--line); border-radius: var(--item-radius); font-size: 0.88rem; overflow-wrap: anywhere; word-break: break-word; }
-.modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 24px; }
+.modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px; margin-top: 24px; }
 .specPanel { margin-top: 12px; color: var(--ink-muted); font-size: 0.9rem; overflow-wrap: anywhere; }
 
 @media (hover: hover) and (pointer: fine) {

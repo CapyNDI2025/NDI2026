@@ -1,5 +1,5 @@
 import { mulberry32 } from '../account-lifecycle/celebration/particles.ts'
-import { namibClock } from '../namib-pulse/vitals.ts'
+import { namibHour } from '../namib-pulse/vitals.ts'
 
 /** Weather at the camp station for one hour, Namib desert in austral summer. */
 export interface CampWeather {
@@ -27,24 +27,28 @@ const SUNRISE_HOUR = 6
 const SUNSET_HOUR = 19
 /** Hottest hour of the afternoon: air near 47 °C, sand near 70 °C. */
 const PEAK_HOUR = 15
+/** Air of the coolest hour (3 h) and how much the sun adds by the hottest one, before the hourly jitter. */
+const AIR_NIGHT_C = 21
+const AIR_SWING_C = 25
+/** Air of the hottest hour without its jitter. */
+export const AIR_PEAK_C = AIR_NIGHT_C + AIR_SWING_C
 /** Gusts of the afternoon storm, the same as the hazard alert of the watch. */
 export const STORM_GUST_KMH = 68
 const FORECAST_SCAN_HOURS = 12
-
-/** Local hour at the camp, whatever the viewer's time zone. */
-export function campHour(at: number): number {
-  return Number(namibClock(at).slice(0, 2))
-}
 
 /** Hour of the afternoon storm for a given expedition day: between 16 h and 19 h, stable for the day. */
 export function stormHour(seed: number): number {
   return 16 + Math.floor(mulberry32(seed)() * 4)
 }
 
-/** Weather of the hour that contains `at`: a smooth day curve plus a seeded jitter, the same on every screen. */
+/**
+ * Weather of the hour that contains `at`: a smooth day curve plus a seeded jitter, the same on every screen. This is
+ * the single source of the air temperature: Léa's NamibPulse X1 reads `airC` too (see `ambientTempC`).
+ */
 export function weatherAt(at: number, seed: number): CampWeather {
   const slot = Math.floor(at / HOUR_MS)
-  const hour = campHour(slot * HOUR_MS)
+  // The slot starts on the hour and Namibia has no half-hour offset, so the Namibian hour is a whole number.
+  const hour = namibHour(slot * HOUR_MS)
   const heat = (1 + Math.cos((2 * Math.PI * (hour - PEAK_HOUR)) / 24)) / 2
   const random = mulberry32(seed * 7919 + slot)
   const jitter = (amplitude: number): number => (random() * 2 - 1) * amplitude
@@ -53,7 +57,7 @@ export function weatherAt(at: number, seed: number): CampWeather {
   return {
     at: slot * HOUR_MS,
     hour,
-    airC: Math.round(21 + 25 * heat + jitter(1)),
+    airC: Math.round(AIR_NIGHT_C + AIR_SWING_C * heat + jitter(1)),
     groundC: Math.round(16 + 53 * heat + jitter(1)),
     humidityPct: Math.round(9 + 29 * (1 - heat) + jitter(2) + (storm ? 25 : 0)),
     windKmh: storm ? STORM_GUST_KMH : Math.round(12 + 16 * heat + jitter(3)),
