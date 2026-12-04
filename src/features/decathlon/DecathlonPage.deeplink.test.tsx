@@ -26,6 +26,7 @@ describe('DecathlonPage opened from Léa’s pack', () => {
     expect(screen.getByRole('heading', { level: 1, name: /Land Cruiser de ravitaillement/ })).toBeInTheDocument()
     expect(screen.getByText('Article imaginaire de l’expédition · ni prix ni note')).toBeInTheDocument()
     expect(screen.queryByText(/€/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Voir disponibilité magasin')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Voir le tableau andon du QG' })).toHaveAttribute('href', '/hq')
   })
 

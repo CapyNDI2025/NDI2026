@@ -102,6 +102,7 @@ export function ProductMainCard({
         simplifyStep={simplifyStep}
         isSimplifying={isSimplifying}
         sku={sku}
+        imaginary={product.imaginary}
         onSimplify={onSimplify}
         onReset={onResetSimplify}
         t={t}
