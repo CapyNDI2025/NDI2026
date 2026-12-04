@@ -1,5 +1,5 @@
 import { STATUS_LABELS } from '../../src/features/account-lifecycle/labels.ts'
-import type { Account, AccountStatus, ExpeditionRole, LifecycleState } from '../../src/features/account-lifecycle/types.ts'
+import type { Account, AccountStatus, LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import { clean, paint, type Tone } from './ansi.ts'
 import { fit } from './layout.ts'
 import { PANEL_TEXT_WIDTH } from './view.ts'
@@ -12,14 +12,6 @@ const STATUS_TONES: Readonly<Record<AccountStatus, Tone>> = {
   active: 'mint',
   closure_scheduled: 'mint',
   closed: 'muted',
-}
-
-/** Libellés courts des rôles, pour tenir dans une colonne de tableau. */
-export const ROLE_SHORT: Readonly<Record<ExpeditionRole, string>> = {
-  explorer: 'Exploration',
-  medic: 'Médecine',
-  logistician: 'Logistique',
-  scientist: 'Science',
 }
 
 /** Libellés courts des statuts, pour tenir dans une colonne de tableau. */

@@ -10,6 +10,7 @@ import {
   waitingInfo,
 } from '../queue-filters.ts'
 import type { Account, AccountStatus } from '../types.ts'
+import { handleLabel } from '../handle.ts'
 import shared from '../shared.module.css'
 import styles from './AdminQueue.module.css'
 
@@ -114,7 +115,7 @@ export function AdminQueue({ accounts, selectedId, onSelect, now }: AdminQueuePr
                           onClick={() => onSelect(account.id)}
                         >
                           <span className={styles.name}>{account.request.fullName}</span>
-                          <span className={styles.handle}>{account.login ?? account.request.email}</span>
+                          <span className={styles.handle}>{handleLabel(account)}</span>
                           <span className={shared.muted}>
                             {EXPEDITION_ROLE_LABELS[account.request.expeditionRole]}
                           </span>

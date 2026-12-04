@@ -2,10 +2,14 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ADMIN } from '../../../test/lifecycle-fixtures.ts'
 import cockpit from '../../cockpit/CockpitHome.module.css'
 import type { RawMerge } from '../changelog.ts'
 import type { RawCommit } from '../commits.ts'
 import { ChangelogPage } from './ChangelogPage.tsx'
+
+/** Seule l'administration du QG ouvre le journal (garde de `/log`) : l'onglet est connecté avec son compte, sans client ni flux. */
+vi.mock('../../account-lifecycle/identity/useCurrentAccount.ts', () => ({ useCurrentAccount: () => ({ account: ADMIN, loading: false }) }))
 
 const LIVE_SHA = '8c116730d05ce79a738a61ce32f532a305fe6f10'
 const HOTFIX_SHA = 'c7a123080eb074978515c296acacd92a2a355269'

@@ -31,4 +31,11 @@ describe('celebration memory', () => {
     expect(sessionStorage.getItem('ndi2026.account-lifecycle.celebrated.account-1')).toBe('true')
     expect(hasCelebrated(tabStorage, 'account-1')).toBe(true)
   })
+
+  it('forgets a key of the tab on request, as the sign-out of the session needs', () => {
+    markCelebrated(tabStorage, 'account-1')
+    tabStorage.removeItem('ndi2026.account-lifecycle.celebrated.account-1')
+
+    expect(hasCelebrated(tabStorage, 'account-1')).toBe(false)
+  })
 })

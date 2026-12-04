@@ -129,7 +129,8 @@ function playView(site: string, number: number, account: Account, run: RunState,
 export function waitingReason(account: Account): string {
   if (account.status === 'closed') return 'Dossier fermé : cet aventurier ne joue plus.'
   if (account.status === 'rejected') return 'Dossier refusé : pas de journée à jouer.'
-  return 'Dossier en attente du QG : la journée commence une fois le compte actif.'
+  if (account.status === 'paused') return 'Dossier en pause : pas de mission tant que le QG ne l’a pas repris puis validé.'
+  return 'Dossier en attente du QG : pas de mission tant que le QG ne l’a pas validé.'
 }
 
 /** Dossier non actif : l'attente du QG et les décisions possibles. */
