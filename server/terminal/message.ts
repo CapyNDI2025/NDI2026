@@ -1,17 +1,13 @@
 import { paint, type Tone } from './ansi.ts'
-import type { SceneId } from './3d/scenes.ts'
+import { SCENE_HEIGHT, type SceneId } from './3d/scenes.ts'
 import { wrap } from './layout.ts'
 import { commandsFooter } from './menu.ts'
-import type { View } from './view.ts'
-
-/** Largeur du texte de l'encart, à côté de la scène. */
-const PANEL_TEXT = 40
-const PANEL_LINES = 12
+import { PANEL_TEXT_WIDTH, type View } from './view.ts'
 
 /** Écran court pour un refus ou une erreur : le message dans l'encart, à côté de l'antenne radio. */
 export function messageView(subtitle: string, lines: readonly string[], tone: Tone = 'alert', scene: SceneId = 'antenna'): View {
-  const panel = lines.flatMap((line) => (line === '' ? [''] : wrap(line, PANEL_TEXT).map((part) => paint(part, tone))))
-  return { subtitle, panel: ['', ...panel].slice(0, PANEL_LINES), scene, body: [] }
+  const panel = lines.flatMap((line) => (line === '' ? [''] : wrap(line, PANEL_TEXT_WIDTH).map((part) => paint(part, tone))))
+  return { subtitle, panel: ['', ...panel].slice(0, SCENE_HEIGHT), scene, body: [] }
 }
 
 /** Le même écran suivi de la liste des commandes, pour ne jamais laisser le jury sans suite. */

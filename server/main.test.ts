@@ -47,7 +47,10 @@ async function snapshotOf(response: Response): Promise<Snapshot> {
   return (await response.json()) as Snapshot
 }
 
-const CURL = { 'User-Agent': 'curl/8.5.0', 'Content-Type': 'application/x-www-form-urlencoded' }
+const CURL_AGENT = { 'User-Agent': 'curl/8.5.0' }
+/** Formulaire envoyé par curl (`-d action=…`). */
+const CURL = { ...CURL_AGENT, 'Content-Type': 'application/x-www-form-urlencoded' }
+const ADMIN = { 'X-Demo-User': 'staff-admin' }
 
 /** Base fichier qui contient déjà ces parties ; `runIds` lit ensuite ce qu'elle garde. */
 function runsFile(accountIds: readonly string[]): { readonly env: Record<string, string>; readonly databasePath: string; readonly runIds: () => string[] } {
@@ -88,15 +91,14 @@ async function withClosingPlayer() {
   const played = await fetch(`${server.url}/aventurier/1/journee`, { method: 'POST', headers: CURL, body: 'action=valider' })
   expect(played.status).toBeLessThan(500)
   expect(runIds()).toEqual(['demo-member'])
-  const admin = { 'X-Demo-User': 'staff-admin' }
   const scheduled = await post(
     `${server.url}/api/lifecycle/accounts/demo-member/events`,
     { event: { type: 'schedule_closure', closeAt: Date.now() + 4 * DAY_MS, retention: 'standard' } },
-    admin,
+    ADMIN,
   )
   expect(scheduled.status).toBe(200)
   // Une fermeture programmée joue encore ; l'échéance passée, le tick ferme le compte puis nettoie.
-  const advanced = await post(`${server.url}/api/lifecycle/clock`, { advanceMs: 5 * DAY_MS }, admin)
+  const advanced = await post(`${server.url}/api/lifecycle/clock`, { advanceMs: 5 * DAY_MS }, ADMIN)
   expect(advanced.status).toBe(200)
   return { databasePath, runIds, tick }
 }
@@ -108,7 +110,17 @@ describe('start', () => {
     await expect((await fetch(`${url}/api/health`)).json()).resolves.toEqual({ status: 'ok', revision: 'sha1234' })
   })
 
-  it('serves health probes, the lifecycle API and the built front end', async () => {
+  it('serves health probes and the built front end', async () => {
+    const url = await boot()
+
+    await expect((await fetch(`${url}/healthz`)).text()).resolves.toBe('ok')
+    await expect((await fetch(`${url}/api/health`)).json()).resolves.toEqual({ status: 'ok', revision: 'dev' })
+    const page = await fetch(`${url}/`)
+    expect(page.headers.get('content-type')).toBe('text/html; charset=utf-8')
+    await expect(page.text()).resolves.toBe(INDEX_HTML)
+  })
+
+  it('shares one lifecycle state between the API and the terminal', async () => {
     const url = await boot()
     // La validation refuse une mission commençant dans le passé : dates relatives à l'heure réelle.
     const request = makeRequest({
@@ -116,8 +128,6 @@ describe('start', () => {
       missionEnd: epochToIsoDate(Date.now() + 30 * DAY_MS),
     })
 
-    await expect((await fetch(`${url}/healthz`)).text()).resolves.toBe('ok')
-    await expect((await fetch(`${url}/api/health`)).json()).resolves.toEqual({ status: 'ok', revision: 'dev' })
     const seeded = await snapshotOf(await fetch(`${url}/api/lifecycle/state`))
     expect(seeded.state.accounts.map((account) => account.id)).toEqual(['demo-member', 'demo-pending', 'demo-paused'])
 
@@ -125,31 +135,19 @@ describe('start', () => {
     expect(created.status).toBe(201)
     const { accountId } = await snapshotOf(created)
 
-    const reviewed = await post(
-      `${url}/api/lifecycle/accounts/${String(accountId)}/events`,
-      { event: { type: 'start_review' } },
-      { 'X-Demo-User': 'staff-admin' },
-    )
+    const reviewed = await post(`${url}/api/lifecycle/accounts/${String(accountId)}/events`, { event: { type: 'start_review' } }, ADMIN)
     expect(reviewed.status).toBe(200)
     const { state } = await snapshotOf(reviewed)
     expect(state.accounts.find((account) => account.id === accountId)?.status).toBe('in_review')
 
-    const terminal = await fetch(url, { headers: { 'User-Agent': 'curl/8.5.0' } })
+    const terminal = await fetch(url, { headers: CURL_AGENT })
     expect(terminal.headers.get('content-type')).toBe('text/plain; charset=utf-8')
     await expect(terminal.text()).resolves.toContain('4 dossiers')
 
-    const decided = await fetch(`${url}/aventurier/3`, {
-      method: 'POST',
-      headers: { 'User-Agent': 'curl/8.5.0', 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'action=examiner',
-    })
+    const decided = await fetch(`${url}/aventurier/3`, { method: 'POST', headers: CURL, body: 'action=examiner' })
     expect(decided.status).toBe(200)
     const shared = await snapshotOf(await fetch(`${url}/api/lifecycle/state`))
     expect(shared.state.accounts.find((account) => account.id === 'demo-pending')?.status).toBe('in_review')
-
-    const page = await fetch(`${url}/`)
-    expect(page.headers.get('content-type')).toBe('text/html; charset=utf-8')
-    await expect(page.text()).resolves.toBe(INDEX_HTML)
   })
 
   it('rate-limits mutations per client: a burst of 30, then 429', async () => {

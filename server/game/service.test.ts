@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { makeAccount, makeState } from '../../src/test/lifecycle-fixtures.ts'
 import type { AccountStatus } from '../../src/features/account-lifecycle/types.ts'
-import { memoryRuns, playerAccount, RUN_NOW, runFor } from '../testing/game.ts'
+import { memoryRuns, playerAccount, RUN_NOW, runFor, storedRunCount } from '../testing/game.ts'
 import { MAX_RUNS } from './schema.ts'
 import { activeAccountIds, createGameService } from './service.ts'
 import type { RunState } from './types.ts'
@@ -45,7 +45,7 @@ describe('createGameService', () => {
 
     expect(run).toMatchObject({ accountId: 'p', role: 'medic', day: 1, totalDays: 3 })
     expect(game.find('p')).toBeNull()
-    expect(db.prepare('SELECT COUNT(*) AS n FROM expedition_runs').get()?.n).toBe(0)
+    expect(storedRunCount(db)).toBe(0)
   })
 
   it('une mission plus courte qu’un jour dure un jour', () => {

@@ -12,8 +12,10 @@ export interface View {
   readonly body: readonly string[]
 }
 
+/** Largeur du texte de l'encart. */
+export const PANEL_TEXT_WIDTH = 40
 /** Largeur de l'encart : 2 colonnes de marge et 40 de texte, puis la scène de 36 colonnes (78 en tout). */
-export const PANEL_WIDTH = 42
+export const PANEL_WIDTH = PANEL_TEXT_WIDTH + 2
 
 /** Les 12 lignes du haut de l'écran : l'encart à gauche, l'image de la scène à droite. */
 export function composeRows(panel: readonly string[], frame: readonly string[]): readonly string[] {

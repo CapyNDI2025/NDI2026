@@ -1,3 +1,4 @@
+import type { DatabaseSync } from 'node:sqlite'
 import { onTestFinished } from 'vitest'
 import { DAY_MS } from '../../src/features/account-lifecycle/config.ts'
 import type { Account, ExpeditionRole } from '../../src/features/account-lifecycle/types.ts'
@@ -28,10 +29,15 @@ export function playerAccount(id: string, days = 7, role: ExpeditionRole = 'scie
 }
 
 /** Dépôt de parties sur une base en mémoire, ainsi que cette base (pour lire les lignes brutes). */
-export function memoryRuns(): { readonly db: ReturnType<typeof openDatabase>; readonly repository: RunRepository } {
+export function memoryRuns(): { readonly db: DatabaseSync; readonly repository: RunRepository } {
   const db = openDatabase(':memory:')
   onTestFinished(() => db.close())
   return { db, repository: createRunRepository(db) }
+}
+
+/** Nombre de lignes de la table des parties. */
+export function storedRunCount(db: DatabaseSync): number {
+  return Number(db.prepare('SELECT COUNT(*) AS n FROM expedition_runs').get()?.n)
 }
 
 /** Partie au dernier jour d'une mission de 30 jours, journal plein : le pire cas de taille de ligne. */

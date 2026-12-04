@@ -39,7 +39,7 @@ describe('stillText', () => {
     const spaced = expectTerminalText(stillText({ ...VIEW, body: ['Suite'] }))
 
     expect(plain).toBe(spaced)
-    expect(plain).not.toMatch(/\n\n\n\s*Suite/)
+    expect(plain).not.toContain('\n\n\n')
   })
 })
 

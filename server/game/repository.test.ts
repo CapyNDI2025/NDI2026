@@ -3,13 +3,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { buildAlert } from '../../src/features/namib-flow/logic.ts'
 import { migrate } from '../db/database.ts'
 import { LIFECYCLE_MIGRATIONS } from '../lifecycle/repository.ts'
-import { lateRun, memoryRuns, RUN_ISO, runFor } from '../testing/game.ts'
+import { lateRun, memoryRuns, RUN_ISO, runFor, storedRunCount } from '../testing/game.ts'
 import { createRunRepository } from './repository.ts'
 import { GAME_MIGRATIONS, KEPT_EVENTS, MAX_RUNS, packRun, unpackRun } from './schema.ts'
 import type { RunState } from './types.ts'
 
-function rowCount(db: ReturnType<typeof memoryRuns>['db']): number {
-  return Number(db.prepare('SELECT COUNT(*) AS n FROM expedition_runs').get()?.n)
+/** Écrit une ligne brute, sans passer par le dépôt (contenu illisible ou d'un autre compte). */
+function insertRaw({ db }: ReturnType<typeof memoryRuns>, accountId: string, data: string): void {
+  db.prepare('INSERT INTO expedition_runs (account_id, day, updated_at, data) VALUES (?, 1, 2, ?)').run(accountId, data)
 }
 
 /** Ce que la base doit rendre : journal tronqué à 8 événements, identifiants raccourcis à 12 caractères. */
@@ -60,7 +61,7 @@ describe('createRunRepository', () => {
     repository.save(runFor('account-1'), 10)
     repository.save({ ...runFor('account-1'), day: 3 }, 20)
 
-    expect(rowCount(db)).toBe(1)
+    expect(storedRunCount(db)).toBe(1)
     expect(repository.all().map((run) => run.day)).toEqual([3])
     expect(db.prepare('SELECT day, updated_at FROM expedition_runs').get()).toMatchObject({ day: 3, updated_at: 20 })
   })
@@ -78,7 +79,7 @@ describe('createRunRepository', () => {
     const { db, repository } = memoryRuns()
     for (let index = 0; index < MAX_RUNS; index += 1) repository.save(runFor(`a-${index}`), 100 + index)
     repository.save(runFor('a-0'), 500)
-    expect(rowCount(db)).toBe(MAX_RUNS)
+    expect(storedRunCount(db)).toBe(MAX_RUNS)
 
     repository.save(runFor('newcomer'), 1)
 
@@ -95,7 +96,7 @@ describe('createRunRepository', () => {
     repository.remove('a')
     repository.remove('inconnue')
 
-    expect(rowCount(db)).toBe(0)
+    expect(storedRunCount(db)).toBe(0)
   })
 
   it.each([
@@ -103,22 +104,22 @@ describe('createRunRepository', () => {
     ['une forme invalide', '{"version":2}'],
   ])('ignore, supprime et signale une ligne illisible (%s)', (_label, data) => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const { db, repository } = memoryRuns()
+    const runs = memoryRuns()
+    const { db, repository } = runs
     repository.save(runFor('good'), 1)
-    db.prepare('INSERT INTO expedition_runs (account_id, day, updated_at, data) VALUES (?, 1, 2, ?)').run('bad', data)
+    insertRaw(runs, 'bad', data)
 
     expect(repository.all().map((run) => run.accountId)).toEqual(['good'])
     expect(warn).toHaveBeenCalledWith('[game] partie illisible recréée', 'bad')
-    expect(rowCount(db)).toBe(1)
+    expect(storedRunCount(db)).toBe(1)
   })
 
   it('refuse une ligne dont le contenu appartient à un autre compte', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const { db, repository } = memoryRuns()
-    const data = JSON.stringify(packRun(runFor('other')))
-    db.prepare('INSERT INTO expedition_runs (account_id, day, updated_at, data) VALUES (?, 1, 2, ?)').run('mine', data)
+    const runs = memoryRuns()
+    insertRaw(runs, 'mine', JSON.stringify(packRun(runFor('other'))))
 
-    expect(repository.all()).toEqual([])
+    expect(runs.repository.all()).toEqual([])
     expect(warn).toHaveBeenCalledOnce()
   })
 
