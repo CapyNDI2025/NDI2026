@@ -41,14 +41,14 @@ Verify every item **before** calling `./scripts/tps-ship.sh`:
 
 ## 3. Ship & Auto-Merge Flow (`./scripts/tps-ship.sh`)
 
-Keep each PR atomic (**≤ 300 non-test lines**). Split larger work into sequential mini-PRs (1: pure logic + tests, 2: UI + CSS Modules + tests, 3: minimal `App.tsx` integration with `<ErrorBoundary>`).
+Keep each PR atomic (one clear responsibility, no line cap). Split work with several responsibilities into sequential PRs (1: pure logic + tests, 2: UI + CSS Modules + tests, 3: minimal `App.tsx` integration with `<ErrorBoundary>`).
 
 1. Stage and commit using Conventional Commits (`feat(scope): ...`, `fix(scope): ...`, `refactor(scope): ...`, `test(scope): ...`, `docs(scope): ...`).
 2. Run the 1-command ship gate:
    ```bash
    ./scripts/tps-ship.sh "<type>(<scope>): <title>" "<short summary>"
    ```
-   This enforces size/workflow/static guards, runs `docker compose exec -T web npm run check` + `audit:deps`, pushes, opens the PR, runs `gh pr checks --watch`, merges with **`--merge --delete-branch`** (NEVER `--squash`), and resyncs `main`.
+   This enforces workflow/static guards, runs `docker compose exec -T web npm run check` + `audit:deps`, pushes, opens the PR, runs `gh pr checks --watch`, merges with **`--merge --delete-branch`** (NEVER `--squash`), and resyncs `main`.
 
 ## 4. Andon Cord (Diagnosing & Fixing a Red PR)
 

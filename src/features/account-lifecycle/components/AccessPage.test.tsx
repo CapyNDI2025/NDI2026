@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -75,7 +75,7 @@ describe('AccessPage', () => {
     render(<AccessPage connect={connectTo(stubClient())} />)
 
     expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { current: 'page' })).toHaveAccessibleName('Accès expédition')
+    expect(screen.getByRole('link', { current: 'page' })).toHaveAccessibleName('Accès')
   })
 
   it('keeps the header and the intro and raises an alert when the connection fails', async () => {
@@ -118,6 +118,19 @@ describe('AccessPage', () => {
     expect(readSession(sessionStorage)).toEqual({ userId: ADMIN.id })
     await user.click(screen.getByRole('button', { name: 'Changer de compte' }))
     expect(readSession(sessionStorage)).toBeNull()
+  })
+
+  it('shows the signed-in person in the shared header through the page connection', async () => {
+    const connect = connectTo(stubClient())
+    const user = userEvent.setup()
+    render(<AccessPage connect={connect} />)
+    const banner = within(screen.getByRole('banner'))
+    expect(banner.getByRole('link', { name: 'Se connecter' })).toBeInTheDocument()
+
+    await user.click(await screen.findByRole('button', { name: /Camille Durand/ }))
+    const badge = within(banner.getByRole('region', { name: 'Compte connecté' }))
+    expect(badge.getByText('QG : administration')).toBeInTheDocument()
+    expect(connect).toHaveBeenCalledOnce()
   })
 
   it('toggles the comfort mode from the header', async () => {

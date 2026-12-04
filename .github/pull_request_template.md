@@ -1,6 +1,6 @@
 ## Description
 
-<!-- Micro-incrément TPS : 1 PR = 1 seul sujet clair (< 300 lignes hors tests) -->
+<!-- Incrément TPS : 1 PR = 1 seul sujet clair -->
 
 ## Checklist Qualité TPS (Definition of Done)
 
