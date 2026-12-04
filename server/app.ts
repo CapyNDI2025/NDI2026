@@ -1,11 +1,14 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createRouter, type Router } from './http/router.ts'
 import { sendJson, sendText } from './http/respond.ts'
+import { pathOf } from './http/path.ts'
 import { createStaticHandler } from './http/static.ts'
 import type { TerminalHandler } from './terminal/handler.ts'
 
 export interface AppOptions {
   readonly distDir: string
+  /** Révision déployée, exposée par `/api/health`. */
+  readonly revision: string
   /** Version terminal (curl) servie sur les mêmes chemins que le site. Optionnelle. */
   readonly terminal?: TerminalHandler
   readonly registerRoutes: (router: Router) => void
@@ -13,23 +16,24 @@ export interface AppOptions {
   readonly allowMutation?: (req: IncomingMessage) => boolean
 }
 
-function pathOf(req: IncomingMessage): string {
-  return String(req.url).replace(/[?#].*$/, '')
-}
-
 function isApiPath(path: string): boolean {
   return path.startsWith('/api/')
 }
 
 /** Répond aux sondes de santé ; renvoie true si la requête est traitée. */
-function handleHealth(req: IncomingMessage, res: ServerResponse, path: string): boolean {
+function handleHealth(
+  req: IncomingMessage,
+  res: ServerResponse,
+  path: string,
+  revision: string,
+): boolean {
   if (req.method !== 'GET') return false
   if (path === '/healthz') {
     sendText(res, 200, 'ok')
     return true
   }
   if (path === '/api/health') {
-    sendJson(res, 200, { status: 'ok' })
+    sendJson(res, 200, { status: 'ok', revision })
     return true
   }
   return false
@@ -43,8 +47,8 @@ export function createApp(
   const serveStatic = createStaticHandler(options.distDir)
 
   return async (req, res) => {
-    const path = pathOf(req)
-    if (handleHealth(req, res, path)) return
+    const path = pathOf(String(req.url))
+    if (handleHealth(req, res, path, options.revision)) return
     if (req.method === 'POST' && isApiPath(path) && options.allowMutation?.(req) === false) {
       sendJson(res, 429, { error: 'rate_limited' })
       return

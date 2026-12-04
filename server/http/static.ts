@@ -36,11 +36,15 @@ function resolveInside(root: string, pathname: string): string | null {
   return target.startsWith(root + path.sep) ? target : null
 }
 
+/** « Aucun fichier à ce chemin » ; toute autre erreur (EACCES, EIO, ELOOP…) remonte et donne une 500. */
+const NO_FILE_CODES: ReadonlySet<string | undefined> = new Set(['ENOENT', 'ENOTDIR', 'EISDIR', 'ENAMETOOLONG'])
+
 async function readIfFile(filePath: string): Promise<Buffer | null> {
   try {
     return (await stat(filePath)).isFile() ? await readFile(filePath) : null
-  } catch {
-    return null
+  } catch (error) {
+    if (NO_FILE_CODES.has((error as NodeJS.ErrnoException).code)) return null
+    throw error
   }
 }
 

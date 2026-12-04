@@ -1,0 +1,4 @@
+.danger {
+  border-color: var(--danger, var(--accent));
+  color: var(--danger, var(--accent));
+}

@@ -31,3 +31,11 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# Local dev data (SQLite)
+/data/
+
+# Journal des déploiements : généré par la CI au build de l'image (page /log)
+public/changelog.json
+public/commits.json
+public/pulls.json

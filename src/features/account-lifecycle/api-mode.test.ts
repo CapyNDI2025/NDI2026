@@ -27,6 +27,7 @@ describe('detectApiMode', () => {
   describe('responses', () => {
     it.each([
       ['200 with status ok', 200, { status: 'ok' }, 'http'],
+      ['200 with status ok and a revision', 200, { status: 'ok', revision: 'sha1234' }, 'http'],
       ['200 with a body that is not status ok', 200, { status: 'down' }, 'local'],
       ['200 with JSON null', 200, null, 'local'],
       ['500 server error', 500, { status: 'ok' }, 'local'],

@@ -1,0 +1,46 @@
+/*
+ * Portée du thème Namib Flow sur toute la page /acces, en-tête et pied de page AppShell compris : les
+ * jetons génériques sont redéfinis à partir des --namib-* (tokens.css reste intact). Comme sur / et /hq,
+ * les cartes blanches se détachent sur le fond de page. La coque repeint fond et texte depuis ces jetons.
+ */
+.namibTheme {
+  --bg: var(--namib-surface);
+  --surface: var(--namib-bg);
+  --surface-hover: var(--namib-surface-strong);
+  --text: var(--namib-ink);
+  --text-muted: var(--namib-ink-muted);
+  --accent: var(--namib-green-ink);
+  --danger: var(--namib-red-dark);
+  --warning: var(--namib-amber-dark);
+  --border: var(--namib-border-strong);
+  --border-strong: var(--namib-ink-muted);
+  --shadow-card: var(--namib-shadow-card);
+
+  color-scheme: light;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 65ch;
+  text-wrap: pretty;
+}

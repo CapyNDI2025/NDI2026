@@ -1,30 +1,73 @@
+import { useCallback, useEffect, useState } from 'react'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { AccessPage } from './features/account-lifecycle/components/AccessPage.tsx'
 import { connectBrowserClient } from './features/account-lifecycle/create-client.ts'
 import { isAccessRoute } from './features/account-lifecycle/route.ts'
-import { ExplorerFlow } from './features/namib-flow/components/ExplorerFlow.tsx'
-import { StarCommandHq } from './features/namib-flow/components/StarCommandHq.tsx'
+import { ChangelogPage } from './features/changelog/components/ChangelogPage.tsx'
+import { DecathlonPage } from './features/decathlon/DecathlonPage.tsx'
+import { JourneyPathView } from './features/namib-pulse/components/JourneyPathView.tsx'
+import { StarCommandLiveView } from './features/namib-pulse/components/StarCommandLiveView.tsx'
+import { WatchTwinView } from './features/namib-pulse/components/WatchTwinView.tsx'
 
-function isHqRoute(pathname: string): boolean {
-  return pathname === '/hq' || pathname.startsWith('/hq/')
+function isRoute(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`)
 }
 
 function App() {
-  if (isAccessRoute(window.location.pathname)) {
+  const [pathname, setPathname] = useState(() => window.location.pathname)
+
+  useEffect(() => {
+    const onPopState = (): void => setPathname(window.location.pathname)
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  const navigate = useCallback((nextPath: string): void => {
+    if (nextPath !== window.location.pathname) {
+      window.history.pushState({}, '', nextPath)
+      setPathname(nextPath)
+    }
+  }, [])
+
+  if (isAccessRoute(pathname)) {
     return <AccessPage connect={connectBrowserClient} />
   }
 
-  if (isHqRoute(window.location.pathname)) {
+  if (isRoute(pathname, '/log')) {
     return (
-      <ErrorBoundary label="Star Command QG">
-        <StarCommandHq />
+      <ErrorBoundary label="Journal des déploiements">
+        <ChangelogPage />
+      </ErrorBoundary>
+    )
+  }
+
+  if (isRoute(pathname, '/decathlon')) {
+    return (
+      <ErrorBoundary label="Decathlon">
+        <DecathlonPage />
+      </ErrorBoundary>
+    )
+  }
+
+  if (isRoute(pathname, '/montre')) {
+    return (
+      <ErrorBoundary label="NamibPulse X1">
+        <WatchTwinView onNavigate={navigate} />
+      </ErrorBoundary>
+    )
+  }
+
+  if (isRoute(pathname, '/hq')) {
+    return (
+      <ErrorBoundary label="Star Command">
+        <StarCommandLiveView onNavigate={navigate} />
       </ErrorBoundary>
     )
   }
 
   return (
-    <ErrorBoundary label="Namib Flow">
-      <ExplorerFlow />
+    <ErrorBoundary label="NamibPulse">
+      <JourneyPathView onNavigate={navigate} />
     </ErrorBoundary>
   )
 }

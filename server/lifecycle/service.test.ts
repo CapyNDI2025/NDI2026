@@ -2,13 +2,14 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DAY_MS, REMINDER_BEFORE_MS } from '../../src/features/account-lifecycle/config.ts'
-import { bootstrapState, type IdSource } from '../../src/features/account-lifecycle/engine.ts'
+import { bootstrapState, resetDemo, type IdSource } from '../../src/features/account-lifecycle/engine.ts'
+import { exportDocumentOf } from '../../src/features/account-lifecycle/export.ts'
 import { seedState } from '../../src/features/account-lifecycle/seed.ts'
 import type { Account, LifecycleEvent, LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import { ADMIN, LEAD, makeAccount, makeRequest, makeState, NOW } from '../../src/test/lifecycle-fixtures.ts'
 import { openDatabase } from '../db/database.ts'
 import type { EventHub } from '../http/sse.ts'
-import { createLifecycleRepository } from './repository.ts'
+import { createLifecycleRepository, type LifecycleRepository } from './repository.ts'
 import { createLifecycleService } from './service.ts'
 
 type Service = ReturnType<typeof createLifecycleService>
@@ -53,6 +54,11 @@ function sequence(): IdSource {
 function start(initial: LifecycleState | null = BASE) {
   const repository = createLifecycleRepository(db)
   if (initial !== null) repository.save(initial)
+  return boot(repository)
+}
+
+/** Démarre le service sur `repository`, sauvegardes espionnées et diffusions capturées. */
+function boot(repository: LifecycleRepository) {
   const save = vi.spyOn(repository, 'save')
   const broadcast = vi.fn<EventHub['broadcast']>()
   const hub: EventHub = { connect: () => undefined, broadcast, size: () => 0, close: () => undefined }
@@ -84,11 +90,22 @@ function expectCommitted({ service, repository, save, broadcast }: Harness, time
   expect(broadcast).toHaveBeenLastCalledWith('snapshot', snapshot)
 }
 
-function expectUntouched({ service, repository, save, broadcast }: Harness): void {
+/** Mémoire et base toujours sur `BASE`, rien de diffusé (que la sauvegarde ait été tentée ou non). */
+function expectAtBase({ service, repository, broadcast }: Harness): void {
   expect(service.snapshot().state).toEqual(BASE)
   expect(repository.load()).toEqual(BASE)
-  expect(save).not.toHaveBeenCalled()
   expect(broadcast).not.toHaveBeenCalled()
+}
+
+function expectUntouched(harness: Harness): void {
+  expectAtBase(harness)
+  expect(harness.save).not.toHaveBeenCalled()
+}
+
+function failNextSave(harness: Harness, message: string): void {
+  harness.save.mockImplementationOnce(() => {
+    throw new Error(message)
+  })
 }
 
 describe('createLifecycleService — démarrage', () => {
@@ -105,6 +122,18 @@ describe('createLifecycleService — démarrage', () => {
     const harness = start()
     expect(harness.service.snapshot()).toEqual({ state: BASE, now: NOW + DAY_MS })
     expectUntouched(harness)
+  })
+
+  it('refuse de démarrer sur une base invalide, sans réamorcer ni rien modifier', () => {
+    const repository = createLifecycleRepository(db)
+    repository.save(BASE)
+    db.prepare('UPDATE lifecycle_accounts SET data = ? WHERE id = ?').run('{', ACTIVE.id)
+    const accountRows = () => db.prepare('SELECT id, data FROM lifecycle_accounts ORDER BY rowid').all()
+    const before = accountRows()
+    const save = vi.spyOn(repository, 'save')
+    expect(() => boot(repository)).toThrow(/lifecycle_accounts, ligne « account-2 » : JSON illisible/)
+    expect(save).not.toHaveBeenCalled()
+    expect(accountRows()).toEqual(before)
   })
 
   it('retrouve après un redémarrage chaque changement sauvegardé', () => {
@@ -179,6 +208,10 @@ const FAILURES: readonly (readonly [string, (service: Service) => unknown, strin
   ['horloge avancée par un membre', (s) => s.advanceClock(ACTIVE.id, DAY_MS), 'forbidden'],
   ['horloge remise par un inconnu', (s) => s.resetClock('stranger'), 'unknown_user'],
   ['horloge remise par le chef de mission', (s) => s.resetClock(LEAD.id), 'forbidden'],
+  ['démo réinitialisée par un inconnu', (s) => s.resetDemo('stranger'), 'unknown_user'],
+  ['démo réinitialisée par le chef de mission', (s) => s.resetDemo(LEAD.id), 'forbidden'],
+  ['démo réinitialisée par un membre', (s) => s.resetDemo(ACTIVE.id), 'forbidden'],
+  ['export des données par l’administrateur', (s) => s.exportData(ACTIVE.id, ADMIN.id), 'forbidden'],
 ]
 
 describe('createLifecycleService — mutations', () => {
@@ -204,6 +237,17 @@ describe('createLifecycleService — mutations', () => {
     expectCommitted(harness)
   })
 
+  it('remet la démo à neuf à l’heure réelle (comptes de répétition effacés, horloge au présent), sauvegarde et diffuse', () => {
+    const { service, repository, save, broadcast } = start()
+    const fresh = { state: resetDemo(sequence(), NOW), now: NOW }
+    expect(service.resetDemo(ADMIN.id)).toEqual({ ok: true })
+    expect(service.snapshot()).toEqual(fresh)
+    expect(accountOf(fresh.state, SUBMITTED.id)).toBeUndefined()
+    expect(save).toHaveBeenCalledOnce()
+    expect(repository.load()).toEqual(byTime(fresh.state))
+    expect(broadcast).toHaveBeenCalledExactlyOnceWith('snapshot', fresh)
+  })
+
   it('sauvegarde et diffuse aussi une mutation acceptée sans effet', () => {
     const harness = start()
     harness.service.resetClock(ADMIN.id)
@@ -213,13 +257,20 @@ describe('createLifecycleService — mutations', () => {
 
   it('garde la mémoire alignée sur la base si la sauvegarde échoue', () => {
     const harness = start()
-    harness.save.mockImplementationOnce(() => {
-      throw new Error('disque plein')
-    })
+    failNextSave(harness, 'disque plein')
     expect(() => harness.service.dispatch(SUBMITTED.id, START_REVIEW, ADMIN.id)).toThrow('disque plein')
-    expect(harness.service.snapshot().state).toEqual(BASE)
-    expect(harness.repository.load()).toEqual(BASE)
-    expect(harness.broadcast).not.toHaveBeenCalled()
+    expectAtBase(harness)
+  })
+})
+
+describe('createLifecycleService — export', () => {
+  it('exporte les données du titulaire à l’heure de démo, sans sauvegarde ni diffusion', () => {
+    const harness = start()
+    expect(harness.service.exportData(ACTIVE.id, ACTIVE.id)).toEqual({
+      ok: true,
+      document: exportDocumentOf(ACTIVE, [], NOW + DAY_MS),
+    })
+    expectUntouched(harness)
   })
 })
 
@@ -248,5 +299,23 @@ describe('createLifecycleService — tick', () => {
     expect(accountOf(closed, SCHEDULED.id)?.closedAt).toBe(CLOSE_AT)
     expect(lastKind(closed)).toBe('account_closed')
     expectCommitted(harness, 2)
+  })
+
+  it('journalise un échec de sauvegarde sans lever (minuteur), puis réessaie au tick suivant', () => {
+    const harness = start()
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    failNextSave(harness, 'SQLITE_BUSY')
+    realNow = CLOSE_AT - REMINDER_BEFORE_MS - DAY_MS
+    expect(() => harness.service.tick()).not.toThrow()
+    expect(logged).toHaveBeenCalledExactlyOnceWith(
+      '[lifecycle] échec du traitement des échéances, nouvel essai au prochain tick',
+      expect.objectContaining({ message: 'SQLITE_BUSY' }),
+    )
+    expectAtBase(harness)
+
+    harness.service.tick()
+    expect(lastKind(harness.service.snapshot().state)).toBe('closure_reminder')
+    expect(harness.repository.load()).toEqual(harness.service.snapshot().state)
+    expect(harness.broadcast).toHaveBeenCalledOnce()
   })
 })
