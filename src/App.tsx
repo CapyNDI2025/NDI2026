@@ -17,6 +17,20 @@ function isRoute(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`)
 }
 
+/** Titre de l'onglet selon la page ; le cockpit sert pour toute autre adresse. */
+const TITLES: ReadonlyArray<readonly [prefix: string, title: string]> = [
+  ['/acces', 'Accès expédition'],
+  ['/log', 'Journal des déploiements'],
+  ['/decathlon', 'Équipement — Decathlon'],
+  ['/montre', 'Montre NamibPulse X1'],
+  ['/hq', 'Star Command — QG'],
+  ['/voyage', 'Voyage — NamibPulse'],
+]
+
+function titleOf(pathname: string): string {
+  return TITLES.find(([prefix]) => isRoute(pathname, prefix))?.[1] ?? 'Cockpit — NamibPulse'
+}
+
 interface Route {
   readonly pathname: string
   /** Vrai après une navigation de l'application, faux au chargement et après un retour arrière ou avant. */
@@ -32,6 +46,10 @@ function App() {
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
+
+  useEffect(() => {
+    document.title = titleOf(pathname)
+  }, [pathname])
 
   /** Nouvelle page : on repart du haut, sans défilement animé, et le focus va au contenu pour le clavier et les lecteurs d'écran. */
   useEffect(() => {

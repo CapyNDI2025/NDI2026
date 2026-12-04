@@ -33,8 +33,26 @@ describe('App', () => {
 
     expect(window.location.pathname).toBe('/voyage')
     expect(screen.getByRole('region', { name: 'Arbre du voyage' })).toBeInTheDocument()
+    expect(document.title).toBe('Voyage — NamibPulse')
     expect(screen.getByRole('main')).toHaveFocus()
     expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0, left: 0, behavior: 'instant' })
+  })
+
+  it.each([
+    ['/', 'Cockpit — NamibPulse'],
+    ['/voyage', 'Voyage — NamibPulse'],
+    ['/montre', 'Montre NamibPulse X1'],
+    ['/hq', 'Star Command — QG'],
+    ['/acces', 'Accès expédition'],
+    ['/decathlon', 'Équipement — Decathlon'],
+    ['/log', 'Journal des déploiements'],
+  ])('names the tab after the page on %s, without moving the scroll of a loaded page', (path, title) => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(() => new Promise(() => undefined)))
+    window.history.pushState({}, '', path)
+    render(<App />)
+
+    expect(document.title).toBe(title)
+    expect(window.scrollTo).not.toHaveBeenCalled()
   })
 
   it('renders the NamibPulse S-curve journey on /voyage and navigates to /montre', async () => {
@@ -81,6 +99,7 @@ describe('App', () => {
     window.history.pushState({}, '', '/hq')
     act(() => window.dispatchEvent(new PopStateEvent('popstate')))
     expect(screen.getByRole('heading', { level: 1, name: /Star Command/ })).toBeInTheDocument()
+    expect(document.title).toBe('Star Command — QG')
     expect(window.scrollTo).not.toHaveBeenCalled()
   })
 
