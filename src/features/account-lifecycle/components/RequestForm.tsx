@@ -73,7 +73,7 @@ export function RequestForm({ titleRef, initial = BLANK, today, busy, onDraftCha
   }, NOTHING)
 
   return (
-    <form className={shared.panel} onSubmit={handleSubmit} noValidate aria-labelledby={`${uid}-title`}>
+    <form className={`${shared.panel} ${styles.form}`} onSubmit={handleSubmit} noValidate aria-labelledby={`${uid}-title`}>
       <h2 id={`${uid}-title`} className={shared.title} ref={titleRef} tabIndex={-1}>Demande d’accès à l’expédition</h2>
       <ol className={styles.steps}>
         {STEP_INDEXES.map((index) => (

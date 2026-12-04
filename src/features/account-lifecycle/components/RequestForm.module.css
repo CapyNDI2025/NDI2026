@@ -1,3 +1,8 @@
+/* Un formulaire de trois champs n'a pas à s'étirer sur 1 200 px : largeur de lecture, comme un formulaire papier. */
+.form {
+  max-width: 44rem;
+}
+
 .fieldset {
   display: flex;
   flex-direction: column;
