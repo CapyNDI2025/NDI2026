@@ -1,5 +1,6 @@
 import { Keyboard } from 'lucide-react'
 import { Fragment, useEffect, useId, useRef } from 'react'
+import toggle from '../../comfort/ComfortToggle.module.css'
 import shared from '../shared.module.css'
 import { SHORTCUTS } from './shortcuts.ts'
 import styles from './ShortcutsDialog.module.css'
@@ -8,10 +9,10 @@ interface ShortcutsButtonProps {
   readonly onOpen: () => void
 }
 
-/** Bouton d'en-tête : rend l'aide découvrable sans connaître la touche `?`. */
+/** Bouton d'en-tête, du même gabarit que les bascules Sons et Mode fatigue : rend l'aide découvrable sans la touche `?`. */
 export function ShortcutsButton({ onOpen }: ShortcutsButtonProps) {
   return (
-    <button type="button" className={`${shared.button} ${styles.opener}`} aria-keyshortcuts="?" onClick={onOpen}>
+    <button type="button" className={toggle.toggle} aria-keyshortcuts="?" onClick={onOpen}>
       <Keyboard size={20} aria-hidden="true" />
       Raccourcis clavier
     </button>
