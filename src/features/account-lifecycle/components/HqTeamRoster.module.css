@@ -1,22 +1,20 @@
 /*
- * Carte « L'équipe de l'expédition » de Star Command (/hq, thème clair Namib), au format compact de
- * pulse.module.css. Chaque jeton --cockpit-* a un repli existant ; fond et encre restent appariés (contraste AA).
+ * Carte « L'équipe de l'expédition » de Star Command (/hq) : la carte crème et l'intertitre viennent de
+ * StarCommand.module.css ; ici, les lignes blanches. Les statuts gardent leurs paires --namib-*-bg/-ink (AA).
  */
-.roster { background-color: var(--namib-bg); color: var(--namib-ink); border: 2px solid var(--namib-border); border-radius: var(--cockpit-radius, var(--radius-md)); box-shadow: var(--namib-shadow-card); overflow: clip; font-family: var(--font-body); }
-.title { margin: 0; padding: 14px 16px; background-color: var(--cockpit-night, var(--namib-watch-screen)); border-bottom: 4px solid var(--cockpit-teal, var(--pulse-oasis)); color: var(--namib-bg); font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-.body { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
-.subtitle { margin: 4px 0 0; color: var(--cockpit-teal-ink, var(--pulse-oasis-dark)); font-family: var(--font-display); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.muted { margin: 0; font-size: 14px; color: var(--namib-ink-muted); }
+.body { display: flex; flex-direction: column; gap: 12px; }
+.subtitle { margin: 4px 0 0; color: var(--cockpit-ink); font-size: 16px; font-weight: 700; }
+.muted { margin: 0; font-size: 14px; color: var(--cockpit-ink-soft); }
 .error { margin: 0; font-size: 14px; font-weight: 600; color: var(--namib-red-ink); }
 
-.pending { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: var(--radius-md); background-color: var(--namib-blue-bg); color: var(--namib-blue-ink); }
-.count { font-family: var(--font-display); font-size: 17px; font-weight: 700; }
+.pending { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: var(--cockpit-radius); background-color: var(--cockpit-sand); color: var(--cockpit-ink); }
+.count { font-size: 17px; font-weight: 700; }
 
 .list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.entry { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 12px; border: 2px solid var(--namib-border); border-radius: var(--radius-md); background-color: var(--namib-surface); }
-.entry[data-mission] { border-color: var(--cockpit-dune, var(--pulse-dune)); background-color: var(--cockpit-cream, var(--namib-gold-bg)); }
+.entry { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--cockpit-ink) 12%, transparent); border-radius: var(--cockpit-radius); background-color: var(--namib-bg); }
+.entry[data-mission] { border-left: 6px solid var(--cockpit-dune); background-color: color-mix(in srgb, var(--cockpit-sand) 35%, var(--namib-bg)); }
 .name { font-weight: 700; overflow-wrap: anywhere; }
-.role { flex: 1 1 8rem; font-size: 14px; color: var(--namib-ink-muted); }
+.role { flex: 1 1 8rem; font-size: 14px; color: var(--cockpit-ink-soft); }
 
 /* Statut : couleur ET libellé ; la puce reprend la teinte du bord. Gris par défaut (compte fermé). */
 .pill { --pill-bg: var(--namib-surface-strong); --pill-ink: var(--namib-ink-muted); --pill-edge: var(--namib-border-strong); display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 2px solid var(--pill-edge); border-radius: 999px; background-color: var(--pill-bg); color: var(--pill-ink); font-size: 13px; font-weight: 700; }
@@ -26,7 +24,7 @@
 .pill[data-status='paused'] { --pill-bg: var(--namib-amber-bg); --pill-ink: var(--namib-amber-ink); --pill-edge: var(--namib-amber-dark); }
 .pill[data-status='closure_scheduled'] { --pill-bg: var(--namib-gold-bg); --pill-ink: var(--pulse-dune-dark); --pill-edge: var(--pulse-dune); }
 .pill[data-status='rejected'] { --pill-bg: var(--namib-red-bg); --pill-ink: var(--namib-red-ink); --pill-edge: var(--namib-red-dark); }
-.pill[data-status='staff'] { --pill-bg: var(--pulse-oasis-bg); --pill-ink: var(--pulse-oasis-dark); --pill-edge: var(--pulse-oasis); }
+.pill[data-status='staff'] { --pill-bg: color-mix(in srgb, var(--cockpit-teal) 16%, var(--namib-bg)); --pill-ink: var(--cockpit-teal-ink); --pill-edge: var(--cockpit-teal); }
 
 /* Léa : le journal de l'explorateur du sujet 2018, en italique brun-orange sur encart crème. */
 .mission { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
@@ -34,10 +32,10 @@
 .vital { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 14px; }
 .beat { width: 10px; height: 10px; border-radius: 50%; background-color: var(--namib-red-dark); }
 
-.link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border-radius: 999px; background-color: var(--cockpit-teal-ink, var(--pulse-oasis-dark)); color: var(--namib-bg); font-size: 14px; font-weight: 700; text-decoration: none; transition: transform 120ms var(--ease-out), background-color 150ms var(--ease-out); }
+.link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border-radius: 999px; background-color: var(--cockpit-teal); color: var(--cockpit-night); font-size: 14px; font-weight: 700; text-decoration: none; transition: transform 120ms var(--ease-out), background-color 150ms var(--ease-out), color 150ms var(--ease-out); }
 .link:active { transform: scale(0.97); }
-.link:focus-visible { outline: 3px solid var(--cockpit-teal-ink, var(--pulse-oasis-dark)); outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) { .link:hover { background-color: var(--namib-ink); } }
+.link:focus-visible { outline: 3px solid var(--cockpit-teal-ink); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .link:hover { background-color: var(--cockpit-night); color: var(--cockpit-on-dark); } }
 
 /* Une ligne qui arrive en direct (nouvelle demande) apparaît en douceur, sauf mouvement réduit ou mode fatigue. */
 @media (prefers-reduced-motion: no-preference) { .roster:not([data-calm]) .entry { animation: entry-in 220ms var(--ease-out) both; } }
