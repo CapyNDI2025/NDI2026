@@ -1,3 +1,5 @@
+import styles from './ShellNav.module.css'
+
 export type ShellPage = 'cockpit' | 'acces' | 'log'
 
 interface ShellNavProps {
@@ -12,11 +14,11 @@ const LINKS: readonly { readonly page: ShellPage; readonly href: string; readonl
 
 export function ShellNav({ current }: ShellNavProps) {
   return (
-    <nav aria-label="Navigation principale">
-      <ul>
+    <nav className={styles.nav} aria-label="Navigation principale">
+      <ul className={styles.list}>
         {LINKS.map((link) => (
           <li key={link.page}>
-            <a href={link.href} aria-current={link.page === current ? 'page' : undefined}>
+            <a className={styles.link} href={link.href} aria-current={link.page === current ? 'page' : undefined}>
               {link.label}
             </a>
           </li>
