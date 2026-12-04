@@ -21,12 +21,13 @@
 .nodeRow { width: 100%; display: flex; justify-content: center; align-items: center; position: relative; }
 
 .nodeWrap { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.startTag { position: absolute; top: -28px; padding: 4px 12px; border-radius: 999px; background-color: var(--cockpit-night); color: var(--cockpit-on-dark); font-family: var(--font-display); font-size: 12px; font-weight: 700; box-shadow: var(--cockpit-shadow); }
-.nodeBtn { appearance: none; width: 78px; height: 78px; border-radius: 999px; border: 3px solid var(--cockpit-teal-ink); background-color: var(--cockpit-teal); color: var(--cockpit-night); box-shadow: 0 7px 0 var(--cockpit-teal-ink); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 120ms var(--ease-out); }
-.nodeBtn:active:not(:disabled) { transform: translateY(4px) scale(0.97); }
-.nodeDone { background-color: var(--cockpit-teal-ink); border-color: var(--cockpit-night); color: var(--cockpit-on-dark); box-shadow: 0 7px 0 var(--cockpit-night); }
-.nodeLocked { background-color: var(--cockpit-sand); border-color: var(--journey-locked); color: var(--cockpit-ink-soft); box-shadow: 0 7px 0 var(--journey-locked); cursor: not-allowed; }
-.nodeActive { outline: 6px solid color-mix(in srgb, var(--cockpit-teal) 30%, transparent); animation: nodeUnlock 420ms var(--ease-out); }
+.startTag { position: absolute; top: -26px; padding: 2px 8px; border-radius: 4px; background-color: var(--cockpit-night); color: var(--cockpit-on-dark); font-family: var(--font-display); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Jalons à plat, comme sur une carte de terrain : pas d'ombre en relief, l'état se lit à la couleur et au pictogramme. */
+.nodeBtn { appearance: none; width: 78px; height: 78px; border-radius: 999px; border: 2px solid var(--cockpit-teal-ink); background-color: var(--cockpit-teal); color: var(--cockpit-night); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 140ms var(--ease-out); }
+.nodeBtn:active:not(:disabled) { transform: scale(0.97); }
+.nodeDone { background-color: var(--cockpit-teal-ink); border-color: var(--cockpit-teal-ink); color: var(--cockpit-on-dark); }
+.nodeLocked { background-color: var(--cockpit-cream); border: 2px dashed var(--journey-locked); color: var(--cockpit-ink-soft); cursor: not-allowed; }
+.nodeActive { box-shadow: 0 0 0 4px var(--cockpit-cream), 0 0 0 6px var(--cockpit-night); animation: nodeUnlock 200ms var(--ease-out); }
 .nodeLabel { padding: 0 8px; border-radius: 999px; background-color: var(--cockpit-cream); font-family: var(--font-display); font-size: 14px; line-height: 18px; font-weight: 700; color: var(--cockpit-ink); }
 .trail { position: absolute; left: 50%; z-index: 0; transform: translateX(-50%); overflow: visible; fill: none; stroke: var(--journey-locked); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 1 16; }
 .trailReached { stroke: var(--cockpit-teal-ink); stroke-dasharray: none; }
@@ -59,6 +60,7 @@
 .journey .title { color: var(--cockpit-ink); }
 .journey .muted { color: var(--cockpit-ink-soft); }
 .journey .hudPill { font-family: var(--font-body); font-size: 13px; font-variant-numeric: tabular-nums; }
+.journey .gaugeFill { transition-duration: 250ms; }
 .journey .btn { border-radius: 999px; border-bottom-width: 2px; }
 .journey .btn:not(.btnPrimary, .btnDanger, .btnBlue, .btnGold) { border-color: var(--cockpit-teal-ink); background-color: var(--namib-bg); color: var(--cockpit-teal-ink); }
 .journey :is(.btn, .tile, .nodeBtn, .hudButton):focus-visible { outline: 3px solid var(--cockpit-teal-ink); outline-offset: 3px; }
@@ -111,7 +113,7 @@
 @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.22); } }
 @keyframes breathInLabel { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @keyframes breathOutLabel { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
-@keyframes nodeUnlock { from { transform: scale(0.7); opacity: 0.4; } 70% { transform: scale(1.06); opacity: 1; } to { transform: scale(1); } }
+@keyframes nodeUnlock { from { transform: scale(0.95); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes sheetIn { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes drawerUp { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes beat { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.18); } }
