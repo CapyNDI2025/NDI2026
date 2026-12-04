@@ -29,7 +29,7 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
 
   return (
     <PulseShell current="voyage">
-      <div className={styles.page}>
+      <div className={`${styles.page} ${styles.journey}`}>
         <WatchHudBar state={state} onOpenWatch={() => onNavigate('/montre')} />
 
         {state.activeStep ? (
@@ -49,8 +49,9 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
           <>
             <section className={styles.unitBanner} aria-label="Unité en cours">
               <div>
+                <p className={styles.kicker}>Check-list, planification, suivi</p>
                 <h1 className={styles.unitTitle}>Jour {state.dayNumber} · Namib</h1>
-                <p className={styles.unitSub}>NamibPulse X1 connectée</p>
+                <p className={styles.unitSub}>Le parcours de Léa, du camp à l'hélisurface, suivi en direct par sa montre NamibPulse X1 connectée.</p>
               </div>
             </section>
 
@@ -76,7 +77,7 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
             </aside>
 
             <section className={styles.pathStage} aria-label="Arbre du voyage">
-
+              <h2 className={styles.kicker}>Étapes du camp</h2>
               {JOURNEY_STEPS.map((step, index) => {
                 const from = PREVIOUS_OFFSET[index]
                 const isDone = index < state.unlockedIndex

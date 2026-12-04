@@ -5,7 +5,7 @@
   margin: 0;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--cockpit-radius);
 }
 
 .check {
@@ -24,6 +24,7 @@
   height: 18px;
 }
 
+/* Frise des 3 étapes : pastilles numérotées, l'étape courante en aplat sarcelle (texte nuit, 6,2:1). */
 .steps {
   display: flex;
   flex-wrap: wrap;
@@ -33,12 +34,36 @@
   padding: 0;
   color: var(--text-muted);
   font-size: 13px;
+  font-weight: 700;
+  counter-reset: step;
+}
+
+.steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--cockpit-teal-ink);
+  border-radius: 50%;
+  color: var(--cockpit-teal-ink);
 }
 
 .steps li[aria-current='step'] {
   color: var(--text);
-  font-weight: 600;
-  border-bottom: 2px solid var(--accent);
+}
+
+.steps li[aria-current='step']::before {
+  border-color: var(--cockpit-teal);
+  background-color: var(--cockpit-teal);
+  color: var(--cockpit-night);
 }
 
 .required {
@@ -48,7 +73,7 @@
 
 .summary {
   border: 1px solid var(--danger, var(--accent));
-  border-radius: var(--radius-sm);
+  border-radius: var(--cockpit-radius);
   padding: 12px;
 }
 

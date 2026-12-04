@@ -64,7 +64,7 @@ export function LoginPanel({ titleRef, staff, accounts, onLogin, onRequestAccess
     }))
 
   return (
-    <section className={shared.panel}>
+    <section className={`${shared.panel} ${styles.panel}`}>
       <h2 className={shared.title} ref={titleRef} tabIndex={-1}>
         Connexion
       </h2>
