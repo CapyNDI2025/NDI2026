@@ -4,6 +4,7 @@ import { AccessPage } from './features/account-lifecycle/components/AccessPage.t
 import { connectBrowserClient } from './features/account-lifecycle/create-client.ts'
 import { isAccessRoute } from './features/account-lifecycle/route.ts'
 import { ChangelogPage } from './features/changelog/components/ChangelogPage.tsx'
+import { DecathlonPage } from './features/decathlon/DecathlonPage.tsx'
 import { JourneyPathView } from './features/namib-pulse/components/JourneyPathView.tsx'
 import { StarCommandLiveView } from './features/namib-pulse/components/StarCommandLiveView.tsx'
 import { WatchTwinView } from './features/namib-pulse/components/WatchTwinView.tsx'
@@ -36,6 +37,14 @@ function App() {
     return (
       <ErrorBoundary label="Journal des déploiements">
         <ChangelogPage />
+      </ErrorBoundary>
+    )
+  }
+
+  if (isRoute(pathname, '/decathlon')) {
+    return (
+      <ErrorBoundary label="Decathlon">
+        <DecathlonPage />
       </ErrorBoundary>
     )
   }
