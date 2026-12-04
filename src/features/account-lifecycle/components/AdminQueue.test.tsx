@@ -26,7 +26,7 @@ describe('AdminQueue', () => {
     expect(within(screen.getByRole('region', { name: /En pause/ })).getByText('1')).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: /Comptes actifs/ })).getByText('1')).toBeInTheDocument()
     const archived = screen.getByRole('region', { name: /Archivés/ })
-    expect(within(archived).getByText('Rien ici')).toBeInTheDocument()
+    expect(within(archived).getByText('Aucun compte refusé ou fermé.')).toBeInTheDocument()
   })
 
   it('shows name, expedition role and status badge, most recent first', () => {
@@ -138,7 +138,9 @@ describe('AdminQueue', () => {
       await user.type(search, 'introuvable')
       expect(screen.getByText('Aucune demande affichée')).toBeInTheDocument()
       expect(screen.getByText('Aucune demande ne correspond à votre recherche.')).toBeInTheDocument()
-      expect(screen.getAllByText('Rien ici')).toHaveLength(4)
+      for (const empty of ['Aucune demande en attente de validation.', 'Aucune demande en pause.', 'Aucun compte actif sur le terrain.', 'Aucun compte refusé ou fermé.']) {
+        expect(screen.getByText(empty)).toBeInTheDocument()
+      }
 
       await user.clear(search)
       expect(screen.queryByText(/ne correspond/)).not.toBeInTheDocument()

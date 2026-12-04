@@ -45,6 +45,11 @@ h3.title {
   font-size: var(--subsection-title-size, 13px);
 }
 
+/* Titre focalisé par le script après un clic : pas d'anneau. Au clavier, l'attribut est absent et l'anneau reste. */
+.title[data-pointer-focus]:focus {
+  outline: none;
+}
+
 .muted {
   color: var(--text-muted);
   font-size: 14px;
