@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { seededRandom } from '../account-lifecycle/card-pattern.ts'
-import { WATCH_SEED, ambientTempC, diurnalTempC, noiseAt, pulseVariability, smoothNoise } from './sensors.ts'
+import { AIR_PEAK_C, weatherAt } from '../environment/weather.ts'
+import { WATCH_SEED, ambientTempC, noiseAt, pulseVariability, smoothNoise } from './sensors.ts'
 
 const TICKS = Array.from({ length: 2000 }, (_, tick) => tick)
 
@@ -43,36 +44,19 @@ describe('pulseVariability', () => {
   })
 })
 
-describe('diurnalTempC', () => {
-  it.each([
-    [5, 16],
-    [14, 43],
-    [9.5, 29.5],
-  ])('reads %f h as %f °C', (hour, tempC) => {
-    expect(diurnalTempC(hour)).toBeCloseTo(tempC, 5)
-  })
-
-  it('warms through the morning, cools through the night and joins smoothly at midnight', () => {
-    expect(diurnalTempC(8)).toBeLessThan(diurnalTempC(11))
-    expect(diurnalTempC(18)).toBeGreaterThan(diurnalTempC(23))
-    expect(diurnalTempC(23.99)).toBeCloseTo(diurnalTempC(0), 1)
-  })
-})
-
 describe('ambientTempC', () => {
-  it('follows the Namibian clock, cold before dawn and scorching in the afternoon', () => {
-    expect(ambientTempC('2026-12-04T03:00:00.000Z', 0)).toBeLessThanOrEqual(18)
-    expect(ambientTempC('2026-12-04T12:00:00.000Z', 0)).toBeGreaterThanOrEqual(41)
+  it.each([1, 47, 99])('reads the air of the camp station for the hour and the day seed %i', (daySeed) => {
+    const instants = Array.from({ length: 72 }, (_, index) => Date.UTC(2026, 11, 4) + index * 47 * 60_000)
+
+    expect(instants.map((at) => ambientTempC(new Date(at).toISOString(), daySeed))).toEqual(instants.map((at) => weatherAt(at, daySeed).airC))
   })
 
-  it('reads whole degrees, at most 1.4 °C away from the day-night curve', () => {
-    const readings = TICKS.map((tick) => ambientTempC('2026-12-04T12:00:00.000Z', tick))
-
-    expect(readings.every((tempC) => Number.isInteger(tempC) && Math.abs(tempC - 43) <= 1.4)).toBe(true)
-    expect(new Set(readings).size).toBeGreaterThan(1)
+  it('follows the Namibian clock, cool before dawn and scorching in the afternoon', () => {
+    expect(ambientTempC('2026-12-04T03:00:00.000Z', 47)).toBeLessThanOrEqual(25)
+    expect(ambientTempC('2026-12-04T13:00:00.000Z', 47)).toBeGreaterThanOrEqual(45)
   })
 
   it('assumes the hottest hour when the clock is unreadable', () => {
-    expect(ambientTempC('not-a-date', 0)).toBe(ambientTempC('2026-12-04T12:00:00.000Z', 0))
+    expect(ambientTempC('not-a-date', 47)).toBe(AIR_PEAK_C)
   })
 })

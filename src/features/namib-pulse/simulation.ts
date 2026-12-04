@@ -71,7 +71,7 @@ function nextWatchValues(state: NamibPulseState, tickCount: number, nowIso: stri
       ? clamp(Number((state.watch.energyPct + 12).toFixed(1)), 0, 98)
       : clamp(Number((state.watch.energyPct - (inEffort ? 0.25 : 0.12)).toFixed(1)), 5, 100)
   const vigilancePct = state.deadMan.active ? 25 : clamp(Math.round(state.watch.vigilancePct + (state.recovery.breathing ? 3 : 0)), 40, 99)
-  return { ...state.watch, bpm, hydrationPct, energyPct, vigilancePct, ambientTempC: ambientTempC(nowIso, tickCount) }
+  return { ...state.watch, bpm, hydrationPct, energyPct, vigilancePct, ambientTempC: ambientTempC(nowIso, state.dayNumber) }
 }
 
 function isAlertResolved(alert: PulseAlert, watch: WatchTelemetry): boolean {

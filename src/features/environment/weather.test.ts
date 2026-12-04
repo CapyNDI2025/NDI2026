@@ -1,17 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { campForecast, campHour, describeStorm, HOUR_MS, nextStorm, STORM_GUST_KMH, stormHour, weatherAt } from './weather.ts'
+import { campForecast, describeStorm, HOUR_MS, nextStorm, STORM_GUST_KMH, stormHour, weatherAt } from './weather.ts'
 
 const SEED = 47
 /** Half past `hour`, local time at the camp (UTC+2), on 4 December 2026. */
 const local = (hour: number): number => Date.UTC(2026, 11, 4, hour - 2, 30)
 const STORM = stormHour(SEED)
-
-describe('campHour', () => {
-  it('reads the hour in Namibia, whatever the viewer time zone', () => {
-    expect(campHour(Date.parse('2026-12-04T12:30:00Z'))).toBe(14)
-    expect(campHour(Date.parse('2026-12-04T22:10:00Z'))).toBe(0)
-  })
-})
 
 describe('stormHour', () => {
   it.each([1, 47, 99, 1234])('keeps the storm of day %i in the late afternoon', (seed) => {
@@ -25,6 +18,11 @@ describe('weatherAt', () => {
   it('is deterministic for a seed and an hour', () => {
     expect(weatherAt(local(11), SEED)).toEqual(weatherAt(local(11) + 20 * 60_000, SEED))
     expect(weatherAt(local(11), SEED).at).toBe(local(11) - 30 * 60_000)
+  })
+
+  it('reads the hour in Namibia, whatever the viewer time zone', () => {
+    expect(weatherAt(Date.parse('2026-12-04T12:30:00Z'), SEED).hour).toBe(14)
+    expect(weatherAt(Date.parse('2026-12-04T22:10:00Z'), SEED).hour).toBe(0)
   })
 
   it('bakes the sand near 70 °C and the air near 47 °C in mid-afternoon', () => {

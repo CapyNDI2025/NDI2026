@@ -24,10 +24,13 @@ export function createPulseEventId(prefix: string): string {
   return `${prefix}-${fallbackSeq}`
 }
 
+/** Day of the 121-day expedition the demo opens on; it also seeds the weather of the camp. */
+const START_DAY = 47
+
 /** Creates the initial NamibPulse X1 state for Day 47 of the 121-day expedition. */
 export function createInitialPulseState(nowIso = new Date().toISOString()): NamibPulseState {
   return {
-    dayNumber: 47,
+    dayNumber: START_DAY,
     tickCount: 0,
     unlockedIndex: 0,
     activeStep: null,
@@ -35,7 +38,7 @@ export function createInitialPulseState(nowIso = new Date().toISOString()): Nami
       bpm: 74,
       hydrationPct: 78,
       energyPct: 82,
-      ambientTempC: ambientTempC(nowIso, 0),
+      ambientTempC: ambientTempC(nowIso, START_DAY),
       vigilancePct: 97,
     },
     recovery: { breathing: false, drinkingSec: 0, eatingSec: 0 },
