@@ -23,6 +23,10 @@ const MERGES: readonly RawMerge[] = [
   },
 ]
 
+/** Les entrées du journal, hors liens de la navigation principale. */
+const entries = () => within(screen.getByRole('main')).getAllByRole('listitem')
+const findEntries = () => within(screen.getByRole('main')).findAllByRole('listitem')
+
 type Reply = () => Promise<Response>
 
 const ok = (body: unknown): Reply => () => Promise.resolve(Response.json(body))
@@ -51,7 +55,7 @@ describe('ChangelogPage', () => {
 
     const days = await screen.findAllByRole('heading', { level: 2 })
     expect(days.map((day) => day.textContent)).toEqual(['4 décembre 2026', '3 décembre 2026'])
-    const [live, hotfix] = screen.getAllByRole('listitem')
+    const [live, hotfix] = entries()
 
     expect(live).toHaveAttribute('aria-current', 'true')
     expect(live).toHaveTextContent('00:15Nouveautélifecycle')
@@ -80,12 +84,19 @@ describe('ChangelogPage', () => {
     expect(await screen.findByText('Nouveauté')).toHaveAttribute('data-type', 'feat')
   })
 
+  it('marks the journal as the current page of the main navigation', () => {
+    render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES))} />)
+
+    expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { current: 'page' })).toHaveAccessibleName('Journal')
+  })
+
   it('shows the journal without an online badge when the health check fails', async () => {
     render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES), offline)} />)
 
-    expect(await screen.findAllByRole('listitem')).toHaveLength(2)
+    expect(await findEntries()).toHaveLength(2)
     expect(screen.queryByText('En ligne')).not.toBeInTheDocument()
-    expect(document.querySelector('[aria-current]')).toBeNull()
+    expect(screen.getByRole('main').querySelector('[aria-current]')).toBeNull()
   })
 
   it.each([
@@ -114,7 +125,7 @@ describe('ChangelogPage', () => {
       </StrictMode>,
     )
 
-    expect(await screen.findAllByRole('listitem')).toHaveLength(2)
+    expect(await findEntries()).toHaveLength(2)
     expect(fetchFn).toHaveBeenCalledTimes(4)
   })
 
