@@ -7,6 +7,7 @@ import { focusTarget } from './features/account-lifecycle/keyboard/useShortcuts.
 import { isAccessRoute } from './features/account-lifecycle/route.ts'
 import { ChangelogPage } from './features/changelog/components/ChangelogPage.tsx'
 import { CockpitRoute } from './features/cockpit/CockpitRoute.tsx'
+import { NotFoundPage } from './features/cockpit/NotFoundPage.tsx'
 import { VoyageGate } from './features/cockpit/VoyageGate.tsx'
 import { CurlLiaisonPanel } from './features/curl-link/CurlLiaisonPanel.tsx'
 import { DecathlonPage } from './features/decathlon/DecathlonPage.tsx'
@@ -19,7 +20,7 @@ function isRoute(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`)
 }
 
-/** Titre de l'onglet selon la page ; le cockpit sert pour toute autre adresse. */
+/** Titre de l'onglet selon la page ; « / » est le cockpit, toute autre adresse est introuvable. */
 const TITLES: ReadonlyArray<readonly [prefix: string, title: string]> = [
   ['/acces', 'Accès expédition'],
   ['/log', 'Journal des déploiements'],
@@ -30,7 +31,8 @@ const TITLES: ReadonlyArray<readonly [prefix: string, title: string]> = [
 ]
 
 function titleOf(pathname: string): string {
-  return TITLES.find(([prefix]) => isRoute(pathname, prefix))?.[1] ?? 'Cockpit — NamibPulse'
+  if (pathname === '/') return 'Cockpit — NamibPulse'
+  return TITLES.find(([prefix]) => isRoute(pathname, prefix))?.[1] ?? 'Écran introuvable — NamibPulse'
 }
 
 interface Route {
@@ -106,6 +108,10 @@ function App() {
         </VoyageGate>
       </ErrorBoundary>
     )
+  }
+
+  if (pathname !== '/') {
+    return <NotFoundPage pathname={pathname} onNavigate={navigateTo} />
   }
 
   return (
