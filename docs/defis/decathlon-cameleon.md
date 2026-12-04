@@ -13,13 +13,15 @@
 
 NamibPulse est l'assistance numérique de Léa Martin, une exploratrice au jour 47 de sa traversée du Namib (sujet national 2018). Avant chaque sortie, l'explorateur doit vérifier son paquetage : c'est l'axe 1 du sujet. La fiche Decathlon est l'**équipement** de cette expédition. Elle s'ouvre par l'onglet « Équipement » de la barre commune du cockpit, et un badge « Expédition Namib » indique, sur chaque fiche, où se porte l'article (pieds, vélo, tête, bivouac, poignet, dos).
 
-**Lien avec le paquetage de Léa** (PR #170, `feat/pack-decathlon-gear`, en cours de fusion) : sur `/voyage`, l'article « Gourdes » du paquetage porte un lien « Voir la fiche équipement ». Ce lien ouvre :
+**Lien avec le paquetage de Léa** (PR #170, `feat/pack-decathlon-gear`, fusionnée) : sur `/voyage`, l'article « Gourdes » du paquetage porte un lien « Voir la fiche équipement ». Ce lien ouvre :
 
 ```
 /decathlon?article=sac&paquetage=water
 ```
 
 La page présélectionne l'article demandé (`?article=`, `gearLink.ts`). Un bandeau « Dans le paquetage de Léa — jour 47 » rappelle si l'objet est déjà dans le sac, avec un lien « Retour au paquetage de Léa ». Un seul objet du paquetage est relié pour l'instant, gourdes vers sac : c'est le seul rapprochement que le texte du catalogue justifie, puisque le sac NH Arpenaz 100 a deux porte-gourdes et propose la gourde en accessoire (`PACK_GEAR` dans `src/features/namib-pulse/gear.ts`). Un article inconnu dans l'adresse ramène aux chaussettes.
+
+**Lien avec la montre de Léa** (PR #192) : la fiche de la montre Kiprun 900 (`/decathlon?article=montre`) affiche un encart « Léa porte la NamibPulse X1 dans le Namib » et un bouton « Essayer la NamibPulse X1 en démo », qui ouvre `/montre`. En retour, la carte « Ton voyage aujourd’hui » de `/montre` mène à `/voyage` (« Reprendre le parcours ») et à cette fiche (« Voir la fiche équipement partenaire »).
 
 La page garde son identité Decathlon : l'orange de la marque en couleur d'accent, et les photos officielles servies par `contents.mediadecathlon.com`.
 
@@ -54,7 +56,8 @@ Au-delà du contenu, la forme change aussi. `buildVisualTheme` (`logic.ts`) donn
 - **Disponibilité** : nombre de magasins par taille, ou « Voir disponibilité magasin » si l'article n'est pas vendu en ligne.
 - **Recherche** dans le catalogue (« Rechercher un produit », insensible aux accents, `filterCatalog`).
 
-La « seconde vie » (revente, reprise) n'est pas traitée en tant que telle : la page parle de réparation et de pièces détachées.
+- **Seconde vie** propre à chaque produit (`SecondLifePanel`, PR #185) : « Seconde vie du gravel : entretenir, réparer, transmettre » (entretien, stockage, notice, pièces référencées, atelier, reprise ou occasion) et « Seconde vie des chaussettes : faire durer, puis recycler ». Chaque conseil indique sa source : la fiche Decathlon ou le service en magasin.
+- **Géométrie et cotes par taille** du gravel (`GravelGeometry`, PR #185) : un tableau par taille, la ligne de la taille choisie marquée « taille choisie ». Potence, cintre, manivelles, tige de selle et poids viennent de la fiche Van Rysel. La géométrie du cadre n'est pas dans le JSON : ses valeurs sont indicatives, et la page le dit.
 
 ## Niveau 3 : accessibilité augmentée
 
@@ -62,7 +65,8 @@ La « seconde vie » (revente, reprise) n'est pas traitée en tant que telle : l
 - **« Écouter »** : synthèse vocale de la fiche en français (`speechSynthesis` du navigateur, `speakText` dans `DecathlonPage.tsx`) ; un second appui l'arrête.
 - **« Glossaire simplifié »** : chaque terme technique avec son explication en mots simples (`jargon`).
 - **Sémantique** : vrais boutons, onglets avec `role="tab"` et `aria-selected`, champs nommés (`aria-label="Rechercher un produit"`, `aria-label="Taille du cycliste en cm"`), groupes nommés (« Contrôles Caméléon Decathlon », « Angles du produit »), photos numérotées (« Photo 1 sur 4 »), icônes décoratives en `aria-hidden`.
-- **Non fait** : pas de réglage de la taille du texte par l'utilisateur (seule la « Lecture épurée » ajuste l'interlignage et l'espacement), et pas de test automatique de la navigation au clavier sur cette page.
+- **Taille du texte et interligne** (`TypographyControls`, PR #185) : « Réduire » et « Agrandir la taille du texte » vont de 100 % à 130 % par pas de 15 %. « Interligne aéré » s'active à part. Le réglage est mémorisé dans le navigateur (`localStorage`).
+- **Non fait** : pas de test automatique de la navigation au clavier sur cette page.
 
 ## Niveau 4 : personnalisation et IA contextuelle
 
