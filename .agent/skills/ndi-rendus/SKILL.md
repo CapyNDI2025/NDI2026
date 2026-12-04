@@ -56,7 +56,7 @@ Faire `U=<URL publique du README>`, puis tout vérifier, juste avant de soumettr
 
 5. **`main` est gelée (règles Toyota).**
    - **Dernier scan** : c'est lui qui compte, avec −5 s'il régresse et −10 si la Quality Gate est rouge. Une fois le dernier merge en ligne et la gate verte, plus aucune fusion.
-   - **Heijunka** : il mesure l'heure UTC d'auteur des commits de `main`. Une fusion apporte aussi un commit daté de l'heure de fusion. N'écrire aucun commit et ne rien fusionner dans une heure UTC vide ou presque vide en fin de nuit. Contrôle :
+   - **Heijunka** : il mesure l'heure UTC d'auteur des commits de `main`. N'écrire aucun commit dans une heure UTC vide ou presque vide en fin de nuit. Par prudence, ne pas fusionner non plus dans une telle heure : le commit de fusion porte l'heure de fusion, et rien ne garantit que `scoring.py` l'ignore (`[À CONFIRMER]`). Contrôle :
      ```bash
      TZ=UTC git log origin/main --since='<AAAA-MM-JJ>T00:00:00Z' --date=format-local:%H --format=%ad | sort | uniq -c
      ```
@@ -88,7 +88,7 @@ La procédure complète et les scripts sont dans [`scripts/jour1-video.md`](scri
 
 1. **Serveur local, base neuve.** Créer un worktree détaché sur le commit à filmer, puis le servir avec l'image de dev `ndi2026-web`. Le conteneur fait le build, puis lance `node server/index.ts`. Sa base SQLite est neuve.
 2. **Scripts.** Extraire `reset.js` et `jour1-video.js` sous `~/.playwright-mcp/<dossier>/`, car le MCP Playwright ne lit pas ailleurs.
-3. **Prise de vue.** Avec `browser_run_code_unsafe` (paramètre `filename`), lancer d'abord `reset.js`, puis `jour1-video.js`. La page est scindée en deux iframes, le membre à gauche et le QG à droite. Une capture JPEG est prise toutes les 100 ms.
+3. **Prise de vue.** Vider `frames/`. Puis, avec `browser_run_code_unsafe` (paramètre `filename`), lancer d'abord `reset.js`, puis `jour1-video.js`. La page est scindée en deux iframes, le membre à gauche et le QG à droite. Une capture JPEG est prise toutes les 100 ms.
 4. **Assemblage.** Combler les trous de numérotation, puis lancer GStreamer (`multifilesrc ! jpegdec ! vp8enc ! webmmux`). Mesurer avec `gst-discoverer-1.0` : moins de 2 min.
 5. **Contrôle.** Regarder quelques images, arrêter le conteneur, puis noter le déroulé (`tl` renvoyé par le script) dans une fiche hors dépôt.
 
