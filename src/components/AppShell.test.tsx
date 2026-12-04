@@ -53,11 +53,11 @@ describe('AppShell', () => {
   })
 
   it('renders the main navigation with the current page when given', () => {
-    render(<AppShell current="log">Contenu</AppShell>)
+    render(<AppShell current="hq">Contenu</AppShell>)
 
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' })
     expect(screen.getByRole('banner')).toContainElement(nav)
-    expect(screen.getByRole('link', { current: 'page' })).toHaveAccessibleName('Journal')
+    expect(screen.getByRole('link', { current: 'page' })).toHaveAccessibleName('QG')
   })
 
   it('omits the main navigation when no current page is given', () => {

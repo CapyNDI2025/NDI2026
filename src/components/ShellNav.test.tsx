@@ -1,6 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { CurrentAccount } from '../features/account-lifecycle/identity/useCurrentAccount.ts'
+import { ADMIN, LEAD, makeAccount } from '../test/lifecycle-fixtures.ts'
 import { ShellNav, type ShellPage } from './ShellNav.tsx'
+
+/** Le compte de l'onglet est piloté par le test : ni session, ni client, ni flux temps réel. */
+const { useCurrentAccount } = vi.hoisted(() => ({ useCurrentAccount: vi.fn<() => CurrentAccount>() }))
+
+vi.mock('../features/account-lifecycle/identity/useCurrentAccount.ts', () => ({ useCurrentAccount }))
 
 const TARGETS: readonly (readonly [ShellPage, string, string])[] = [
   ['cockpit', 'Cockpit', '/'],
@@ -22,9 +29,23 @@ function clickHq(init: MouseEventInit = {}): number {
 }
 
 describe('ShellNav', () => {
+  beforeEach(() => useCurrentAccount.mockReturnValue({ account: ADMIN, loading: false }))
   afterEach(() => window.history.pushState({}, '', '/'))
 
-  it('lists every cockpit screen in the order of the expedition story', () => {
+  it.each<[string, CurrentAccount]>([
+    ['nobody is signed in', { account: null, loading: false }],
+    ['the account of the session is still loading', { account: null, loading: true }],
+    ['an expedition member is signed in', { account: makeAccount({ status: 'active' }), loading: false }],
+    ['the expedition lead is signed in', { account: LEAD, loading: false }],
+  ])('keeps the deploy log for the HQ administration when %s', (_when, current) => {
+    useCurrentAccount.mockReturnValue(current)
+    render(<ShellNav current="cockpit" />)
+
+    expect(screen.queryByRole('link', { name: 'Journal' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('link')).toHaveLength(TARGETS.length - 1)
+  })
+
+  it('lists every cockpit screen to the HQ admin, in the order of the expedition story', () => {
     render(<ShellNav current="cockpit" />)
 
     expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument()
