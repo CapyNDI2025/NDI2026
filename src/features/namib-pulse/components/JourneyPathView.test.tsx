@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createInitialPulseState } from '../defaults.ts'
@@ -42,6 +42,13 @@ describe('JourneyPathView', () => {
     vi.useRealTimers()
   })
 
+  it('shows the path inside the shared cockpit shell, Voyage being the current page', () => {
+    render(<JourneyPathView onNavigate={vi.fn<(path: string) => void>()} />)
+
+    expect(screen.getByRole('link', { current: 'page' })).toHaveAccessibleName('Voyage')
+    expect(within(screen.getByRole('main')).getByRole('region', { name: 'Arbre du voyage' })).toBeInTheDocument()
+  })
+
   it('scrolls the active node into view when the path is shown', () => {
     const scroll = vi.fn<(options?: ScrollIntoViewOptions) => void>()
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scroll })
@@ -68,7 +75,8 @@ describe('JourneyPathView', () => {
     act(() => {
       window.dispatchEvent(new StorageEvent('storage', { key: PULSE_STORAGE_KEY, newValue: JSON.stringify(thirst) }))
     })
-    expect(screen.getByRole('button', { name: 'Boire et manger' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Boire et manger' }))
+    expect(screen.getByRole('region', { name: 'Cagnard' })).toBeInTheDocument()
     act(() => {
       window.dispatchEvent(new StorageEvent('storage', { key: PULSE_STORAGE_KEY, newValue: JSON.stringify(stress) }))
     })
