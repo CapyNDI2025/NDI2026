@@ -1,2 +1,2 @@
-/** Qui ouvre le cockpit : l'identité de la session de l'onglet (`toCockpitVisitor`), ou `null` hors connexion. Un seul contrat, défini par l'identité. */
+/** Qui ouvre le cockpit : une seule définition, celle de l'identité (`toCockpitVisitor`), ou `null` hors connexion. */
 export type { CockpitVisitor } from '../account-lifecycle/identity/visitor.ts'

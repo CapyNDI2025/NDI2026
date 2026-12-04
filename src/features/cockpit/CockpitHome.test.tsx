@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CockpitHome } from './CockpitHome.tsx'
 import type { CockpitVisitor } from './types.ts'
 
+const TITLE = "L'assistance numérique de l'explorateur en conditions extrêmes"
 const ADMIN: CockpitVisitor = { displayName: 'Camille Durand', roleLabel: 'QG : administration', kind: 'admin' }
 
 function tileTargets(): readonly (string | null)[] {
@@ -20,9 +21,10 @@ describe('CockpitHome', () => {
   it('présente le sujet national et rappelle les comptes de démonstration au visiteur anonyme', () => {
     render(<CockpitHome visitor={null} onNavigate={vi.fn<(path: string) => void>()} />)
 
-    expect(screen.getByRole('heading', { level: 1, name: "L'assistance numérique de l'explorateur en conditions extrêmes" })).toBeVisible()
-    expect(screen.getByText('Bienvenue au cockpit')).toBeVisible()
-    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', '/acces')
+    expect(screen.getByRole('heading', { level: 1, name: TITLE })).toBeVisible()
+    const hero = within(screen.getByRole('region', { name: TITLE }))
+    expect(hero.getByText('Bienvenue au cockpit')).toBeVisible()
+    expect(hero.getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', '/acces')
     const demo = screen.getByRole('list', { name: 'Comptes de démonstration, sans mot de passe' })
     expect(within(demo).getByText('Léa Martin (lea.martin)')).toBeVisible()
     expect(tileTargets()).toEqual(['/acces', '/voyage', '/montre', '/hq', '/decathlon'])
