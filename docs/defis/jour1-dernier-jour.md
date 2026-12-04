@@ -119,9 +119,12 @@ Contrastes du thème Namib, calculés avec la formule WCAG 2.x à partir des jet
 | Texte secondaire `#4A5568` | Page `#F7F8FA` | 7,08:1 | Atteint |
 | Texte secondaire `#4A5568` | Survol `#EBF0F5` | 6,56:1 | Atteint |
 | Accent `#1C5400` | Cartes `#FFFFFF` | 9,06:1 | Atteint |
-| Danger `#B91C1C` | Cartes `#FFFFFF` | 6,47:1 | Atteint |
+| Danger `#B91C1C` (refus) | Cartes `#FFFFFF` | 6,47:1 | Atteint |
+| Danger `#B91C1C` (refus) | Page `#F7F8FA` | 6,09:1 | Atteint |
+| Avertissement ambre `#B45309` (pause) | Cartes `#FFFFFF` | 5,02:1 | Atteint |
+| Avertissement ambre `#B45309` (pause) | Page `#F7F8FA` | 4,73:1 | Atteint |
 
-Ces rapports sont calculés, pas testés automatiquement : aucun test du dépôt ne les mesure.
+Le rouge sert au texte et au symbole de l'étape refusée, l'ambre à ceux de l'étape en pause (`--danger` et `--warning` dans `AccessPage.module.css`, `StatusTracker.module.css`). Ces rapports sont calculés, pas testés automatiquement : aucun test du dépôt ne les mesure.
 
 ## Scénario de vidéo (2 minutes maximum)
 
