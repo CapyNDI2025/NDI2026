@@ -74,6 +74,7 @@ describe('ChangelogPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     globalThis.history.replaceState(null, '', '/')
+    globalThis.localStorage.clear()
   })
 
   it('announces the loading under the page title', () => {
@@ -144,6 +145,16 @@ describe('ChangelogPage', () => {
     expect(scope).toHaveAttribute('data-theme', 'cockpit')
     expect(scope).toContainElement(screen.getByRole('contentinfo'))
     expect(await screen.findByText('Nouveauté')).toHaveAttribute('data-type', 'feat')
+  })
+
+  it('offers the fatigue mode in the header, like the other screens', async () => {
+    const user = userEvent.setup()
+    render(<ChangelogPage fetchFn={fakeFetch(ok(MERGES))} />)
+    const toggle = screen.getByRole('button', { name: 'Mode fatigue' })
+
+    await user.click(toggle)
+
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('marks the journal as the current page of the main navigation', () => {

@@ -81,15 +81,13 @@ function applyReplacements(text: string, pairs: readonly (readonly [RegExp, stri
 
 function toBabyTalk(text: string, step: number): string {
   const tokens = text.split(/\s+/).filter((token) => token.length > 0)
-  if (tokens.length === 0) return ''
-
   const translated = tokens.map((token, idx) => {
     const trailingPunct = /[.,!?;:]+$/.exec(token)?.[0] ?? ''
     if (idx === 0 || step >= 5) {
       return `gougougaga${trailingPunct}`
     }
-    const pick = BABY_SYLLABLES[(idx + step) % BABY_SYLLABLES.length] ?? 'gougougaga'
-    return `${pick}${trailingPunct}`
+    // Le modulo garde l'indice dans le tableau : la syllabe existe toujours.
+    return `${BABY_SYLLABLES[(idx + step) % BABY_SYLLABLES.length]}${trailingPunct}`
   })
 
   return translated.join(' ')
