@@ -126,7 +126,7 @@ describe('journeeView of a dossier that does not play', () => {
     const pending = screen(null, lea({ id: 'demo-pending', status: 'submitted' }))
 
     expect(pending).toContain('Aventurier n°3 · journée')
-    expect(pending).toContain('Demande envoyée')
+    expect(pending).toContain('En attente de prise en charge')
     expect(pending).toContain('DÉCISIONS DU QG')
     expect(pending).toContain(`curl -sL -d "action=examiner" ${SITE}/aventurier/3`)
   })

@@ -1,12 +1,12 @@
 import { DAY_MS } from '../../src/features/account-lifecycle/config.ts'
 import { formatDateTime } from '../../src/features/account-lifecycle/format.ts'
-import { EQUIPMENT_LABELS, EXPEDITION_ROLE_LABELS, STATUS_LABELS } from '../../src/features/account-lifecycle/labels.ts'
+import { EQUIPMENT_LABELS, EXPEDITION_ROLE_LABELS } from '../../src/features/account-lifecycle/labels.ts'
 import { trackerView } from '../../src/features/account-lifecycle/tracker.ts'
 import type { Account, LifecycleState, TrackerStepState } from '../../src/features/account-lifecycle/types.ts'
 import type { RunState } from '../game/types.ts'
 import { clean, padVisible, paint, type Tone } from './ansi.ts'
 import { decisionEntries } from './actions.ts'
-import { actorName, numberOf, panelName, shortDate, statusBadge } from './dossiers.ts'
+import { actorName, numberOf, panelName, shortDate, STATUS_SHORT, statusBadge } from './dossiers.ts'
 import { fit, heading, indent, noticeBlock, wrap } from './layout.ts'
 import { commandsFooter, menuLines } from './menu.ts'
 import { canPlay, scoreLine, stepShort } from './progress.ts'
@@ -15,8 +15,10 @@ import type { View } from './view.ts'
 const STEP_MARKS: Readonly<Record<TrackerStepState, readonly [string, Tone]>> = {
   done: ['[✓]', 'mint'],
   current: ['[▸]', 'sun'],
+  waiting: ['[…]', 'sand'],
+  paused: ['[‖]', 'sun'],
+  rejected: ['[✗]', 'alert'],
   upcoming: ['[ ]', 'muted'],
-  blocked: ['[✗]', 'alert'],
 }
 const HISTORY_SIZE = 8
 const TEXT_WIDTH = 64
@@ -65,7 +67,7 @@ function tracker(account: Account): readonly string[] {
 function history(state: LifecycleState, account: Account): readonly string[] {
   return account.history.slice(-HISTORY_SIZE).map((entry) => {
     const when = paint(padVisible(formatDateTime(entry.at), 20), 'muted')
-    return `${when}${padVisible(STATUS_LABELS[entry.to], 24)}${fit(clean(actorName(state, entry.actorId)), 32)}`
+    return `${when}${padVisible(STATUS_SHORT[entry.to], 24)}${fit(clean(actorName(state, entry.actorId)), 32)}`
   })
 }
 

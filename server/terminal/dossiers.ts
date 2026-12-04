@@ -22,8 +22,13 @@ export const ROLE_SHORT: Readonly<Record<ExpeditionRole, string>> = {
   scientist: 'Science',
 }
 
-export function statusBadge(status: AccountStatus): string {
-  return paint(`● ${STATUS_LABELS[status]}`, STATUS_TONES[status])
+/** Libellés courts des statuts, pour tenir dans une colonne de tableau. */
+export const STATUS_SHORT: Readonly<Record<AccountStatus, string>> = { ...STATUS_LABELS, submitted: 'En attente du QG' }
+
+type StatusLabels = Readonly<Record<AccountStatus, string>>
+
+export function statusBadge(status: AccountStatus, labels: StatusLabels = STATUS_LABELS): string {
+  return paint(`● ${labels[status]}`, STATUS_TONES[status])
 }
 
 /** Nom du dossier en tête d'encart : nettoyé, en capitales, tronqué à la largeur de l'encart. */

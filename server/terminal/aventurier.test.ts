@@ -31,17 +31,24 @@ describe('aventurierView, the dossier', () => {
     expect(text).toContain('Explorateur ou exploratrice')
     expect(text).toContain('121 jours')
     expect(text).toMatch(/Matériel {4}Téléphone satellite, Balise GPS de détresse, Panneau solaire\n {14}portable\n/)
-    expect(text).toMatch(/\[✓\] Compte validé/)
+    expect(text).toMatch(/\[✓\] Validation du compte/)
     expect(text).toMatch(/\[▸\] Prise en main/)
     expect(text).toMatch(/Compte actif +Camille Durand \(QG\)/)
     expect(text).not.toContain('Motif du QG')
   })
 
-  it('explains why a paused request is blocked', () => {
+  it('marks a paused review and explains why', () => {
     const text = sheet(account(PAUSED))
 
-    expect(text).toMatch(/\[✗\] Examen par le QG/)
+    expect(text).toMatch(/\[‖\] Examen par le QG/)
     expect(text).toContain('Motif du QG : Balise GPS en rupture : commande lancée')
+  })
+
+  it('marks a review still waiting for the HQ, with a short status in the history', () => {
+    const text = sheet(account(PENDING))
+
+    expect(text).toMatch(/\[…\] Examen par le QG/)
+    expect(text).toMatch(/En attente du QG +Noé Petit\n/)
   })
 
   it('wraps a long motivation and copes with missing equipment', () => {

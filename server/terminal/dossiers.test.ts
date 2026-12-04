@@ -10,6 +10,7 @@ import {
   panelName,
   requireAccount,
   shortDate,
+  STATUS_SHORT,
   statusBadge,
 } from './dossiers.ts'
 
@@ -35,6 +36,7 @@ describe('dossiers', () => {
 
   it('formats statuses, dates and actors', () => {
     expect(stripVTControlCharacters(statusBadge('paused'))).toBe('● En pause')
+    expect(stripVTControlCharacters(statusBadge('submitted', STATUS_SHORT))).toBe('● En attente du QG')
     expect(shortDate('2026-12-10')).toBe('10/12/26')
     expect(actorName(demoState(), 'staff-admin')).toBe('Camille Durand (QG)')
     expect(actorName(demoState(), PENDING)).toBe('Noé Petit')

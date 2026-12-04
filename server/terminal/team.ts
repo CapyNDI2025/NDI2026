@@ -1,7 +1,7 @@
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import type { RunState } from '../game/types.ts'
 import { clean, paint } from './ansi.ts'
-import { numberedAccounts, ROLE_SHORT, statusBadge } from './dossiers.ts'
+import { numberedAccounts, ROLE_SHORT, STATUS_SHORT, statusBadge } from './dossiers.ts'
 import { fit, heading, indent, tableRow } from './layout.ts'
 import { commandsFooter } from './menu.ts'
 import { liveSummaryLines } from './home.ts'
@@ -30,7 +30,7 @@ export function teamView(site: string, state: LifecycleState, runs: readonly Run
       paint(String(accounts.indexOf(account) + 1).padStart(2), 'sun'),
       fit(clean(request.fullName), COLUMNS[1] - 1),
       ROLE_SHORT[request.expeditionRole],
-      statusBadge(account.status),
+      statusBadge(account.status, STATUS_SHORT),
       run === undefined ? '—' : `${run.day}/${run.totalDays}`,
       run === undefined ? '—' : stepShort(run),
     ])

@@ -21,7 +21,7 @@ describe('teamView', () => {
     expect(text).toMatch(/N° +MEMBRE +RÔLE +STATUT +JOUR +ÉTAPE\n/)
     expect(text).toMatch(/ 1 +Léa Martin +Exploration +● Compte actif +— +—\n/)
     expect(text).toMatch(/ 2 +Inès Roux +Médecine .+● En pause/)
-    expect(text).toMatch(/ 3 +Noé Petit +Science .+● Demande envoyée/)
+    expect(text).toMatch(/ 3 +Noé Petit +Science +● En attente du QG +— +—\n/)
     expect(text).toContain('QG EN DIRECT')
     expect(text).not.toContain('plus anciens')
   })
