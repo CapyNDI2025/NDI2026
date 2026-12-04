@@ -50,6 +50,7 @@ describe('createTerminal', () => {
   it.each([
     ['/mission', 'Cockpit de Léa'],
     ['/equipe', "MEMBRES DE L'EXPÉDITION"],
+    ['/acces', "MEMBRES DE L'EXPÉDITION"],
     ['/dossier/2', 'Dossier n°2'],
     ['/dossier/2/', 'Dossier n°2'],
   ])('serves %s from the shared data', async (path, title) => {

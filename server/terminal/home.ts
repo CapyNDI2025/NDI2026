@@ -1,7 +1,8 @@
 import { groupByStatus } from '../../src/features/account-lifecycle/queue.ts'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
-import { paint, type Tone } from './ansi.ts'
-import { banner, heading, indent, screen } from './layout.ts'
+import { createInitialMissionState } from '../../src/features/namib-flow/defaults.ts'
+import { clean, padVisible, paint, type Tone } from './ansi.ts'
+import { banner, fit, heading, indent, screen } from './layout.ts'
 import { decisionEntries } from './actions.ts'
 import { numberedAccounts } from './dossiers.ts'
 import { commandsFooter, menuLines, type MenuEntry } from './menu.ts'
@@ -16,11 +17,31 @@ const HORIZON: readonly (readonly [string, Tone])[] = [
   ["_..-'                                     ``--..__..--''              ``--.._", 'sand'],
 ]
 
-const PURPOSE = [
-  'Compagnon de survie de Léa Martin : 121 jours seule dans le désert du Namib.',
-  'Le QG Star Command suit sa mission et décide qui rejoint l’expédition.',
-  'Même application, mêmes données que le site : ici, en version radio.',
-]
+/** L'histoire du site en trois lignes, au jour de mission que calcule le cockpit. */
+function purpose(nowIso: string): readonly string[] {
+  return [
+    `Jour ${createInitialMissionState(nowIso).dayNumber} : Léa Martin traverse le Namib, montre NamibPulse X1 au poignet,`,
+    'le robot-mule QrX16 à ses côtés. Le QG Star Command veille sur elle.',
+    'Liaison satellite bas débit : le même cockpit que le site, en texte.',
+  ]
+}
+
+/** Prénoms des comptes, QG puis expédition : ceux que le site propose à la connexion sur `/acces`. */
+function accountNames(state: LifecycleState): string {
+  return [...state.staff.map((member) => member.displayName), ...numberedAccounts(state).map((account) => account.request.fullName)]
+    .map((name) => clean(name).replace(/ .*/, ''))
+    .join(', ')
+}
+
+/** Les écrans du site qui prolongent cette liaison ; `/acces` répond aussi au terminal. */
+function webLines(state: LifecycleState): readonly string[] {
+  const pages: readonly (readonly [string, string])[] = [
+    ['/montre', 'Jumeau de la montre NamibPulse X1 de Léa'],
+    ['/hq', 'Star Command, la télé-assistance vie de Léa'],
+    ['/acces', `${fit(`Comptes ${accountNames(state)}`, 50)} · aussi en curl`],
+  ]
+  return pages.map(([path, label]) => `${paint('▸', 'dune')} ${paint(padVisible(path, 9), 'sky')}${label}`)
+}
 
 function plural(count: number, word: string): string {
   return `${count} ${word}${count > 1 ? 's' : ''}`
@@ -57,15 +78,16 @@ export function actionEntries(state: LifecycleState): readonly MenuEntry[] {
   return decision === undefined ? [APPLY] : [APPLY, decision]
 }
 
-export function homeScreen(site: string, state: LifecycleState): string {
+export function homeScreen(site: string, state: LifecycleState, nowIso: string): string {
   return screen([
     banner('Liaison satellite bas débit'),
     HORIZON.map(([line, tone]) => paint(line, tone)),
     [''],
-    indent(PURPOSE),
+    indent(purpose(nowIso)),
     [''],
     indent([liveSummary(state)]),
     ['', heading('Agir · visible en direct sur le site'), ...indent(menuLines(site, actionEntries(state)))],
+    ['', heading('Le même cockpit dans un navigateur'), ...indent(webLines(state))],
     commandsFooter(site),
   ])
 }

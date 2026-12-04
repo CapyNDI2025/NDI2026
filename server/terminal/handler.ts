@@ -38,12 +38,16 @@ const FRAMES = loadFrames()
 
 const isoOf = (now: number): string => new Date(now).toISOString()
 
+/** Le registre de l'expédition : la file du QG que le site montre sur `/acces`. */
+const team = withoutParam(({ site, state }) => teamScreen(site, state))
+
 /** Une `Map` plutôt qu'un objet : `/constructor` ou `/__proto__` ne désignent aucun écran. */
 const SCREEN_ROUTES: ReadonlyMap<string, Screen> = new Map(Object.entries({
-  '': withoutParam(({ site, state }) => homeScreen(site, state)),
+  '': withoutParam(({ site, state, now }) => homeScreen(site, state, isoOf(now))),
   mission: withoutParam(({ site, now }) => missionScreen(site, isoOf(now))),
   qrx16: withoutParam(({ site, state, now }) => qrx16Screen(site, state, isoOf(now), FRAMES)),
-  equipe: withoutParam(({ site, state }) => teamScreen(site, state)),
+  equipe: team,
+  acces: team,
   dossier: ({ site, state, param }) => {
     const account = accountByNumber(state, param)
     return account === null ? null : dossierScreen(site, state, account)
