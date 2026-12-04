@@ -73,7 +73,7 @@
 .hint { margin: 0; font-size: 14px; color: var(--cockpit-ink-soft); line-height: 1.5; }
 
 .facts { margin: 0; display: flex; flex-direction: column; }
-.facts > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 16px; padding-block: 10px; border-bottom: 1px solid var(--line); }
+.facts > div { display: grid; grid-template-columns: minmax(0, 1fr); align-items: baseline; gap: 2px 16px; padding-block: 10px; border-bottom: 1px solid var(--line); }
 .facts > div:last-child { border-bottom: 0; }
 .facts dt { font-size: 13px; font-weight: 700; color: var(--cockpit-ink-soft); }
 .facts dd { margin: 0; font-size: 15px; line-height: 1.5; max-width: 52ch; }
