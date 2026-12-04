@@ -94,6 +94,6 @@ describe('DecathlonModules', () => {
         t={identity}
       />,
     )
-    expect(screen.getByText(/Impact carbone : 1.45 kg CO₂e/i)).toBeInTheDocument()
+    expect(screen.getByText(/Impact carbone : 1,45 kg CO₂e/i)).toBeInTheDocument()
   })
 })
