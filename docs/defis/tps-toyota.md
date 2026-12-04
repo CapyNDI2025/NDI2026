@@ -46,6 +46,7 @@ Règles de code tenues pour Sonar (voir [AGENTS.md](../../AGENTS.md)) : aucun `a
 - Les seuils bloquants sont configurés dans `vite.config.ts` : 85 % des lignes, des fonctions et des instructions, et 80 % des branches. `npm run check` échoue en dessous, et il est interdit de les baisser.
 - Règle d'équipe, plus stricte : 100 % des lignes, branches, fonctions et instructions sur chaque fichier TS/TSX touché par une PR.
 - Les tests sont colocalisés (`*.test.ts(x)` à côté du code), côté front (`src/`) comme côté serveur (`server/`).
+- Mesure du 4/12 vers 05 h 35, `npm run check` dans Docker sur `main` (`f58f2bf`) plus cette documentation : 0 avertissement Oxlint, 206 fichiers de test et 2 317 tests réussis, couverture globale de 99,52 % des instructions, 98,05 % des branches, 99,84 % des fonctions et 99,58 % des lignes, build réussi.
 
 ## Les commits
 
