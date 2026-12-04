@@ -1,19 +1,16 @@
 .bridge {
-  box-sizing: border-box;
   margin-top: 16px;
   padding: 16px clamp(16px, 3vw, 20px);
+  border-left: 4px solid var(--cockpit-teal);
+  border-radius: var(--cockpit-radius);
+  color: var(--cockpit-ink);
+  background-color: var(--cockpit-cream);
+  font-family: var(--cockpit-font);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border: 1px solid color-mix(in srgb, var(--cockpit-ink) 14%, transparent);
-  border-left: 4px solid var(--cockpit-teal);
-  border-radius: var(--cockpit-radius);
-  background-color: var(--cockpit-cream);
-  box-shadow: var(--cockpit-shadow);
-  color: var(--cockpit-ink);
-  font-family: var(--cockpit-font);
 }
 
 .text {
