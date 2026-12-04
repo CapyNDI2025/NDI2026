@@ -1,5 +1,5 @@
-.panel { border-left: 6px solid var(--cockpit-teal, var(--pulse-oasis)); }
+/* Carte « Alertes de Léa » de Star Command : la famille crème de StarCommand.module.css, filet sarcelle à gauche. */
+.panel { border-left: 6px solid var(--cockpit-teal); }
 .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-.title { margin: 0; font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
-.link { color: var(--pulse-oasis-dark); font-size: 14px; font-weight: 700; text-underline-offset: 3px; }
-.link:focus-visible { outline: 3px solid var(--namib-blue); outline-offset: 2px; border-radius: 4px; }
+.link { color: var(--cockpit-teal-ink); font-size: 14px; font-weight: 700; text-underline-offset: 3px; }
+.link:focus-visible { outline: 3px solid var(--cockpit-teal-ink); outline-offset: 2px; border-radius: 4px; }

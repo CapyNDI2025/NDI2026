@@ -1,0 +1,158 @@
+/*
+ * Star Command (/hq) au langage du cockpit : fond sable, bloc titre comme l'accueil, cartes crème arrondies.
+ * La montre garde son cadran nuit ; les états (nominal, alerte, SOS) gardent leurs paires --namib-*-bg/-ink (AA).
+ */
+.page {
+  flex: 1;
+  width: 100%;
+  box-sizing: border-box;
+  padding: clamp(16px, 4vw, 32px) 16px 40px;
+  background-color: color-mix(in srgb, var(--cockpit-sand) 30%, var(--namib-bg));
+  color: var(--cockpit-ink);
+  font-family: var(--cockpit-font);
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.inner > * {
+  min-width: 0;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.wide:empty {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Bloc titre : sur-titre de l'axe du sujet, titre, phrase d'intro. */
+.header {
+  display: grid;
+  gap: 8px;
+  max-width: 68ch;
+}
+
+.kicker,
+.cardTitle {
+  margin: 0;
+  color: var(--cockpit-teal-ink);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  color: var(--cockpit-night);
+  font-size: clamp(26px, 5vw, 38px);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.intro {
+  margin: 0;
+  color: var(--cockpit-ink-soft);
+  font-size: clamp(16px, 2.2vw, 18px);
+  line-height: 1.5;
+}
+
+/* Une famille de cartes : crème, arrondie, ombre douce, bordure fine. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid color-mix(in srgb, var(--cockpit-ink) 12%, transparent);
+  border-radius: var(--cockpit-radius-lg);
+  background-color: var(--cockpit-cream);
+  color: var(--cockpit-ink);
+  box-shadow: var(--cockpit-shadow);
+}
+
+.card > :is(p, span, strong) {
+  margin: 0;
+}
+
+/* Le cadran de la montre reste une montre : écran nuit, chiffres LCD. */
+.watchScreen {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--cockpit-radius);
+  background-color: var(--cockpit-night);
+  color: var(--cockpit-on-dark);
+}
+
+.screenTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bigBpm {
+  font-family: var(--font-mono);
+  font-size: clamp(28px, 6vw, 36px);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 8px 12px;
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 2px solid;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.stateOk {
+  border-color: var(--namib-green-dark);
+  background-color: var(--namib-green-bg);
+  color: var(--namib-green-ink);
+}
+
+.stateDanger {
+  border-color: var(--namib-red-dark);
+  background-color: var(--namib-red-bg);
+  color: var(--namib-red-ink);
+}
+
+.lead {
+  font-weight: 700;
+}
+
+.events {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--cockpit-ink-soft);
+  font-size: 14px;
+}
