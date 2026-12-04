@@ -33,7 +33,7 @@ async function start(options: Partial<AppOptions> = {}): Promise<string> {
   return (await startTestServer((req, res) => void app(req, res))).url
 }
 
-describe('createApp', () => {
+describe('createApp health probes', () => {
   it('answers /healthz in plain text', async () => {
     const response = await fetch(`${await start()}/healthz`)
 
@@ -57,6 +57,14 @@ describe('createApp', () => {
     await expect(response.json()).resolves.toEqual({ status: 'ok', revision })
   })
 
+  it('ignores the query string and the fragment of a probe', async () => {
+    const response = await fetch(`${await start()}/healthz?sonde=1#haut`)
+
+    await expect(response.text()).resolves.toBe('ok')
+  })
+})
+
+describe('createApp routes and files', () => {
   it('serves routes registered by registerRoutes', async () => {
     const response = await fetch(`${await start()}/api/ping`)
 
@@ -87,7 +95,9 @@ describe('createApp', () => {
     expect(response.status).toBe(404)
     await expect(response.text()).resolves.toBe('Not found')
   })
+})
 
+describe('createApp mutations and the terminal', () => {
   it('returns 429 on a refused POST but never limits a GET', async () => {
     const url = await start({ allowMutation: () => false })
 
