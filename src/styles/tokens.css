@@ -73,4 +73,30 @@
   --pulse-oasis-bg: #D2F1EC;
   --pulse-locked: #DCCDB3;
   --pulse-locked-dark: #B8A584;
+
+  /*
+   * Cockpit — palette du sujet 2018 (bandeau nuit, blocs sarcelle, dunes, encart crème).
+   * Contrastes WCAG : on-dark/nuit 14.4, teal/nuit 6.2, nuit/teal 6.2, teal-ink/blanc 7.3,
+   * teal-ink/crème 6.4, ink-soft/crème 6.6, nuit/dune 4.6. Sur fond clair, le teal (2.6)
+   * reste un aplat sous texte nuit et la dune un graphisme (3.1) : le texte prend teal-ink.
+   */
+  --cockpit-night: #10203A;
+  --cockpit-night-soft: #1C3456;
+  --cockpit-teal: #2BAFBF;
+  --cockpit-teal-ink: #08606A;
+  --cockpit-sand: #F1D3A6;
+  --cockpit-dune: #E2602C;
+  --cockpit-cream: #FBEEDF;
+  --cockpit-ink: #1A2233;
+  --cockpit-ink-soft: #4B5567;
+  --cockpit-moon: #F7E8B5;
+  --cockpit-on-dark: #F5F1E8;
+  --cockpit-font: ui-rounded, "SF Pro Rounded", "Nunito", "Quicksand", system-ui, sans-serif;
+  --cockpit-radius: 14px;
+  --cockpit-radius-lg: 24px;
+  --cockpit-shadow: 0 12px 32px -16px rgba(16, 32, 58, 0.45), 0 2px 6px rgba(16, 32, 58, 0.1);
+  --cockpit-dunes:
+    radial-gradient(130% 70% at 18% 100%, #9A3F1E 0 38%, transparent 38.5%),
+    radial-gradient(150% 80% at 88% 100%, #E2602C 0 42%, transparent 42.5%),
+    linear-gradient(180deg, #F7E8B5 0%, #F4B877 45%, #EE8A4A 100%);
 }
