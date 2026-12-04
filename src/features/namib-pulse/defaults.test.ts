@@ -25,7 +25,7 @@ describe('namib-pulse defaults', () => {
     })
     expect(state.campTasks).toHaveLength(3)
     expect(state.connectedGear).toHaveLength(3)
-    expect(state.packItems).toHaveLength(4)
+    expect(state.packItems).toHaveLength(6)
     expect(state.unlockedIndex).toBe(0)
     expect(state.activeStep).toBeNull()
   })

@@ -1,5 +1,6 @@
 import { formatPercent } from './format.ts'
 import { describeCrossing } from './journey.ts'
+import { PACK_LIMIT_KG, formatKg, packWeightKg } from './pack.ts'
 import type { ChecklistItem, NamibPulseState } from './types.ts'
 
 function countChecked(items: readonly ChecklistItem[]): number {
@@ -16,7 +17,7 @@ export function describeStepGoal(state: NamibPulseState): string | null {
     case 'camp-check':
       return `${countChecked(state.campTasks)} sur ${state.campTasks.length} vérifications faites`
     case 'pack-prep':
-      return `${countChecked(state.packItems)} sur ${state.packItems.length} objets dans le sac`
+      return `${formatKg(packWeightKg(state.packItems))} sur ${formatKg(PACK_LIMIT_KG)} dans le sac`
     case 'dune-stress':
       return `Pouls ${watch.bpm} BPM, objectif sous 100`
     case 'thirst-hunger':
