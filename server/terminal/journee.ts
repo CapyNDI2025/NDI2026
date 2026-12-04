@@ -62,9 +62,9 @@ export function sceneForRun(run: RunState): SceneId {
   return alert === null ? CARD_SCENES[run.mission.currentCard] : ALERT_SCENES[alert.type]
 }
 
-/** Rappel que l'écriture est partagée : le site montre déjà le changement. */
-export function liveOnSite(site: string): string {
-  return paint(`Le site l’affiche déjà en direct : ${site}/acces`, 'mint')
+/** Rappel que l'écriture est partagée : le site montre déjà le changement. L'adresse a sa ligne : un hôte long tient en 80 colonnes. */
+export function liveOnSite(site: string): readonly string[] {
+  return [paint('Le site l’affiche déjà en direct :', 'mint'), paint(`${site}/acces`, 'sky')]
 }
 
 /** Avis en tête du corps : vert si l'action passe, rouge sinon, coupé aux espaces (jamais tronqué). */

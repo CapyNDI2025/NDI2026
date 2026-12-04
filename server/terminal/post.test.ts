@@ -28,7 +28,7 @@ describe('HQ decisions on /aventurier/<n>', () => {
     const reviewed = await curlPost(`${url}${PENDING_SHEET}`, EXAMINE)
     expect(reviewed.status).toBe(200)
     expect(reviewed.raw).not.toContain('\u001b[12A')
-    expect(reviewed.text).toContain(`Le site l’affiche déjà en direct : ${url}/acces`)
+    expect(reviewed.text).toContain(`Le site l’affiche déjà en direct :\n  ${url}/acces\n`)
     expect(reviewed.text).toContain('✓ Décision « examiner » enregistrée par Camille Durand (QG).')
     expect(reviewed.text).toContain("● En cours d'examen")
 
