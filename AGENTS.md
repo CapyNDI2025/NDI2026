@@ -67,7 +67,7 @@ Si une demande couvre plusieurs responsabilités indépendantes, l'agent la déc
 1. **Interdiction absolue de commit ou push direct sur `main`.**
 2. **Toujours partir de `origin/main` à jour** :
    - `git fetch origin && git checkout -b <type>/<sujet-court> origin/main` (`feat/`, `fix/`, `test/`, `refactor/`, `docs/`, `chore/`).
-3. **Validation Docker + Poka-Yoke obligatoire avant chaque push** :
+3. **Validation Docker + Poka-Yoke obligatoire avant d'ouvrir la PR** :
    - Exécuter `./scripts/tps-ship.sh "<type>(<scope>): <titre>" "<résumé>"` (qui valide `.github/workflows/appeler-tps-challenge.yml`, les anti-patterns `src/`, `docker compose exec -T web npm run check` et `audit:deps`).
 4. **Commits atomiques Conventional Commits** :
    - `feat(scope): ...`, `fix(scope): ...`, `test(scope): ...`, `refactor(scope): ...`, `docs(kaizen): ...`.
