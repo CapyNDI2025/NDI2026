@@ -24,52 +24,40 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 32px;
 }
 
-/* Bloc titre dans l'esprit du PDF : sur-titre sarcelle en capitales, titre arrondi, phrase d'intro. */
+/* En-tête de l'écran : un titre franc, une phrase qui dit ce qui va se passer, pas de décor. */
 .intro {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-left: 16px;
-  border-left: 6px solid var(--cockpit-teal);
+  gap: 8px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
 }
 
 .kicker {
   margin: 0;
   color: var(--accent);
   font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 .title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(26px, 5vw, 36px);
+  font-size: clamp(30px, 6vw, 44px);
   font-weight: 800;
-  letter-spacing: -0.01em;
-  line-height: 1.1;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
   text-wrap: balance;
 }
 
 .lead {
-  max-width: 65ch;
+  max-width: 60ch;
+  color: var(--text);
   font-size: 16px;
+  line-height: 1.55;
   text-wrap: pretty;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .intro {
-    animation: rise 420ms var(--ease-out) backwards;
-  }
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
 }
