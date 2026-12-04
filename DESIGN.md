@@ -4,6 +4,8 @@ Ce document définit l'identité visuelle du projet. Toutes les valeurs sont cen
 
 ## Principes fondamentaux
 
+> Charte historique (thème sombre, `Space Grotesk`) : elle ne vaut plus que pour Decathlon. Le reste du site suit la palette Cockpit ci-dessous, qui fait foi.
+
 1. **Une seule couleur d'accent** : `--accent` (`#FF5500`) est réservé aux actions principales, états actifs et points d'attention critiques.
 2. **Zéro dégradé générique** : Aucun dégradé violet/bleu ou effet "AI slop". Privilégier les surfaces unies sombres (`--bg`, `--surface`, `--surface-hover`) séparées par des bordures subtiles (`--border`).
 3. **Ombres semi-transparentes subtiles** : Utiliser `--shadow-card` (`0 1px 2px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.06)`) pour détacher les cartes sans halo lourd.
