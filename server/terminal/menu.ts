@@ -14,6 +14,7 @@ export const SCREENS: readonly MenuEntry[] = [
   { label: 'Salle du QG', path: '/qg' },
   { label: "Fiche de l'aventurier n°1", path: '/aventurier/1' },
   { label: "Journée de l'aventurier n°1", path: '/aventurier/1/journee' },
+  { label: 'Scène 3D animée : ajoutez ?anime à toute adresse', path: '/?anime' },
   { label: 'Sans couleurs (NO_COLOR) : ajoutez ?nocolor à toute adresse', path: '/?nocolor' },
   { label: 'Accueil', path: '' },
 ]

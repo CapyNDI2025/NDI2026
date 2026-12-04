@@ -31,7 +31,7 @@ function footer(view: View): readonly string[] {
   return view.body[0] === '' ? view.body : ['', ...view.body]
 }
 
-/** Version fixe (HEAD, POST, `?fixe`) : l'écran entier avec la dernière image de la scène. */
+/** Version fixe, servie par défaut (seul `?anime` anime) : l'écran entier avec la dernière image de la scène. */
 export function stillText(view: View): string {
   return screen([header(view), composeRows(view.panel, stillFrame(view.scene)), footer(view)])
 }

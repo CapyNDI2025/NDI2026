@@ -25,6 +25,7 @@ describe('menu', () => {
     for (const entry of SCREENS.filter(({ path }) => !path.includes('?'))) {
       expect(footer).toContain(`curl -sL https://namib.example.org${entry.path}\n`)
     }
+    expect(footer).toContain('curl -sL "https://namib.example.org/?anime"\n')
     expect(footer).toContain('curl -sL "https://namib.example.org/?nocolor"\n')
   })
 

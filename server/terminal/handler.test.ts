@@ -44,12 +44,14 @@ describe('createTerminal screens', () => {
     expect(screen.text).toContain(title)
   })
 
-  it('animates the scene on GET only: ?fixe and HEAD get the still screen', async () => {
+  it('serves the still screen by default, ?fixe alike, and animates only on GET ?anime', async () => {
     const { url } = await startStation()
-    const animated = await curlGet(url)
-    const still = await curlGet(`${url}/?fixe`)
-    const head = await curlGet(`${url}/equipe`, 'HEAD')
+    const animated = await curlGet(`${url}/?anime`)
+    const still = await curlGet(url)
+    const head = await curlGet(`${url}/equipe?anime`, 'HEAD')
 
+    expect(still.raw).toBe((await curlGet(`${url}/?fixe`)).raw)
+    expect(still.text.match(/Léa Martin traverse le Namib/g)).toHaveLength(1)
     expect(animated.headers.get(UNBUFFERED)).toBe('no')
     expect(animated.raw.split('\u001b[12A')).toHaveLength(12)
     expect(animated.text).toContain('COMMANDES')
@@ -157,16 +159,17 @@ describe('wantsNoColor', () => {
 
 describe('wantsAnimation', () => {
   it.each([
-    ['GET', '/', true],
-    ['GET', '/equipe?couleur=1', true],
-    ['GET', '/equipe#fixe', true],
-    ['GET', undefined, true],
-    ['GET', '/?fixe', false],
-    ['GET', '/qg?a=1&fixe=0#x', false],
-    ['GET', '/?nocolor', false],
-    ['HEAD', '/', false],
-    ['POST', '/qg', false],
-    [undefined, '/', false],
+    ['GET', '/?anime', true],
+    ['GET', '/qg?a=1&anime=1#x', true],
+    ['GET', '/', false],
+    ['GET', '/equipe?couleur=1', false],
+    ['GET', '/equipe#anime', false],
+    ['GET', undefined, false],
+    ['GET', '/?anime&fixe', false],
+    ['GET', '/?anime&nocolor', false],
+    ['HEAD', '/?anime', false],
+    ['POST', '/qg?anime', false],
+    [undefined, '/?anime', false],
   ])('%s %s → %s', (method, url, expected) => {
     expect(wantsAnimation(method, url)).toBe(expected)
   })

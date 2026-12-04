@@ -96,7 +96,7 @@ function isRead(method: string | undefined): boolean {
   return method === 'GET' || method === 'HEAD'
 }
 
-/** Paramètres de la requête (`?fixe`, `?nocolor`), fragment exclu. */
+/** Paramètres de la requête (`?anime`, `?fixe`, `?nocolor`), fragment exclu. */
 function queryOf(url: string | undefined): URLSearchParams {
   const target = String(url).split('#', 1).join('')
   return new URLSearchParams(target.includes('?') ? target.slice(target.indexOf('?') + 1) : '')
@@ -107,11 +107,14 @@ export function wantsNoColor(url: string | undefined): boolean {
   return queryOf(url).has('nocolor')
 }
 
-/** Seul un GET est animé, sauf s'il demande `?fixe` ou `?nocolor` ; HEAD et POST reçoivent la version fixe. */
+/**
+ * L'écran fixe par défaut : c'est la sortie que le jury enregistre. Seul un GET qui demande `?anime`
+ * reçoit la scène animée, sauf avec `?fixe` (ancien réglage, gardé) ou `?nocolor`.
+ */
 export function wantsAnimation(method: string | undefined, url: string | undefined): boolean {
   if (method !== 'GET') return false
   const query = queryOf(url)
-  return !query.has('fixe') && !query.has('nocolor')
+  return query.has('anime') && !query.has('fixe') && !query.has('nocolor')
 }
 
 /** Sert l'écran terminal demandé, ou renvoie `false` pour laisser le site répondre. */
