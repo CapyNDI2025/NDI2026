@@ -26,11 +26,9 @@ export interface Shortcuts {
 /** Écoute le clavier de la page : raccourcis muets pendant une saisie, avec un modificateur ou fenêtre d'aide ouverte. */
 export function useShortcuts(navigate: (path: string) => void = navigateTo): Shortcuts {
   const [helpOpen, setHelpOpen] = useState(false)
-  const openRef = useRef(false)
   const sequence = useRef<SequenceState>(IDLE)
   const openHelp = useCallback(() => setHelpOpen(true), [])
   const closeHelp = useCallback(() => setHelpOpen(false), [])
-  openRef.current = helpOpen
 
   useEffect(() => {
     const run = (action: ShortcutAction): boolean => {
@@ -45,12 +43,12 @@ export function useShortcuts(navigate: (path: string) => void = navigateTo): Sho
       const result = step(sequence.current, event.key, Date.now())
       sequence.current = result.state
       if (result.action === null) return
-      if (openRef.current && result.action !== 'close-help') return
+      if (helpOpen && result.action !== 'close-help') return
       if (run(result.action)) event.preventDefault()
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [navigate])
+  }, [navigate, helpOpen])
 
   return { helpOpen, openHelp, closeHelp }
 }

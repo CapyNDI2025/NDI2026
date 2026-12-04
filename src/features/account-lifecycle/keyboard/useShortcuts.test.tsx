@@ -110,7 +110,7 @@ describe('useShortcuts', () => {
 
 describe('navigateTo', () => {
   it('pushes the path and notifies the router through popstate', () => {
-    const onPop = vi.fn()
+    const onPop = vi.fn<() => void>()
     window.addEventListener('popstate', onPop)
     navigateTo('/log')
     window.removeEventListener('popstate', onPop)

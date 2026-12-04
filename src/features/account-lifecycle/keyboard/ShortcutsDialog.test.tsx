@@ -7,10 +7,10 @@ import { ShortcutsButton, ShortcutsDialog } from './ShortcutsDialog.tsx'
 
 /** jsdom n'implémente pas la modalité du `<dialog>` : on reproduit son contrat (attribut `open`, évènement `close`). */
 beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+  HTMLDialogElement.prototype.showModal = vi.fn<() => void>(function (this: HTMLDialogElement) {
     this.setAttribute('open', '')
   })
-  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+  HTMLDialogElement.prototype.close = vi.fn<() => void>(function (this: HTMLDialogElement) {
     this.removeAttribute('open')
     this.dispatchEvent(new Event('close'))
   })
@@ -67,7 +67,7 @@ describe('ShortcutsDialog', () => {
   })
 
   it('tolerates a close without a known origin', () => {
-    render(<ShortcutsDialog open={false} onClose={vi.fn()} />)
+    render(<ShortcutsDialog open={false} onClose={vi.fn<() => void>()} />)
     fireEvent(document.querySelector('dialog') as HTMLDialogElement, new Event('close'))
     expect(document.body).toBeInTheDocument()
   })

@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { IDLE, SEQUENCE_TIMEOUT_MS, SHORTCUTS, isTypingTarget, step } from './shortcuts.ts'
 import type { SequenceState } from './shortcuts.ts'
 
+function html(markup: string): HTMLElement {
+  const host = document.createElement('div')
+  host.innerHTML = markup
+  return host.firstElementChild as HTMLElement
+}
+
 const armed = (at: number): SequenceState => ({ gAt: at })
 
 describe('step', () => {
@@ -48,12 +54,6 @@ describe('step', () => {
 })
 
 describe('isTypingTarget', () => {
-  function html(markup: string): HTMLElement {
-    const host = document.createElement('div')
-    host.innerHTML = markup
-    return host.firstElementChild as HTMLElement
-  }
-
   it.each(['<input>', '<textarea></textarea>', '<select></select>', '<div contenteditable="true"></div>', '<div contenteditable=""></div>'])(
     'treats %s as typing',
     (markup) => {
