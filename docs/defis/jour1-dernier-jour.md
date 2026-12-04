@@ -97,9 +97,11 @@ Chaque point est vérifié dans le code.
 | Ajout | Ce que fait l'application | Où |
 |---|---|---|
 | Accusé de réception | Dès l'envoi, le demandeur reçoit « Demande bien reçue » dans sa boîte, avec la prochaine étape | `notifications.ts` (`notificationForAcknowledgement`), `engine.ts` |
-| Identifiants uniques | Deux homonymes obtiennent `lea.martin`, `lea.martin2`, `lea.martin3`. Le récapitulatif affiche l'identifiant final | `machine.ts` (`uniqueLogin`), `engine.ts` |
+| Identifiants uniques | Deux homonymes obtiennent `lea.martin`, `lea.martin2`, `lea.martin3`. Le récapitulatif affiche l'identifiant final. L'écran de connexion et la file du QG affichent cet identifiant (ou l'e-mail avant activation) à côté du nom, pour distinguer deux homonymes | `machine.ts` (`uniqueLogin`), `engine.ts`, `components/LoginPanel.tsx`, `components/AdminQueue.tsx` |
 | Garde contre la double soumission | Une action à la fois, protégée par une `ref` hors rendu : un double-clic n'envoie qu'une requête. Les boutons sont aussi désactivés pendant l'envoi | `components/AccountLifecycle.tsx` (`run`), `useLifecycle.ts` |
 | Focus après changement de compte | Après connexion, changement de compte, demande d'accès ou annulation, le focus passe au titre de l'écran suivant. Les mises à jour venues d'un autre onglet ne le déplacent pas | `components/AccountLifecycle.tsx` (`useScreenTitleFocus`) |
+| Panneau « Départ maîtrisé » accessible | Une date refusée reçoit le focus, avec `aria-invalid` et un message relié au champ. Le formulaire est nommé par son titre. Le groupe des boutons radio de conservation est relié à l'aide « Vos données seront supprimées… » | `components/ClosurePanel.tsx` |
+| Alerte réseau effacée | Après un échec `network_error`, l'alerte « Connexion au serveur impossible » disparaît dès que le prochain instantané arrive. Les refus métier et les erreurs inattendues restent affichés | `useLifecycle.ts` |
 | Thème clair Namib | Toute la page `/acces` est sous les jetons Namib Flow | `components/AccessPage.module.css`, `src/styles/tokens.css` |
 | Mode fatigue | Bouton dans l'en-tête : texte agrandi, cibles de 44 px, texte secondaire en pleine couleur, animations coupées. La préférence est conservée dans le navigateur | `src/features/comfort/`, `AccessPage.tsx` |
 | Repli local | Si `/api/health` ne répond pas sain, l'application passe en démonstration locale (`localStorage`, synchronisée entre onglets) avec les mêmes règles et les mêmes messages | `api-mode.ts`, `create-client.ts`, `client-local.ts` |
