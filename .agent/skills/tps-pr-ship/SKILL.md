@@ -43,12 +43,13 @@ Verify every item **before** calling `./scripts/tps-ship.sh`:
 
 Keep each PR atomic (one clear responsibility, no line cap). Split work with several responsibilities into sequential PRs (1: pure logic + tests, 2: UI + CSS Modules + tests, 3: minimal `App.tsx` integration with `<ErrorBoundary>`).
 
-1. Stage and commit using Conventional Commits (`feat(scope): ...`, `fix(scope): ...`, `refactor(scope): ...`, `test(scope): ...`, `docs(scope): ...`).
+1. Stage and commit using Conventional Commits (`feat(scope): ...`, `fix(scope): ...`, `refactor(scope): ...`, `test(scope): ...`, `docs(scope): ...`): one real logical step per commit, pushed right away (`git push -u origin HEAD`), without padding the code.
 2. Run the 1-command ship gate:
    ```bash
    ./scripts/tps-ship.sh "<type>(<scope>): <title>" "<short summary>"
    ```
-   This enforces workflow/static guards, runs `docker compose exec -T web npm run check` + `audit:deps`, pushes, opens the PR, runs `gh pr checks --watch`, merges with **`--merge --delete-branch`** (NEVER `--squash`), and resyncs `main`.
+   This enforces workflow/static guards, runs `docker compose exec -T web npm run check` + `audit:deps`, pushes, opens the PR, runs `gh pr checks --watch`, merges with **`--merge --delete-branch`** (NEVER `--squash` or `--rebase`), and resyncs `main`.
+3. **Without `gh`** (not installed on every machine): the script pushes and prints the `compare/main...<branch>` link. Open the PR there, wait for `check` and `SonarCloud Quality Gate (PR)` to be green, then merge with **Create a merge commit** (never *Squash and merge* or *Rebase and merge*) and delete the branch.
 
 ## 4. Andon Cord (Diagnosing & Fixing a Red PR)
 
@@ -59,9 +60,10 @@ If `check` or `SonarCloud Quality Gate (PR)` fails or is pending, **STOP** — n
    curl -sS "https://sonarcloud.io/api/qualitygates/project_status?projectKey=CapyNDI2025_NDI2026&pullRequest=<PR>"
    curl -sS "https://sonarcloud.io/api/issues/search?componentKeys=CapyNDI2025_NDI2026&pullRequest=<PR>&resolved=false"
    ```
-2. Fix the root cause on the PR branch, re-run `docker compose exec -T web npm run check`, commit, push, and wait for `gh pr checks <PR> --watch` to turn 100 % green before merging with `--merge --delete-branch`.
+2. Fix the root cause on the PR branch, re-run `docker compose exec -T web npm run check`, commit, push, and wait for `gh pr checks <PR> --watch` (or the PR page) to turn 100 % green before merging with a merge commit.
 
-## 5. Heijunka Pacing
+## 5. Heijunka Pacing & End-of-Night Freeze
 
-- Spread merges steadily across the night (**2–4 PRs merged per hour**).
-- Avoid burst-merging a large backlog of queued PRs in a single minute (protects hourly Shannon entropy on `main` and prevents cascading CI cancellations).
+- Heijunka scores the UTC **author** hour of the commits on `main`, not the merge time: merge commits bring every atomic commit with its real writing time. Commit and push steadily all night.
+- Avoid burst-merging a large backlog of queued PRs in a single minute (it cancels CI analyses).
+- **Freeze `main` before delivery**, with `main` and the Quality Gate green: the scoring removes 5 points if the last batch regresses and 10 if the gate is red, and a new hour with only a few commits lowers Heijunka.
