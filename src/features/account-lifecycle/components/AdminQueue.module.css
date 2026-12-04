@@ -26,6 +26,24 @@
   align-items: end;
 }
 
+/*
+ * La file se lit comme une colonne de registre, pas comme une pile de cartes : recherche et sections
+ * posées sur le fond, séparées par un filet. Seules les demandes, objets qu'on sélectionne, gardent un cadre.
+ */
+div.tools,
+section.section {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+}
+
+section.section {
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
 .list {
   --list-gap: 0;
 }

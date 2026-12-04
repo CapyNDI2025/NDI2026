@@ -93,7 +93,7 @@ export function AdminQueue({ accounts, selectedId, onSelect, now }: AdminQueuePr
         {total === 0 && <p className={shared.muted}>Aucune demande ne correspond à votre recherche.</p>}
       </div>
       {sections.map(({ title, statuses, empty, items, shown }) => (
-          <section key={title} className={shared.panel} aria-labelledby={`queue-${statuses[0]}`}>
+          <section key={title} className={`${shared.panel} ${styles.section}`} aria-labelledby={`queue-${statuses[0]}`}>
             <h3 id={`queue-${statuses[0]}`} className={shared.title}>
               {title} <span className={shared.badge}>{shown}</span>
             </h3>

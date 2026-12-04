@@ -1,3 +1,12 @@
+/* Outil de démonstration, pas un objet métier : posé sur le fond sous un filet, comme la file du QG. */
+section.panel {
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background-color: transparent;
+}
+
 .clock {
   display: block;
   font-family: var(--font-mono);
