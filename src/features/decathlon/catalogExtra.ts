@@ -1,60 +1,76 @@
 import { buildSkus, createProduct } from './catalogCore.ts'
-import type { DecathlonProduct } from './logic.ts'
+import type { DecathlonProduct, ProductModel } from './logic.ts'
 
 const TENT_PARTS = 'https://www.decathlon.fr/tous-les-sports/camping/pieces-detachees-tentes'
 const WATCH_COMPOSITION = 'Boîtier polymère renforcé · Lunette aluminium · Bracelet silicone'
 const PACK_COMPOSITION = 'Tissu principal 100 % Polyester recyclé déperlant'
 
+function singleSkuModel(
+  id: string,
+  colorLabel: string,
+  colorToken: ProductModel['colorToken'],
+  composition: string,
+  sizeLabel: string,
+  stores: number,
+  price: number,
+  previousPrice?: number,
+  sparePartsUrl?: string,
+): ProductModel {
+  return {
+    id,
+    colorLabel,
+    colorToken,
+    composition,
+    sparePartsUrl,
+    images: [],
+    skus: buildSkus(`sku-${id}`, [[sizeLabel, stores]], price, true, previousPrice),
+  }
+}
+
+const TENT_MODELS: readonly ProductModel[] = [
+  singleSkuModel('8553542', 'blanc glacier', 'frost', 'Double toit 100 % Polyester Fresh & Black · Arceaux Fibre de verre', '2 places (Fresh & Black)', 210, 109.99, undefined, TENT_PARTS),
+  singleSkuModel('8553541', 'bleu nuit', 'smoke', 'Double toit 100 % Polyester · Arceaux Fibre de verre', '2 places (Classique)', 245, 59.99, undefined, TENT_PARTS),
+]
+
+const WATCH_MODELS: readonly ProductModel[] = [
+  singleSkuModel('8732086', 'noir carbone', 'black', WATCH_COMPOSITION, 'Boîtier 46 mm', 118, 199.99, 229.99),
+  singleSkuModel('8732087', 'gris glacier', 'frost', WATCH_COMPOSITION, 'Boîtier 46 mm', 84, 199.99, 229.99),
+]
+
+const PACK_MODELS: readonly ProductModel[] = [
+  singleSkuModel('8529024', 'bleu ardoise', 'smoke', PACK_COMPOSITION, '20 Litres', 290, 9.99),
+  singleSkuModel('8529025', 'sable', 'sand', PACK_COMPOSITION, '20 Litres', 255, 9.99),
+]
+
 export const CATALOG_EXTRA: readonly DecathlonProduct[] = [
   createProduct({
-    meta: ['tente', 'shelter', 'QUECHUA', 'Tente Quechua 2 Seconds 2 places Fresh & Black', 4.65, 2480, 'Garantie 3 ans · Pièces détachées et arceaux réparables en atelier'],
-    copy: [
-      'Se monte toute seule en quelques secondes, reste fraîche au soleil et garde 99 % d’obscurité pour dormir plus longtemps au camping.',
-      'Structure autoportante 2 places (120 × 210 cm, hauteur 102 cm), 2,9 kg, tissu multicouche Fresh & Black (99 % obscurité), vent 50 km/h Force 6 et imperméabilité 200 mm/h/m².',
-      'Tente pop-up pour 2 personnes qui s’ouvre toute seule. Garde le frais et le noir dedans même quand il fait soleil.',
-    ],
-    jargon: [['Fresh & Black', 'Tissu spécial qui bloque la chaleur et la lumière du matin pour mieux dormir.'], ['Autoportante', 'La tente tient debout toute seule, tu peux la déplacer avant de planter les sardines.']],
-    benefits: [['montage', 'Montage instantané', 'Structure autoportante 2 Seconds + repliage guidé.'], ['fraicheur', 'Fresh & Black', '99 % d’obscurité et chaleur réduite en été.'], ['meteo', 'Vent 50 km/h & pluie', 'Testée soufflerie Force 6 et 200 mm/h/m².']],
-    specs: [['freshblack', 'Technologie Fresh & Black', 'Tissu multicouche réfléchissant limitant la chaleur intérieure avec 99 % d’obscurité mesurée en plein jour.'], ['resistance', 'Vent & Imperméabilité', 'Validée en soufflerie sur plateau tournant jusqu’à 50 km/h (Force 6) et imperméabilité testée sous 200 mm d’eau/heure/m².']],
+    models: TENT_MODELS,
     accessories: ['Matelas gonflable Air Basic 120', 'Sac de couchage Arpenaz 10°', 'Lampe de camping BL100'],
+    meta: ['tente', 'shelter', 'QUECHUA', 'Tente Quechua 2 Seconds 2 places Fresh & Black', 4.65, 2480, 'Garantie 3 ans · Pièces détachées et arceaux réparables en atelier'],
+    copy: ['Se monte toute seule en quelques secondes, reste fraîche au soleil et garde 99 % d’obscurité pour dormir plus longtemps au camping.', 'Structure autoportante 2 places (120 × 210 cm, hauteur 102 cm), 2,9 kg, tissu multicouche Fresh & Black (99 % obscurité), vent 50 km/h Force 6 et imperméabilité 200 mm/h/m².', 'Tente pop-up pour 2 personnes qui s’ouvre toute seule. Garde le frais et le noir dedans même quand il fait soleil.'],
+    specs: [['freshblack', 'Technologie Fresh & Black', 'Tissu multicouche réfléchissant limitant la chaleur intérieure avec 99 % d’obscurité mesurée en plein jour.'], ['resistance', 'Vent & Imperméabilité', 'Validée en soufflerie sur plateau tournant jusqu’à 50 km/h (Force 6) et imperméabilité testée sous 200 mm d’eau/heure/m².']],
+    benefits: [['montage', 'Montage instantané', 'Structure autoportante 2 Seconds + repliage guidé.'], ['fraicheur', 'Fresh & Black', '99 % d’obscurité et chaleur réduite en été.'], ['meteo', 'Vent 50 km/h & pluie', 'Testée soufflerie Force 6 et 200 mm/h/m².']],
+    jargon: [['Fresh & Black', 'Tissu spécial qui bloque la chaleur et la lumière du matin pour mieux dormir.'], ['Autoportante', 'La tente tient debout toute seule, tu peux la déplacer avant de planter les sardines.']],
     reviews: [['tent-exp', 'expert', 'Antoine · Bivouac festival', '4.7/5', 'Tenue au vent irréprochable en rafales et vraie baisse de température à 9h du matin grâce au Fresh & Black.'], ['tent-deb', 'debutant', 'Chloé · 1er camping', '4.6/5', 'Installée en 10 secondes chrono et on dort vraiment dans le noir complet le matin.']],
-    models: [
-      { id: '8553542', colorLabel: 'blanc glacier', colorToken: 'frost', composition: 'Double toit 100 % Polyester Fresh & Black · Arceaux Fibre de verre', sparePartsUrl: TENT_PARTS, images: [], skus: buildSkus('t-fb', [['2 places (Fresh & Black)', 210]], 109.99, true) },
-      { id: '8553541', colorLabel: 'bleu nuit', colorToken: 'smoke', composition: 'Double toit 100 % Polyester · Arceaux Fibre de verre', sparePartsUrl: TENT_PARTS, images: [], skus: buildSkus('t-cl', [['2 places (Classique)', 245]], 59.99, true) },
-    ],
   }),
   createProduct({
     meta: ['montre', 'wearable', 'KIPRUN · COROS', 'Montre connectée GPS Kiprun 900 by Coros', 4.5, 520, 'Garantie 2 ans · Étanche 5 ATM (natation piscine & eau libre)'],
-    copy: [
-      'Suit tes courses, ton cœur et ton itinéraire GPS jusqu’à 35 heures sans recharger, avec une molette simple utilisable même sous la pluie.',
-      'Autonomie 35 h GPS complet / 80 h UltraMax / 30 jours montre, altimètre barométrique, cardio optique, puissance, VO2 Max, navigation trace + retour départ, synchro Coros & Strava.',
-      'Montre sportive légère avec GPS longue durée (35 heures). Mesure le cœur, la distance et te ramène au point de départ.',
-    ],
+    models: WATCH_MODELS,
+    copy: ['Suit tes courses, ton cœur et ton itinéraire GPS jusqu’à 35 heures sans recharger, avec une molette simple utilisable même sous la pluie.', 'Autonomie 35 h GPS complet / 80 h UltraMax / 30 jours montre, altimètre barométrique, cardio optique, puissance, VO2 Max, navigation trace + retour départ, synchro Coros & Strava.', 'Montre sportive légère avec GPS longue durée (35 heures). Mesure le cœur, la distance et te ramène au point de départ.'],
+    reviews: [['watch-exp', 'expert', 'Nicolas · Ultra-trail 80 km', '4.6/5', 'Altimètre barométrique fiable, 35 h de GPS réel et molette rotative parfaite sous la pluie.'], ['watch-deb', 'debutant', 'Emma · 10 km & rando', '4.5/5', 'Je ne la recharge que toutes les 3 semaines et l’appli Coros est très claire.']],
     jargon: [['Altimètre barométrique', 'Capteur de pression qui mesure avec précision le dénivelé en montagne et en trail.'], ['Mode UltraMax 80 h', 'Mode économie de batterie qui prolonge le GPS pour les très longues sorties.'], ['Étanchéité 5 ATM', 'Tu peux nager avec en piscine ou en eau libre sans aucun risque.']],
     benefits: [['autonomie', 'Autonomie 35 h GPS', 'Jusqu’à 80 h en UltraMax et 30 jours en quotidien.'], ['capteurs', 'Altimètre & cardio', 'Dénivelé barométrique, VO2 Max et suivi de trace.'], ['molette', 'Molette rotative', 'Contrôle fiable avec gants ou sous la pluie.']],
     specs: [['batterie', 'Autonomie XXL & GPS', '35 heures en suivi GPS complet, 80 heures en mode UltraMax et jusqu’à 30 jours en montre connectée quotidienne.'], ['capteurs', 'Capteurs & Multisports', 'Altimètre barométrique, cardio optique au poignet, VO2 Max, étanchéité 5 ATM et profils running, trail, vélo, natation et triathlon.'], ['app', 'Écosystème Coros & Strava', 'Synchronisation instantanée avec Coros Training Hub / EvoLab et export automatique vers Strava.']],
     accessories: ['Bracelet silicone 22 mm interchangeable', 'Câble de charge magnétique USB', 'Ceinture cardio HRM Dual'],
-    reviews: [['watch-exp', 'expert', 'Nicolas · Ultra-trail 80 km', '4.6/5', 'Altimètre barométrique fiable, 35 h de GPS réel et molette rotative parfaite sous la pluie.'], ['watch-deb', 'debutant', 'Emma · 10 km & rando', '4.5/5', 'Je ne la recharge que toutes les 3 semaines et l’appli Coros est très claire.']],
-    models: [
-      { id: '8732086', colorLabel: 'noir carbone', colorToken: 'black', composition: WATCH_COMPOSITION, images: [], skus: buildSkus('m-nc', [['Boîtier 46 mm', 118]], 199.99, true, 229.99) },
-      { id: '8732087', colorLabel: 'gris glacier', colorToken: 'frost', composition: WATCH_COMPOSITION, images: [], skus: buildSkus('m-gg', [['Boîtier 46 mm', 84]], 199.99, true, 229.99) },
-    ],
   }),
   createProduct({
-    meta: ['sac', 'backpack', 'QUECHUA', 'Sac à dos randonnée Quechua NH Arpenaz 100 20L', 4.8, 8340, 'Garantie 10 ans · Coutures et fermetures garanties'],
-    copy: [
-      'Léger (440 g), pratique pour la rando à la journée comme pour les cours : 5 poches dont un compartiment ordinateur 15 pouces et 2 porte-gourdes.',
-      'Volume 20 L (46 × 20 × 25 cm), poids à vide 440 g, 5 poches (compartiment PC 15"), dos moussé bi-pads + sangle poitrine, tissu déperlant testé abrasion, garantie 10 ans.',
-      'Sac à dos léger de 20 litres pour la randonnée ou tous les jours. 5 poches pratiques, dos confortable et garanti 10 ans.',
-    ],
-    jargon: [['Tissu déperlant', 'L’eau glisse sur le sac sous une petite averse (prévoir une housse sous grosse pluie).'], ['Dos bi-pads', 'Deux coussins en mousse dans le dos qui laissent passer l’air pour moins transpirer.']],
-    benefits: [['volume', '20 L · 5 poches', 'Compartiment PC 15" + 2 porte-gourdes latéraux.'], ['confort', 'Dos & bretelles moussés', 'Sangle de poitrine et poids plume de 440 g.'], ['durabilite', 'Garantie 10 ans', 'Tissu résistant à l’abrasion testé en labo.']],
-    specs: [['rangement', '5 Poches & PC 15"', 'Grand compartiment principal 20 L, poche séparatrice ordinateur 15 pouces, poches zippées sécurisées et 2 porte-gourdes.'], ['portage', 'Portage & Résistance', '440 g à vide, dos moussé 2 pads, sangle poitrine, tissu déperlant testé à l’abrasion et garanti 10 ans.']],
-    accessories: ['Housse de pluie 20-35 L', 'Gourde inox Quechua 0,8 L', 'Poche à eau 2 L'],
     reviews: [['pack-exp', 'expert', 'Romain · Rando journée', '4.8/5', '440 g réel, sangle poitrine appréciable et garantie 10 ans imbattable sous les 10 €.'], ['pack-deb', 'debutant', 'Inès · Fac & balades', '4.9/5', 'Mon PC 15 pouces rentre nickel et les deux poches gourde sur les côtés sont super pratiques.']],
-    models: [
-      { id: '8529024', colorLabel: 'bleu ardoise', colorToken: 'smoke', composition: PACK_COMPOSITION, images: [], skus: buildSkus('p-ba', [['20 Litres', 290]], 9.99, true) },
-      { id: '8529025', colorLabel: 'sable', colorToken: 'sand', composition: PACK_COMPOSITION, images: [], skus: buildSkus('p-sa', [['20 Litres', 255]], 9.99, true) },
-    ],
+    meta: ['sac', 'backpack', 'QUECHUA', 'Sac à dos randonnée Quechua NH Arpenaz 100 20L', 4.8, 8340, 'Garantie 10 ans · Coutures et fermetures garanties'],
+    benefits: [['volume', '20 L · 5 poches', 'Compartiment PC 15" + 2 porte-gourdes latéraux.'], ['confort', 'Dos & bretelles moussés', 'Sangle de poitrine et poids plume de 440 g.'], ['durabilite', 'Garantie 10 ans', 'Tissu résistant à l’abrasion testé en labo.']],
+    copy: ['Léger (440 g), pratique pour la rando à la journée comme pour les cours : 5 poches dont un compartiment ordinateur 15 pouces et 2 porte-gourdes.', 'Volume 20 L (46 × 20 × 25 cm), poids à vide 440 g, 5 poches (compartiment PC 15"), dos moussé bi-pads + sangle poitrine, tissu déperlant testé abrasion, garantie 10 ans.', 'Sac à dos léger de 20 litres pour la randonnée ou tous les jours. 5 poches pratiques, dos confortable et garanti 10 ans.'],
+    accessories: ['Housse de pluie 20-35 L', 'Gourde inox Quechua 0,8 L', 'Poche à eau 2 L'],
+    specs: [['rangement', '5 Poches & PC 15"', 'Grand compartiment principal 20 L, poche séparatrice ordinateur 15 pouces, poches zippées sécurisées et 2 porte-gourdes.'], ['portage', 'Portage & Résistance', '440 g à vide, dos moussé 2 pads, sangle poitrine, tissu déperlant testé à l’abrasion et garanti 10 ans.']],
+    jargon: [['Tissu déperlant', 'L’eau glisse sur le sac sous une petite averse (prévoir une housse sous grosse pluie).'], ['Dos bi-pads', 'Deux coussins en mousse dans le dos qui laissent passer l’air pour moins transpirer.']],
+    models: PACK_MODELS,
   }),
 ]
