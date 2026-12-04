@@ -192,15 +192,17 @@ export function DecathlonPage(): ReactElement {
         </div>
 
         {readingMode === 'standard' ? (
+          <SecondaryModules
+            product={product}
+            model={model}
+            level={level}
+            activeSpecId={activeSpecId}
+            onSelectSpec={setActiveSpecId}
+            t={t}
+          />
+        ) : null}
+        {readingMode === 'standard' ? (
           <>
-            <SecondaryModules
-              product={product}
-              model={model}
-              level={level}
-              activeSpecId={activeSpecId}
-              onSelectSpec={setActiveSpecId}
-              t={t}
-            />
             <GravelGeometry product={product} selectedSize={selection.sku.size} t={t} />
             <SecondLifePanel productId={product.id} t={t} />
           </>
