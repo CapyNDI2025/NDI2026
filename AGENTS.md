@@ -16,7 +16,7 @@ Ce projet concourt au défi **Toyota Motor Manufacturing France — « Développ
 1. **Skill PR & Merge** : appliquer systématiquement `.agent/skills/tps-pr-ship/SKILL.md` (partagé avec Gemini/Antigravity, Claude Code et Copilot) pour toute création, vérification, correction *Andon* et fusion de PR.
 2. **Bootstrap** : si `core.hooksPath` ≠ `.githooks` ou si Docker `web` est arrêté, exécuter d'abord `./scripts/tps-init.sh`.
 3. **Excellence systématique** : code modulaire, logique pure séparée de l'UI, typage strict (`readonly`, zéro `any`), accessibilité, design tokenisé, zéro duplication (0 clone jscpd) et tests colocalisés à 100 %.
-4. **Livraison 1-commande** : pour **chaque** lot, committer en Conventional Commits puis exécuter **`./scripts/tps-ship.sh "<type>(<scope>): <titre>" "<résumé>"`** (Poka-Yoke + Docker `check` + `audit:deps` + push + PR + `gh pr checks --watch` + `gh pr merge --merge --delete-branch` + resync `main`). Le développeur ne doit jamais gérer Git, les PR ni les merges à la main.
+4. **Livraison 1-commande** : pour **chaque** lot, committer en Conventional Commits puis exécuter **`./scripts/tps-ship.sh "<type>(<scope>): <titre>" "<résumé>"`** (Poka-Yoke + Docker `check` + `audit:deps` + push + PR + `gh pr checks --watch` + `gh pr merge --merge --delete-branch` + resync `main`). Sans `gh` (absent de certaines machines), ouvrir et fusionner la PR depuis l'interface web de GitHub, avec les mêmes contrôles (§3, point 5).
 
 ---
 
@@ -70,9 +70,10 @@ Si une demande couvre plusieurs responsabilités indépendantes, l'agent la déc
    - Exécuter `./scripts/tps-ship.sh "<type>(<scope>): <titre>" "<résumé>"` (qui valide `.github/workflows/appeler-tps-challenge.yml`, les anti-patterns `src/`, `docker compose exec -T web npm run check` et `audit:deps`).
 4. **Commits atomiques Conventional Commits** :
    - `feat(scope): ...`, `fix(scope): ...`, `test(scope): ...`, `refactor(scope): ...`, `docs(kaizen): ...`.
+   - Un vrai pas logique par commit (test + code, style, doc), poussé aussitôt (`git push -u origin HEAD`), sans gonfler le code ni découper artificiellement.
 5. **Cycle PR + Merge automatique complet** :
    - `./scripts/tps-ship.sh` pousse (`git push -u origin HEAD`), crée la PR via `gh pr create --base main`, suit `gh pr checks --watch`, puis merge via **`gh pr merge --merge --delete-branch`** (jamais `--squash` ni `--rebase` : les commits atomiques gardent leur heure d'écriture sur `main`) et resynchronise `main`.
-   - Si `gh` n'est pas encore authentifié sur la machine, le script affiche le lien `https://github.com/CapyNDI2025/NDI2026/compare/main...<branche>?expand=1` prêt à valider.
+   - Sans `gh` (ou non authentifié), le script pousse la branche et affiche le lien `https://github.com/CapyNDI2025/NDI2026/compare/main...<branche>?expand=1`. Ouvrir la PR depuis ce lien, attendre que `check` et `SonarCloud Quality Gate (PR)` soient verts, puis fusionner avec **« Create a merge commit »** (jamais « Squash and merge » ni « Rebase and merge ») et supprimer la branche.
 6. **Éviter les chaînes de branches empilées** : privilégier des lots autonomes ou attendre le merge sur `main` avant de brancher le lot suivant (pendant l'attente, enchaîner sur une autre mini-PR indépendante).
 7. **Rythme Kaizen & Heijunka régulier** : le Heijunka mesure l'heure d'écriture des commits de `main`, pas celle des merges. Committer et pousser régulièrement toute la nuit (≥ 20 commits au total), éviter les fusions en rafale (elles annulent des analyses CI) et **ne jamais modifier** `.github/workflows/appeler-tps-challenge.yml`.
 8. **Gel de `main` en fin de nuit** : arrêter les fusions avant la livraison, `main` et la Quality Gate au vert. Le barème retire 5 points si le dernier lot est en régression et 10 si la gate est rouge ; une nouvelle heure de commits avec peu de commits fait aussi baisser le Heijunka.
@@ -81,7 +82,7 @@ Si une demande couvre plusieurs responsabilités indépendantes, l'agent la déc
 - [ ] Bootstrap vérifié (`./scripts/tps-init.sh`), branche courte dédiée (jamais `main`).
 - [ ] Chaque fichier `src/` ajouté/modifié a son test colocalisé (100 % des 4 métriques), 0 clone jscpd, et `./scripts/tps-ship.sh` passe à 100 % (Docker `check` + `audit:deps`).
 - [ ] Aucun `Math.random()`, `any`, `TODO`, `console.log`, clé réaliste/faux secret Trivy, prop non `readonly` ou couleur hex en dur.
-- [ ] La PR est ouverte, vérifiée par CI + SonarCloud et mergée avec `--merge --delete-branch` (ou lien `compare/main...<branche>` fourni si `gh` absent), sans toucher `.github/workflows/appeler-tps-challenge.yml`.
+- [ ] La PR est ouverte, vérifiée par CI + SonarCloud et fusionnée en merge commit (`--merge --delete-branch`, ou « Create a merge commit » dans l'interface web si `gh` est absent), sans toucher `.github/workflows/appeler-tps-challenge.yml`.
 
 ---
 
