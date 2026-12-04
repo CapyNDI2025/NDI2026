@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { makeAccount, NOW } from '../../../test/lifecycle-fixtures.ts'
-import { formatDateTime } from '../format.ts'
+import { makeAccount, NOW, STAFF } from '../../../test/lifecycle-fixtures.ts'
+import { MINUTE_MS } from '../config.ts'
 import shared from '../shared.module.css'
 import { trackerView } from '../tracker.ts'
 import type { HistoryEntry } from '../types.ts'
@@ -65,16 +65,27 @@ describe('StatusTracker', () => {
     expect(document.querySelector('[aria-current="step"]')).toBeNull()
   })
 
-  it('lists the history chronologically in a collapsible section', () => {
+  it('lists the history as a chronological timeline in a collapsible section', () => {
     renderTracker('paused')
     const details = screen.getByRole('group')
     expect(details).not.toHaveAttribute('open')
     const items = within(details).getAllByRole('listitem', { hidden: true })
-    expect(items.map((item) => item.textContent)).toEqual([
-      `${formatDateTime(NOW)}En attente de prise en charge`,
-      `${formatDateTime(NOW + 1000)}En cours d'examen`,
-      `${formatDateTime(NOW + 3000)}En pausePièce manquante`,
-    ])
+    expect(items.map((item) => item.querySelector('time')?.dateTime)).toEqual(
+      [NOW, NOW + 1000, NOW + 3000].map((at) => new Date(at).toISOString()),
+    )
+    expect(items[2]).toHaveTextContent('Motif : Pièce manquante')
+  })
+
+  it('hands the clock and the people over to the timeline', () => {
+    const account = makeAccount({ status: 'paused', history: HISTORY })
+    render(
+      <StatusTracker view={trackerView(account)} history={HISTORY} now={NOW + 3000 + 5 * MINUTE_MS} staff={STAFF} memberName="Léa Martin" />,
+    )
+    const details = screen.getByRole('group')
+
+    expect(within(details).getAllByText('il y a 5 min')).toHaveLength(HISTORY.length)
+    expect(details).toHaveTextContent('Par Léa Martin, membre')
+    expect(details).toHaveTextContent('Par Camille Durand, QG')
   })
 
   it('titles the history neutrally, since staff read it too', () => {
