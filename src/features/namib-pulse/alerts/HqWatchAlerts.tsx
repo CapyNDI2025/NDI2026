@@ -12,7 +12,7 @@ export function HqWatchAlerts() {
           Ouvrir sa montre (nouvel onglet)
         </a>
       </div>
-      <WatchAlertList announce="Alerte reçue de la NamibPulse X1" empty="Aucune alerte reçue depuis l’ouverture du QG." />
+      <WatchAlertList announce="Alerte reçue de la NamibPulse X1" empty="Aucune alerte reçue de la montre." />
     </section>
   )
 }

@@ -43,12 +43,12 @@ describe('WatchAlertList', () => {
     ])
   })
 
-  it('keeps only the five latest alerts', () => {
+  it('starts from the alerts sent before the page opened', () => {
+    publishWatchAlert(SIMULATED)
+
     renderList()
 
-    publish(...['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ ...SIMULATED, id })))
-
-    expect(screen.getAllByRole('listitem')).toHaveLength(5)
+    expect(screen.getByRole('listitem')).toHaveTextContent('Pouls 144 BPM, seuil 130 BPMsimulé')
   })
 
   it('drops the arrival animation in calm mode', () => {
