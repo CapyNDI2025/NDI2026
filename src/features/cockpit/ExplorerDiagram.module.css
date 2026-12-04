@@ -118,6 +118,54 @@
   text-align: center;
 }
 
+/*
+ * Téléphone : les fils deviendraient illisibles entre des colonnes trop étroites. Les capteurs passent en deux
+ * colonnes de fiches (icône à gauche, lecture à droite), sans fils, et Léa ferme le schéma sur toute la largeur.
+ */
+@media (max-width: 560px) {
+  .diagram {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    gap: 16px 12px;
+  }
+
+  .wires {
+    display: none;
+  }
+
+  .node {
+    grid-template-columns: 44px minmax(0, 1fr);
+    column-gap: 10px;
+    align-items: center;
+    align-self: start;
+  }
+
+  .left,
+  .right {
+    justify-items: start;
+    padding: 0;
+    text-align: start;
+  }
+
+  .right {
+    grid-column: 2;
+  }
+
+  .icon {
+    grid-row: span 2;
+    margin: 0;
+  }
+
+  .label {
+    hyphens: manual;
+  }
+
+  .core {
+    grid-area: 4 / 1 / 5 / -1;
+    margin-top: 8px;
+  }
+}
+
 @keyframes wire {
   from {
     stroke-dashoffset: 1;

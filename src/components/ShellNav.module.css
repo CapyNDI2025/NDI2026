@@ -46,6 +46,9 @@
 }
 
 .link[aria-current='page'] {
+  /* Onglet courant : graisse, soulignement et fond sarcelle léger (texte clair sur nuit teintée, contraste AA conservé). */
+  background-color: color-mix(in srgb, var(--cockpit-teal) 18%, transparent);
+  color: var(--cockpit-moon);
   font-weight: 800;
 }
 
@@ -72,6 +75,17 @@
   }
 }
 
+/* Téléphone : padding resserré, les sept onglets tiennent sur deux rangées sans faire défiler la page. */
+@media (max-width: 480px) {
+  .link {
+    padding-inline: 11px;
+  }
+
+  .link::after {
+    inset-inline: 11px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .link,
   .link::after {
@@ -81,4 +95,14 @@
   .link:active {
     transform: none;
   }
+}
+
+/* Mode fatigue : la page pose data-comfort sur son enveloppe ; la barre commune, hors de la portée de confort, s'immobilise aussi. */
+[data-comfort='true'] .link,
+[data-comfort='true'] .link::after {
+  transition: none;
+}
+
+[data-comfort='true'] .link:active {
+  transform: none;
 }

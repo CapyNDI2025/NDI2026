@@ -30,7 +30,9 @@ export function AppShell({ children, headerActions, current, identity, layout = 
           </div>
           {current ? <ShellNav current={current} /> : null}
           {headerActions ? <div className={styles.actions}>{headerActions}</div> : null}
-          <ErrorBoundary label="Identité">{identity ?? <CurrentIdentity />}</ErrorBoundary>
+          <div className={styles.who}>
+            <ErrorBoundary label="Identité">{identity ?? <CurrentIdentity />}</ErrorBoundary>
+          </div>
         </div>
       </header>
       <main id="contenu" tabIndex={-1} className={layout === 'page' ? `${styles.inner} ${styles.main}` : styles.immersive}>

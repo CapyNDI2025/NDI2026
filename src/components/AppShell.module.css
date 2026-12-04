@@ -65,6 +65,8 @@
 .headerInner {
   display: flex;
   align-items: center;
+  /* Ce qui passe à la ligne (actions, badge) se cale à droite ; la marque, extensible, remplit sa rangée. */
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 4px 12px;
   padding-block: 12px 4px;
@@ -76,7 +78,8 @@
 }
 
 .identity {
-  flex: 1;
+  /* Base réelle : sur tablette, ce sont les actions qui passent à la ligne, pas la marque qui s'écrase. */
+  flex: 1 1 14rem;
   min-width: 0;
 }
 
@@ -105,6 +108,19 @@
   gap: 8px;
 }
 
+/* Badge d'identité : calé à droite comme les actions quand il passe à la ligne ; cible tactile de 44 px comme les onglets. */
+.who {
+  display: flex;
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+.who a,
+.who button {
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
 .main {
   flex: 1;
   padding-block: 24px;
@@ -115,11 +131,14 @@
   outline: none;
 }
 
-/* Écran immersif : pleine largeur, la vue remplit l'espace entre le bandeau et le pied. */
+/* Écran immersif : la vue remplit l'espace entre le bandeau et le pied, sans s'étirer au-delà du cadre sur grand écran. */
 .immersive {
   flex: 1;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
 }
 
 /* La vue immersive garde sa propre barre collante (HUD de la montre) : le bandeau défile alors avec la page. */
@@ -147,8 +166,8 @@
     position: static;
   }
 
-  .actions {
-    flex-basis: 100%;
+  .headerInner {
+    padding-block-start: 10px;
   }
 }
 
@@ -156,4 +175,8 @@
   .skipLink {
     transition: none;
   }
+}
+
+[data-comfort='true'] .skipLink {
+  transition: none;
 }
