@@ -62,6 +62,7 @@ export function AdminQueue({ accounts, selectedId, onSelect, now }: AdminQueuePr
             type="search"
             className={shared.input}
             autoComplete="off"
+            data-shortcut="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />

@@ -98,6 +98,12 @@ describe('AdminQueue', () => {
       expect(screen.getByText('en attente depuis 7 h 14 min')).toBeInTheDocument()
     })
 
+    it('exposes the search field to the keyboard shortcut', () => {
+      renderPending()
+
+      expect(screen.getByLabelText(/Rechercher une demande/)).toHaveAttribute('data-shortcut', 'search')
+    })
+
     it('sorts oldest first by default, then newest first or by name', async () => {
       const user = userEvent.setup()
       renderPending()
