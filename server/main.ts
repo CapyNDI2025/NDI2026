@@ -14,6 +14,7 @@ import { createLifecycleRepository } from './lifecycle/repository.ts'
 import { registerLifecycleRoutes } from './lifecycle/routes.ts'
 import { createLifecycleService } from './lifecycle/service.ts'
 import { createIdSource } from './runtime.ts'
+import { registerBoardRoute } from './terminal/board.ts'
 import { createTerminal } from './terminal/handler.ts'
 
 /** Serveur démarré : son adresse effective et son arrêt complet. */
@@ -72,7 +73,10 @@ export async function start(env: EnvironmentVariables): Promise<RunningServer> {
     terminal: createTerminal({ service, game }),
     distDir: config.distDir,
     revision: config.revision,
-    registerRoutes: (router) => registerLifecycleRoutes(router, service, hub),
+    registerRoutes: (router) => {
+      registerLifecycleRoutes(router, service, hub)
+      registerBoardRoute(router, service, game)
+    },
     allowMutation: (req) => limiter.allow(clientKey(req, config.trustProxy), Date.now()),
   })
   const server = createServer((req, res) => {

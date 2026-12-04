@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
-import { CURL, curlGet, startStation } from '../testing/terminal-http.ts'
+import { CURL, curlGet, curlPost, startStation } from '../testing/terminal-http.ts'
 import { liveService } from '../testing/terminal.ts'
-import { wantsAnimation } from './handler.ts'
+import { wantsAnimation, wantsNoColor } from './handler.ts'
 
 const UNBUFFERED = 'x-accel-buffering'
 
@@ -13,7 +13,7 @@ describe('createTerminal', () => {
     expect(home.status).toBe(200)
     expect(home.headers.get('content-type')).toBe('text/plain; charset=utf-8')
     expect(home.headers.get('vary')).toBe('Accept, User-Agent')
-    expect(home.text).toContain('NAMIB FLOW')
+    expect(home.text).toContain('NAMIBPULSE')
   })
 
   it('leaves browsers, the API, health probes and files to the site', async () => {
@@ -31,10 +31,14 @@ describe('createTerminal', () => {
 describe('createTerminal screens', () => {
   it.each([
     ['/equipe?fixe', "MEMBRES DE L'EXPÉDITION"],
+    ['/acces?fixe', "MEMBRES DE L'EXPÉDITION"],
     ['/qg?fixe', 'SALLE DU QG · STAR COMMAND'],
+    ['/hq?fixe', 'SALLE DU QG · STAR COMMAND'],
     ['/aventurier/1?fixe', 'LÉA MARTIN'],
     ['/aventurier/2?fixe', 'Aventurier n°2'],
     ['/aventurier/2/?fixe', 'Aventurier n°2'],
+    ['/aventurier/1', 'Léa vit le jour 47 de sa traversée sur sa montre NamibPulse X1 (/montre).'],
+    ['/aventurier/1/journee', 'Ici, sa partie d’entraînement repart du jour 1.'],
   ])('serves %s from the shared data', async (path, title) => {
     const screen = await curlGet(`${(await startStation()).url}${path}`)
 
@@ -42,12 +46,20 @@ describe('createTerminal screens', () => {
     expect(screen.text).toContain(title)
   })
 
-  it('animates the scene on GET only: ?fixe and HEAD get the still screen', async () => {
+  it('tells only Léa that her real crossing is at day 47', async () => {
     const { url } = await startStation()
-    const animated = await curlGet(url)
-    const still = await curlGet(`${url}/?fixe`)
-    const head = await curlGet(`${url}/equipe`, 'HEAD')
 
+    for (const path of ['/aventurier/2', '/aventurier/3/journee']) expect((await curlGet(url + path)).text).not.toContain('jour 47')
+  })
+
+  it('serves the still screen by default, ?fixe alike, and animates only on GET ?anime', async () => {
+    const { url } = await startStation()
+    const animated = await curlGet(`${url}/?anime`)
+    const still = await curlGet(url)
+    const head = await curlGet(`${url}/equipe?anime`, 'HEAD')
+
+    expect(still.raw).toBe((await curlGet(`${url}/?fixe`)).raw)
+    expect(still.text.match(/Léa Martin traverse le Namib/g)).toHaveLength(1)
     expect(animated.headers.get(UNBUFFERED)).toBe('no')
     expect(animated.raw.split('\u001b[12A')).toHaveLength(12)
     expect(animated.text).toContain('COMMANDES')
@@ -126,17 +138,46 @@ describe('the day screen in GET', () => {
   })
 })
 
+describe('wantsNoColor', () => {
+  it.each([
+    ['/?nocolor', true],
+    ['/aventurier/1?fixe&nocolor=1', true],
+    ['/?couleur=1', false],
+    ['/#nocolor', false],
+    [undefined, false],
+  ])('%s → %s', (url, expected) => {
+    expect(wantsNoColor(url)).toBe(expected)
+  })
+
+  it.each(['/?nocolor', '/qg?nocolor', '/inconnu?nocolor'])('serves %s still and without a single ANSI sequence', async (path) => {
+    const screen = await curlGet(`${(await startStation()).url}${path}`)
+
+    expect(screen.text).toContain('NAMIBPULSE')
+    expect(screen.raw).not.toContain('\u001b')
+  })
+
+  it('answers curl -d without colours too', async () => {
+    const created = await curlPost(`${(await startStation()).url}/nouveau?nocolor`, 'nom=Grace Hopper&role=logistique&jours=5')
+
+    expect(created.status).toBe(201)
+    expect(created.text).toContain('GRACE HOPPER')
+    expect(created.raw).not.toContain('\u001b')
+  })
+})
+
 describe('wantsAnimation', () => {
   it.each([
-    ['GET', '/', true],
-    ['GET', '/equipe?couleur=1', true],
-    ['GET', '/equipe#fixe', true],
-    ['GET', undefined, true],
-    ['GET', '/?fixe', false],
-    ['GET', '/qg?a=1&fixe=0#x', false],
-    ['HEAD', '/', false],
-    ['POST', '/qg', false],
-    [undefined, '/', false],
+    ['GET', '/?anime', true],
+    ['GET', '/qg?a=1&anime=1#x', true],
+    ['GET', '/', false],
+    ['GET', '/equipe?couleur=1', false],
+    ['GET', '/equipe#anime', false],
+    ['GET', undefined, false],
+    ['GET', '/?anime&fixe', false],
+    ['GET', '/?anime&nocolor', false],
+    ['HEAD', '/?anime', false],
+    ['POST', '/qg?anime', false],
+    [undefined, '/?anime', false],
   ])('%s %s → %s', (method, url, expected) => {
     expect(wantsAnimation(method, url)).toBe(expected)
   })

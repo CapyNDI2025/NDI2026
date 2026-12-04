@@ -1,9 +1,14 @@
 import { stripVTControlCharacters } from 'node:util'
 
-/** Palette du désert, en couleurs ANSI 256 : lisible sur fond sombre comme sur fond clair. */
-export type Tone = 'sun' | 'sand' | 'dune' | 'sky' | 'mint' | 'alert' | 'muted' | 'strong'
+/**
+ * Palette du sujet 2018, en couleurs ANSI 256 : sarcelle pour les titres, sable et orange désert
+ * pour les accents. Lisible sur fond sombre comme sur fond clair.
+ */
+export type Tone = 'title' | 'teal' | 'sun' | 'sand' | 'dune' | 'sky' | 'mint' | 'alert' | 'muted' | 'strong'
 
 const CODES: Readonly<Record<Tone, string>> = {
+  title: '1;38;5;37',
+  teal: '38;5;37',
   sun: '38;5;220',
   sand: '38;5;222',
   dune: '38;5;208',
