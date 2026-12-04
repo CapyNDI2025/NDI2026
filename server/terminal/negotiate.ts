@@ -1,7 +1,11 @@
 import type { IncomingHttpHeaders } from 'node:http'
 
 const COMMAND_LINE_CLIENTS = /^(curl|wget|httpie|xh)\//i
-const HOST_PATTERN = /^[a-z0-9.-]{1,60}(:\d{1,5})?$/i
+/**
+ * 42 caractères au plus, port compris, comme l'adresse publique du Funnel : la plus longue commande
+ * (`…/aventurier/1234/journee`) tient alors en 80 colonnes, sans couper l'URL.
+ */
+const HOST_PATTERN = /^(?=.{1,42}$)[a-z0-9.-]+(:\d{1,5})?$/i
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1)(:\d+)?$/
 const FALLBACK_SITE = 'http://localhost:8080'
 

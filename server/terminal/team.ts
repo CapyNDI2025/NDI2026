@@ -39,7 +39,7 @@ export function teamView(site: string, state: LifecycleState, runs: readonly Run
     subtitle: "Registre de l'expédition",
     panel: [
       '',
-      paint('LE CAMP DE BASE', 'strong'),
+      paint('LE CAMP DE BASE', 'title'),
       'Chaque membre, son statut et son jour.',
       '',
       ...liveSummaryLines(state),

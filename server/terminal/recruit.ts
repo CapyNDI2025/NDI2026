@@ -31,7 +31,7 @@ export function recruit(site: string, lifecycle: WriteService, game: GameService
   const { run } = game.play(account, { kind: 'recommencer' }, next.now)
   const notice = [
     ...gameNotice(`Perso créé : aventurier n°${numberOf(next.state, accountId)}, validé par le QG.`, true),
-    liveOnSite(site),
+    ...liveOnSite(site),
   ]
   return { status: 201, view: journeeView(site, next.state, account, run, notice) }
 }

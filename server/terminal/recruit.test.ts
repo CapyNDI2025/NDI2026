@@ -26,6 +26,14 @@ describe('POST /nouveau', () => {
     expect(game.find(account?.id ?? '')).toMatchObject({ day: 1, totalDays: 5, phase: 'cards', role: 'scientist' })
   })
 
+  it('keeps the confirmation within 80 columns behind the long public Funnel address', () => {
+    const { status, view } = recruit('https://pixelpostmortem-hq.tail2479d8.ts.net:10000', liveService(), liveGame(), ADA)
+    const text = expectTerminalText(stillText(view))
+
+    expect(status).toBe(201)
+    expect(text).toContain('Le site l’affiche déjà en direct :\n  https://pixelpostmortem-hq.tail2479d8.ts.net:10000/acces\n')
+  })
+
   it('cleans and truncates a hostile name, and keeps every line within 80 columns', async () => {
     const nom = `Mal\u001b[31mlory\u001b[2J 🐍🔥 ${'Z'.repeat(200)}`
     const body = new URLSearchParams({ nom, role: 'exploration', jours: '3' }).toString()

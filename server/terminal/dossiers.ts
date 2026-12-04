@@ -33,7 +33,7 @@ export function statusBadge(status: AccountStatus, labels: StatusLabels = STATUS
 
 /** Nom du dossier en tête d'encart : nettoyé, en capitales, tronqué à la largeur de l'encart. */
 export function panelName(account: Account): string {
-  return paint(fit(clean(account.request.fullName).toUpperCase(), PANEL_TEXT_WIDTH), 'strong')
+  return paint(fit(clean(account.request.fullName).toUpperCase(), PANEL_TEXT_WIDTH), 'title')
 }
 
 /** Dossiers dans l'ordre d'arrivée : leur numéro (1, 2, 3…) sert d'adresse courte dans les commandes. */
