@@ -3,26 +3,29 @@ import { padVisible, paint, visibleWidth, type Tone } from './ansi.ts'
 /** Largeur imposée par le défi : tout l'affichage tient sur 80 colonnes. */
 export const WIDTH = 80
 
+/** Le nom du site (`<title>`) : le terminal est le même cockpit, en liaison satellite bas débit. */
+export const BRAND = 'NAMIBPULSE'
+
 const INNER = WIDTH - 2
 
 export function rule(tone: Tone = 'muted'): string {
   return paint('─'.repeat(WIDTH), tone)
 }
 
-/** Cadre d'en-tête : titre à gauche, sous-titre à droite, sur toute la largeur. */
+/** Cadre d'en-tête sarcelle, comme les blocs titres du sujet : titre à gauche, sous-titre sable à droite. */
 export function banner(title: string, subtitle: string): readonly string[] {
   const gap = Math.max(1, INNER - 2 - visibleWidth(title) - visibleWidth(subtitle))
-  const content = ` ${paint(title, 'sun')}${' '.repeat(gap)}${paint(subtitle, 'sky')} `
+  const content = ` ${paint(title, 'title')}${' '.repeat(gap)}${paint(subtitle, 'sun')} `
   return [
-    paint(`╭${'─'.repeat(INNER)}╮`, 'dune'),
-    `${paint('│', 'dune')}${padVisible(content, INNER)}${paint('│', 'dune')}`,
-    paint(`╰${'─'.repeat(INNER)}╯`, 'dune'),
+    paint(`╭${'─'.repeat(INNER)}╮`, 'teal'),
+    `${paint('│', 'teal')}${padVisible(content, INNER)}${paint('│', 'teal')}`,
+    paint(`╰${'─'.repeat(INNER)}╯`, 'teal'),
   ]
 }
 
 /** Titre de section, repérable d'un coup d'œil dans un long défilement. */
 export function heading(label: string): string {
-  return `${paint('▌', 'dune')} ${paint(label.toUpperCase(), 'strong')}`
+  return `${paint('▌', 'dune')} ${paint(label.toUpperCase(), 'title')}`
 }
 
 /** Indente un bloc de deux espaces, la marge commune de tous les écrans. */

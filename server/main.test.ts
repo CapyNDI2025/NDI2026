@@ -154,6 +154,17 @@ describe('start', () => {
     expect(shared.state.accounts.find((account) => account.id === 'demo-pending')?.status).toBe('in_review')
   })
 
+  it('shows the characters created with curl -d to the site through /api/game/board', async () => {
+    const url = await boot()
+    await expect((await fetch(`${url}/api/game/board`)).json()).resolves.toEqual({ adventurers: [] })
+
+    const created = await fetch(`${url}/nouveau`, { method: 'POST', headers: CURL, body: 'nom=Grace Hopper&role=logistique&jours=5' })
+    expect(created.status).toBe(201)
+
+    const board = (await (await fetch(`${url}/api/game/board`)).json()) as { readonly adventurers: readonly unknown[] }
+    expect(board.adventurers).toEqual([expect.objectContaining({ number: 4, name: 'Grace Hopper', day: 1, totalDays: 5, phase: 'cards' })])
+  })
+
   it('rate-limits mutations per client: a burst of 30, then 429', async () => {
     const url = await boot()
     const statuses: number[] = []

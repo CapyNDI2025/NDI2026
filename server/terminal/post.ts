@@ -26,7 +26,7 @@ interface PostDeps {
 const DECIDE_EXAMPLE = 'Actions : examiner, valider, pause, reprendre, refuser (+ &motif=...)'
 
 function confirmation(site: string, text: string): readonly string[] {
-  return [paint(`✓ ${text}`, 'mint'), liveOnSite(site)]
+  return [paint(`✓ ${text}`, 'mint'), ...liveOnSite(site)]
 }
 
 function decide(site: string, { service, game }: PostDeps, state: LifecycleState, param: string, form: URLSearchParams): Rendered {

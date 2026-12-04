@@ -67,10 +67,10 @@ describe('gameNotice', () => {
 
 describe('liveOnSite', () => {
   it('points at the live page of the site, in green', () => {
-    const line = liveOnSite(SITE)
+    const lines = liveOnSite(SITE)
 
-    expect(line).toContain('\u001b[38;5;121m')
-    expect(stripVTControlCharacters(line)).toBe(`Le site l’affiche déjà en direct : ${SITE}/acces`)
+    expect(lines[0]).toContain('\u001b[38;5;121m')
+    expect(lines.map((line) => stripVTControlCharacters(line))).toEqual(['Le site l’affiche déjà en direct :', `${SITE}/acces`])
   })
 })
 
