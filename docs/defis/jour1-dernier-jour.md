@@ -2,12 +2,16 @@
 
 ## Liens et comptes de test
 
-Le parcours est sur la route `/acces`.
+Le parcours est sur la route `/acces` de NamibPulse.
 
 | Environnement | Lien | Remarque |
 |---|---|---|
-| Instance de test | https://pixelpostmortem-hq.tail2479d8.ts.net:8445/acces | Joignable uniquement depuis le tailnet de l'équipe |
+| **En ligne (public)** | **https://pixelpostmortem-hq.tail2479d8.ts.net:10000/acces** | Tailscale Funnel en HTTPS, dernière version de `main` déployée |
 | En local | http://localhost:5173/acces | `docker compose up` |
+
+Le compte choisi sur `/acces` vaut pour tout l'onglet (session propre à l'onglet, `session.ts`) : la barre commune des autres écrans (`/`, `/voyage`, `/montre`, `/hq`, `/decathlon`) affiche qui est connecté. Les mêmes dossiers sont lisibles en terminal (`curl -sL https://pixelpostmortem-hq.tail2479d8.ts.net:10000/equipe`), et un dossier créé en terminal (`POST /nouveau`, validé aussitôt au nom du QG) ou une décision prise en terminal (`POST /aventurier/<n>`) passe par le même service serveur et arrive sur `/acces` sans recharger, par le flux SSE : voir [curl-moi-ca.md](curl-moi-ca.md).
+
+**Vidéo de démonstration** : enregistrée, 1 min 33 s, écran partagé entre le membre et le QG. Elle est téléversée dans le formulaire de rendu et n'est pas versionnée dans le dépôt. Son déroulé suit le [scénario de vidéo](#scénario-de-vidéo-2-minutes-maximum) ci-dessous.
 
 La connexion se fait sans mot de passe : on choisit son identité sur l'écran « Connexion ». Aucun secret n'est impliqué.
 
@@ -104,7 +108,7 @@ Chaque point est vérifié dans le code.
 | Focus après changement de compte | Après connexion, changement de compte, demande d'accès ou annulation, le focus passe au titre de l'écran suivant. Les mises à jour venues d'un autre onglet ne le déplacent pas | `components/AccountLifecycle.tsx` (`useScreenTitleFocus`) |
 | Panneau « Départ maîtrisé » accessible | Une date refusée reçoit le focus, avec `aria-invalid` et un message relié au champ. Le formulaire est nommé par son titre. Le groupe des boutons radio de conservation est relié à l'aide « Vos données seront supprimées… » | `components/ClosurePanel.tsx` |
 | Alerte réseau effacée | Après un échec `network_error`, l'alerte « Connexion au serveur impossible » disparaît dès que le prochain instantané arrive. Les refus métier et les erreurs inattendues restent affichés | `useLifecycle.ts` |
-| Thème clair Namib | Toute la page `/acces` est sous les jetons Namib Flow | `components/AccessPage.module.css`, `src/styles/tokens.css` |
+| Thème clair Namib | Toute la page `/acces` est sous les jetons du thème clair (`tokens.css`) | `components/AccessPage.module.css`, `src/styles/tokens.css` |
 | Mode fatigue | Bouton dans l'en-tête : texte agrandi, cibles de 44 px, texte secondaire en pleine couleur, animations coupées. La préférence est conservée dans le navigateur | `src/features/comfort/`, `AccessPage.tsx` |
 | Repli local | Si `/api/health` ne répond pas sain, l'application passe en démonstration locale (`localStorage`, synchronisée entre onglets) avec les mêmes règles et les mêmes messages | `api-mode.ts`, `create-client.ts`, `client-local.ts` |
 | Base corrompue refusée | Au démarrage, une base illisible ou non conforme lève `CorruptStateError` : le serveur ne démarre pas, rien n'est réamorcé ni modifié | `server/lifecycle/repository.ts`, `service.ts` |
@@ -176,4 +180,4 @@ docker run --rm -v "$PWD":/app -v /app/node_modules -w /app ndi2026-web \
 
 Cette seconde commande lance toute la suite du dépôt (113 fichiers, 1097 tests réussis) et mesure la couverture du module : 100 % sur chaque fichier de code (`.ts` et `.tsx`). Les feuilles de style et `types.ts` n'ont pas de code exécutable.
 
-Le contrôle complet du dépôt est `npm run check` : lint, typecheck, tests avec couverture et build. Il n'a pas été relancé pour cette mise à jour.
+Le contrôle complet du dépôt est `npm run check` : lint, typecheck, tests avec couverture et build. Dernière exécution le 4/12 vers 05 h 35, dans Docker, sur `main` (`f58f2bf`) plus la documentation des rendus : 0 avertissement Oxlint, 206 fichiers de test et 2 317 tests réussis, build réussi.
