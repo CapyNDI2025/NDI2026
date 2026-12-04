@@ -85,6 +85,13 @@ Aucun mot de passe : on choisit son identité sur l'écran « Connexion ». Sour
 
 Pour repartir de zéro : « Réinitialiser la démo », puis « Confirmer la réinitialisation ».
 
+### Où lire la démarche qualité
+
+- [docs/defis/jour1-dernier-jour.md](docs/defis/jour1-dernier-jour.md) : choix de conception, parcours couvert, preuves de qualité.
+- [KAIZEN.md](KAIZEN.md) : le journal d'amélioration continue.
+- `/log` : ce que chaque merge sur `main` a mis en ligne. Le journal est généré au build de production ; en local, la page affiche « Journal indisponible pour cette version ».
+- Classement Toyota : <https://haingue.github.io/nuitdelinfo2026/>.
+
 ## Stack & Chaîne Qualité
 
 - **Environnement unifié** : Docker (`node:22.23.5-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a` en dev pour la parité exacte avec la Quality Factory Toyota, image Node non-root en prod).
