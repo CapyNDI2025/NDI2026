@@ -19,14 +19,19 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.06);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Namib Flow — Surfaces fort contraste plein soleil */
+  /*
+   * Namib Flow — surfaces réaccordées sur la palette Cockpit (PDF du sujet 2018).
+   * Le blanc reste la carte ; la page prend le fond sable doux de l'accueil.
+   * Contrastes : ink/surface 14.3, ink-muted/surface 6.8, ink-muted/surface-strong 6.1,
+   * border-strong/blanc 3.1 (contour de champ).
+   */
   --namib-bg: #FFFFFF;
-  --namib-surface: #F7F8FA;
-  --namib-surface-strong: #EBF0F5;
-  --namib-ink: #161C24;
-  --namib-ink-muted: #4A5568;
-  --namib-border: #D0D8E2;
-  --namib-border-strong: #9AA5B1;
+  --namib-surface: color-mix(in srgb, var(--cockpit-sand) 30%, var(--namib-bg));
+  --namib-surface-strong: color-mix(in srgb, var(--cockpit-sand) 60%, var(--namib-bg));
+  --namib-ink: var(--cockpit-ink);
+  --namib-ink-muted: var(--cockpit-ink-soft);
+  --namib-border: color-mix(in srgb, var(--cockpit-ink) 18%, var(--cockpit-cream));
+  --namib-border-strong: color-mix(in srgb, var(--cockpit-ink-soft) 60%, var(--cockpit-cream));
 
   /* Namib Flow — Sémantique Duolingo (OK / Danger / Vigilance / Info) */
   --namib-green: #58CC02;
@@ -34,7 +39,8 @@
   --namib-green-bg: #D7FFB8;
   --namib-green-ink: #1C5400;
 
-  --namib-red: #EA2B2B;
+  /* Rouge assombri : texte blanc dessus 5.1 (bouton d'alerte), 3.5 sur l'écran de montre (BPM en grand). */
+  --namib-red: #D12B2B;
   --namib-red-dark: #B91C1C;
   --namib-red-bg: #FFDFE0;
   --namib-red-ink: #7A0E0E;
@@ -44,12 +50,16 @@
   --namib-amber-bg: #FEF3C7;
   --namib-amber-ink: #78350F;
 
-  --namib-blue: #1CB0F6;
-  --namib-blue-dark: #0E7AB5;
-  --namib-blue-bg: #E0F4FF;
-  --namib-blue-ink: #0B4A6F;
+  /*
+   * « Info » devient sarcelle. --namib-blue sert d'aplat, d'anneau et de graphisme : 3.5 sur blanc,
+   * 3.1 sur crème, 5.1 sur l'écran de montre, texte cockpit-ink dessus 4.6.
+   */
+  --namib-blue: color-mix(in srgb, var(--cockpit-teal) 70%, var(--cockpit-teal-ink));
+  --namib-blue-dark: var(--cockpit-teal-ink);
+  --namib-blue-bg: var(--pulse-oasis-bg);
+  --namib-blue-ink: var(--cockpit-teal-ink);
 
-  --namib-shadow-card: 0 2px 0 rgba(22, 28, 36, 0.08);
+  --namib-shadow-card: var(--cockpit-shadow);
   --namib-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* NamibPulse — Or, Violet, Montre baroudeuse & États verrouillés */
@@ -65,11 +75,12 @@
   --namib-locked-dark: #CBD5E1;
 
   /* NamibPulse — Désert du Namib : argile du Deadvlei, dunes de Sossusvlei, oasis */
-  --pulse-clay: #F2EBDF;
-  --pulse-dune: #B54A1C;
+  /* Oasis = sarcelle du PDF (texte blanc sur --pulse-oasis 4.9) ; dune tirée vers l'orange du PDF (texte blanc 4.6). */
+  --pulse-clay: var(--cockpit-cream);
+  --pulse-dune: color-mix(in srgb, var(--cockpit-dune) 65%, var(--pulse-dune-dark));
   --pulse-dune-dark: #8A3612;
-  --pulse-oasis: #0E7C70;
-  --pulse-oasis-dark: #0A5C53;
+  --pulse-oasis: color-mix(in srgb, var(--cockpit-teal) 35%, var(--cockpit-teal-ink));
+  --pulse-oasis-dark: var(--cockpit-teal-ink);
   --pulse-oasis-bg: #D2F1EC;
   --pulse-locked: #DCCDB3;
   --pulse-locked-dark: #B8A584;
