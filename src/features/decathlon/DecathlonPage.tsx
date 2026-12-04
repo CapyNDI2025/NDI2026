@@ -34,7 +34,7 @@ const WEAR_LABELS: Readonly<Record<WearZone, string>> = {
   back: 'Portage Dos · Silhouette verticale',
 }
 
-/** `skuIndex` à `null` : la taille conseillée pour `heightCm`, tant que le visiteur n'en a pas choisi une. */
+/** `skuIndex` à `null` : la taille du guide (`heightCm`) pour un article technique, sinon la première, tant que rien n'est choisi. */
 function resolveSelection(
   productId: ProductId,
   modelIndex: number,
@@ -44,7 +44,7 @@ function resolveSelection(
   const product = DECATHLON_CATALOG.find((item) => item.id === productId) ?? DECATHLON_CATALOG[0]
   const model = product?.models[modelIndex] ?? product?.models[0]
   const skus = model?.skus ?? []
-  const sku = skus[skuIndex ?? recommendedSkuIndex(skus, heightCm)] ?? skus[0]
+  const sku = skus[skuIndex ?? recommendedSkuIndex(product, skus, heightCm)] ?? skus[0]
   if (!product || !model || !sku) return null
   return { product, model, sku }
 }

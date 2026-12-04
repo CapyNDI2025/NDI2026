@@ -12,6 +12,9 @@ import {
   type DecathlonProduct,
 } from './logic.ts'
 
+/** Size of a frame or a garment, the other fields do not matter to the size guide. */
+const sku = (size: string) => ({ id: size, size, price: 1, online: true, stores: 0 })
+
 const SAMPLE_BIKE: DecathlonProduct = {
   id: 'velo',
   kind: 'technical',
@@ -44,9 +47,10 @@ const SAMPLE_BIKE: DecathlonProduct = {
 
 describe('decathlon logic', () => {
   it('maps rider height in cm to the right gravel frame size', () => {
-    const sku = (size: string) => ({ id: size, size, price: 1, online: true, stores: 0 })
-    expect(recommendedSkuIndex([sku('XS'), sku('M')], 176)).toBe(1)
-    expect(recommendedSkuIndex([sku('39-42')], 176)).toBe(0)
+    expect(recommendedSkuIndex(SAMPLE_BIKE, [sku('XS'), sku('M')], 176)).toBe(1)
+    expect(recommendedSkuIndex(SAMPLE_BIKE, [sku('XS')], 176)).toBe(0)
+    expect(recommendedSkuIndex({ ...SAMPLE_BIKE, kind: 'essential' }, [sku('XS'), sku('M')], 176)).toBe(0)
+    expect(recommendedSkuIndex(undefined, [sku('M')], 176)).toBe(0)
     expect(recommendBikeSize(160)).toBe('XS')
     expect(recommendBikeSize(170)).toBe('S')
     expect(recommendBikeSize(176)).toBe('M')
@@ -75,6 +79,8 @@ describe('decathlon logic', () => {
 
     expect(prioritizeReviews(reviews, 'expert').map((r) => r.id)).toEqual(['r2', 'r1'])
     expect(prioritizeReviews(reviews, 'debutant').map((r) => r.id)).toEqual(['r1', 'r2'])
+    const sameLevel = [reviews[1]!, { ...reviews[1]!, id: 'r3' }]
+    expect(prioritizeReviews(sameLevel, 'debutant').map((r) => r.id)).toEqual(['r2', 'r3'])
   })
 
   it('adapts pitch and jargon visibility according to expertise and reading mode', () => {

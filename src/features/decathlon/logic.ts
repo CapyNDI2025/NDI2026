@@ -131,8 +131,13 @@ export function recommendBikeSize(heightCm: number): string {
   return 'XXL'
 }
 
-/** Index of the size advised for this height, or the first size when the model does not offer it. */
-export function recommendedSkuIndex(skus: readonly ProductSku[], heightCm: number): number {
+/** Index of the size the guide advises for this height on a technical product; otherwise, or when missing, the first size. */
+export function recommendedSkuIndex(
+  product: DecathlonProduct | undefined,
+  skus: readonly ProductSku[],
+  heightCm: number,
+): number {
+  if (product?.kind !== 'technical') return 0
   return Math.max(0, skus.findIndex((sku) => sku.size === recommendBikeSize(heightCm)))
 }
 
