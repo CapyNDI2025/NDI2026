@@ -1,0 +1,16 @@
+{
+  "name": "NamibPulse — Compagnon de raid & Montre X1",
+  "short_name": "NamibPulse",
+  "description": "Le cockpit de Léa pendant son raid dans le Namib : montre X1, check-list, parcours et liaison avec le QG Star Command.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#10203A",
+  "background_color": "#FBEEDF",
+  "icons": [
+    { "src": "/favicon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/apple-touch-icon.png", "type": "image/png", "sizes": "180x180" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}
