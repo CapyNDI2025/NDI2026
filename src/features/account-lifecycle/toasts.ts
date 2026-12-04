@@ -1,7 +1,4 @@
-/**
- * Toasts des nouveaux messages : détection entre deux instantanés de l'état, file bornée et décompte
- * d'expiration. Les minuteurs sont injectables pour les tests aux timers factices.
- */
+/** Toasts des nouveaux messages : détection entre deux instantanés, file bornée, décompte et minuteurs injectables. */
 import type { Notification } from './types.ts'
 
 /** Au-delà, le toast le plus ancien cède sa place : le message reste dans la boîte de réception. */
@@ -19,13 +16,6 @@ export const BROWSER_TIMERS: ToastTimers = {
   now: () => Date.now(),
   setTimeout: (callback, ms) => window.setTimeout(callback, ms),
   clearTimeout: (id) => window.clearTimeout(id),
-}
-
-const timeFormatter = new Intl.DateTimeFormat('fr-FR', { timeStyle: 'short', timeZone: 'Europe/Paris' })
-
-/** Heure d'un message, à Paris : « 03:00 ». */
-export function formatToastTime(ms: number): string {
-  return timeFormatter.format(ms)
 }
 
 /**

@@ -5,7 +5,6 @@ import {
   TOAST_LIMIT,
   dismissToast,
   enqueueToasts,
-  formatToastTime,
   freshNotifications,
   remainingAfter,
 } from './toasts.ts'
@@ -59,12 +58,6 @@ describe('remainingAfter', () => {
     [2_000, 5_000, 0],
   ])('leaves %i ms minus %i ms elapsed: %i ms', (remaining, elapsed, expected) => {
     expect(remainingAfter(remaining, elapsed)).toBe(expected)
-  })
-})
-
-describe('formatToastTime', () => {
-  it('shows the time of the message in Paris', () => {
-    expect(formatToastTime(NOW)).toBe('03:00')
   })
 })
 
