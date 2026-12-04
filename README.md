@@ -53,6 +53,16 @@ NamibPulse accompagne un explorateur seul pendant 121 jours dans le désert du N
 - **Données** : SQLite intégré (`node:sqlite`), requêtes préparées et migrations versionnées, dans le volume `/app/data`. Si l'API ne répond pas, `/acces` bascule sur une démo locale dans le navigateur.
 - **Livraison** : `Dockerfile.prod` (Node 22 alpine épinglé par digest, utilisateur non-root `node`, `HEALTHCHECK`). Chaque push sur `main` relance `npm run check` et l'audit des dépendances, puis publie l'image sur GHCR (`latest` et `sha-<commit>`). Watchtower sur le VPS, ou une tâche cron sur l'instance de test, la met en ligne : voir [DEPLOY.md](DEPLOY.md).
 
+## Tester l'application
+
+### Lancer en local
+
+```bash
+docker compose up
+```
+
+L'application est servie sur <http://localhost:5173> (service `web`, qui attend que l'API soit saine). Les écrans `/`, `/montre`, `/hq`, `/acces` et `/log` sont décrits dans [Les écrans](#les-écrans). L'image de production est publiée sur GHCR à chaque push sur `main` : voir [DEPLOY.md](DEPLOY.md). L'instance de test n'est joignable que depuis le tailnet de l'équipe.
+
 ## Stack & Chaîne Qualité
 
 - **Environnement unifié** : Docker (`node:22.23.5-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a` en dev pour la parité exacte avec la Quality Factory Toyota, image Node non-root en prod).
