@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
-import { CURL, curlGet, startStation } from '../testing/terminal-http.ts'
+import { CURL, curlGet, curlPost, startStation } from '../testing/terminal-http.ts'
 import { liveService } from '../testing/terminal.ts'
-import { wantsAnimation } from './handler.ts'
+import { wantsAnimation, wantsNoColor } from './handler.ts'
 
 const UNBUFFERED = 'x-accel-buffering'
 
@@ -128,6 +128,33 @@ describe('the day screen in GET', () => {
   })
 })
 
+describe('wantsNoColor', () => {
+  it.each([
+    ['/?nocolor', true],
+    ['/aventurier/1?fixe&nocolor=1', true],
+    ['/?couleur=1', false],
+    ['/#nocolor', false],
+    [undefined, false],
+  ])('%s → %s', (url, expected) => {
+    expect(wantsNoColor(url)).toBe(expected)
+  })
+
+  it.each(['/?nocolor', '/qg?nocolor', '/inconnu?nocolor'])('serves %s still and without a single ANSI sequence', async (path) => {
+    const screen = await curlGet(`${(await startStation()).url}${path}`)
+
+    expect(screen.text).toContain('NAMIBPULSE')
+    expect(screen.raw).not.toContain('\u001b')
+  })
+
+  it('answers curl -d without colours too', async () => {
+    const created = await curlPost(`${(await startStation()).url}/nouveau?nocolor`, 'nom=Grace Hopper&role=logistique&jours=5')
+
+    expect(created.status).toBe(201)
+    expect(created.text).toContain('GRACE HOPPER')
+    expect(created.raw).not.toContain('\u001b')
+  })
+})
+
 describe('wantsAnimation', () => {
   it.each([
     ['GET', '/', true],
@@ -136,6 +163,7 @@ describe('wantsAnimation', () => {
     ['GET', undefined, true],
     ['GET', '/?fixe', false],
     ['GET', '/qg?a=1&fixe=0#x', false],
+    ['GET', '/?nocolor', false],
     ['HEAD', '/', false],
     ['POST', '/qg', false],
     [undefined, '/', false],

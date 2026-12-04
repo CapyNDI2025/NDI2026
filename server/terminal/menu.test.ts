@@ -22,7 +22,10 @@ describe('menu', () => {
     const footer = expectTerminalText(commandsFooter('https://namib.example.org').join('\n'))
 
     expect(footer).toContain('COMMANDES')
-    for (const entry of SCREENS) expect(footer).toContain(`curl -sL https://namib.example.org${entry.path}\n`)
+    for (const entry of SCREENS.filter(({ path }) => !path.includes('?'))) {
+      expect(footer).toContain(`curl -sL https://namib.example.org${entry.path}\n`)
+    }
+    expect(footer).toContain('curl -sL "https://namib.example.org/?nocolor"\n')
   })
 
   it('breaks a command before its URL only when it would overflow 80 columns', () => {
