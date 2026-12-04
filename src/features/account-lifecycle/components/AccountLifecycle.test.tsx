@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ADMIN, makeAccount, makeRequest, makeState, NOW } from '../../../test/lifecycle-fixtures.ts'
+import { ADMIN, LEAD, makeAccount, makeRequest, makeState, NOW } from '../../../test/lifecycle-fixtures.ts'
 import { confirmWithReason, deferred, pasteInto } from '../../../test/lifecycle-actions.ts'
 import { ClientError } from '../client.ts'
 import type { LifecycleClient, LifecycleSnapshot } from '../client.ts'
@@ -125,6 +125,17 @@ describe('AccountLifecycle', () => {
     expect(client.dispatch).toHaveBeenCalledWith(ADMIN.id, PENDING.id, { type: 'start_review' })
     expect(client.advanceClock).toHaveBeenCalledWith(ADMIN.id, DAY_MS)
     expect(client.resetClock).toHaveBeenCalledWith(ADMIN.id)
+  })
+
+  it('opens the lead space for a mission lead, title focused, and sends their closure actions', async () => {
+    const { client, user } = setup()
+    await user.click(await screen.findByRole('button', { name: /Sacha Morel/ }))
+    expect(screen.getByRole('heading', { name: 'Espace de mission' })).toHaveFocus()
+    expect(screen.queryByRole('heading', { name: 'Espace QG' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Gérer le départ (Iris Blanc)' }))
+    await user.click(screen.getByRole('button', { name: 'Annuler la fermeture' }))
+    expect(client.dispatch).toHaveBeenCalledWith(LEAD.id, LEAVING.id, { type: 'cancel_closure' })
   })
 
   it('resets the demo once confirmed, keeping the confirmation open after a refusal, then focuses the clock title', async () => {
