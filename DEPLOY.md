@@ -15,7 +15,9 @@ Ce document explique comment déployer automatiquement l'application sur le VPS 
 
 ## Instance de test aquarius (déploiement continu par tirage)
 
-- Serveur de l'école, joignable **uniquement** par le tailnet de l'équipe : `https://pixelpostmortem-hq.tail2479d8.ts.net:8445/` (dossier `~/ndi2026`, conteneur `ndi2026-test`, volume SQLite conservé entre versions).
+- Serveur de l'école (dossier `~/ndi2026`, conteneur `ndi2026-test`, volume SQLite conservé entre versions).
+- **Adresse publique (rendus et jury)** : `https://pixelpostmortem-hq.tail2479d8.ts.net:10000/`, ouverte par Tailscale Funnel vers ce conteneur. C'est l'adresse du README, des pages de `docs/defis/` et de la commande `curl -sL --max-time 10 https://pixelpostmortem-hq.tail2479d8.ts.net:10000/`. Elle doit rester en ligne jusqu'au 11 décembre (règle du défi curl).
+- L'ancienne adresse `https://pixelpostmortem-hq.tail2479d8.ts.net:8445/` n'est joignable que depuis le tailnet de l'équipe : elle ne sert pas de lien de rendu.
 - **Tirage, pas de poussée** : GitHub n'a aucun accès entrant (dépôt public, aucune clé SSH ni Tailscale dans ses secrets). Toutes les 2 minutes, une tâche cron d'aquarius lit le dernier commit de `main`, et si l'image `ghcr.io/capyndi2025/ndi2026:sha-<commit>` existe (donc si la CI a réussi), la déploie, attend `healthy` et revient automatiquement à la version précédente en cas d'échec. Journal : `~/ndi2026/deploy.log`.
 - Commandes sur aquarius : `./deploy.sh --status` (version en ligne), `./deploy.sh --image <ref ghcr>` (image de la CI), `./deploy.sh <branche|sha>` (construction locale pour tester une branche), `./deploy.sh --rollback`.
 - **Vérifier la version en ligne** : `GET /api/health` renvoie la `revision` (sha du commit) de l'image en ligne.
