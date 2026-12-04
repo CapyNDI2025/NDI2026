@@ -2,6 +2,8 @@
  * Client HTTP du cycle de vie des comptes : REST pour les actions, Server-Sent Events pour le temps réel.
  * Tout est injecté (`fetchFn`, `openEventSource`) : aucun global, aucun réseau dans les tests.
  */
+import { isExportDocument } from './export.ts'
+import type { ExportDocument } from './export.ts'
 import { parseState } from './state-schema.ts'
 import type { AccessRequest, LifecycleEvent, LifecycleState, OnboardingStepId } from './types.ts'
 
@@ -20,6 +22,8 @@ export interface LifecycleClient {
   readonly resetClock: (userId: string) => Promise<void>
   /** Remet la démo à neuf (admin seulement) : les comptes créés en répétition disparaissent. */
   readonly resetDemo: (userId: string) => Promise<void>
+  /** Droit d'accès et de portabilité (RGPD) : toutes les données du membre `userId`, que lui seul peut obtenir. */
+  readonly exportMyData: (userId: string) => Promise<ExportDocument>
 }
 
 export class ClientError extends Error {
@@ -222,5 +226,10 @@ export function createHttpClient(options: HttpClientOptions): LifecycleClient {
     advanceClock: (userId, ms) => send('/clock', { advanceMs: ms }, userId),
     resetClock: (userId) => send('/clock', { reset: true }, userId),
     resetDemo: (userId) => send('/reset', {}, userId),
+    exportMyData: async (userId) => {
+      const body = await call(account(userId, 'export'), { method: 'GET', headers: { [DEMO_USER_HEADER]: userId } })
+      if (!isExportDocument(body)) throw invalidResponse()
+      return body
+    },
   }
 }

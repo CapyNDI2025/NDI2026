@@ -10,6 +10,7 @@ import type { LifecycleClient, LifecycleSnapshot } from './client.ts'
 import { DAY_MS, TICK_INTERVAL_MS } from './config.ts'
 import * as engine from './engine.ts'
 import type { EngineResult, IdSource } from './engine.ts'
+import { exportFor } from './export.ts'
 import { epochToIsoDate } from './format.ts'
 import type { LifecycleState, LifecycleStore } from './types.ts'
 import { validateRequest } from './validation.ts'
@@ -130,6 +131,13 @@ export function createLocalClient({
     /** L'état de démo neuf remplace celui du store, qui l'écrit et l'annonce aux autres onglets. */
     resetDemo: async (userId) => {
       asAdmin(userId, () => engine.resetDemo(ids, realNow()))
+    },
+    /** Même document et mêmes refus que le serveur : le membre exporte son propre compte, en lecture seule. */
+    exportMyData: async (userId) => {
+      const state = store.getState()
+      const result = exportFor(state, userId, userId, snapshotOf(state).now)
+      if (!result.ok) throw refuse(result.error)
+      return result.document
     },
   }
 }
