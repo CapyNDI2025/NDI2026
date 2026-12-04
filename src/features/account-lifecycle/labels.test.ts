@@ -28,9 +28,10 @@ describe('labels', () => {
   })
 
   it('names each status the way the requester reads it', () => {
-    expect(STATUS_LABELS.submitted).toBe('Demande envoyée')
+    expect(STATUS_LABELS.submitted).toBe('En attente de prise en charge')
     expect(STATUS_LABELS.in_review).toBe("En cours d'examen")
     expect(STATUS_LABELS.paused).toBe('En pause')
+    expect(STATUS_LABELS.rejected).toBe('Refusée')
     expect(STATUS_LABELS.active).toBe('Compte actif')
   })
 })

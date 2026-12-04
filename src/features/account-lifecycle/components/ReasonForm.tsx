@@ -5,21 +5,33 @@ import styles from './ReasonForm.module.css'
 
 interface ReasonFormProps {
   readonly title: string
+  /** Envoi en cours : « Confirmer » est désactivé. */
+  readonly busy?: boolean
   readonly onConfirm: (reason: string) => void
   readonly onCancel: () => void
 }
 
-export function ReasonForm({ title, onConfirm, onCancel }: ReasonFormProps) {
+export function ReasonForm({ title, busy, onConfirm, onCancel }: ReasonFormProps) {
   const [reason, setReason] = useState('')
   const [invalid, setInvalid] = useState(false)
   const fieldId = useId()
   const errorId = `${fieldId}-error`
   const fieldRef = useRef<HTMLTextAreaElement>(null)
+  const sent = useRef(false)
   const trimmed = reason.trim()
 
   useEffect(() => {
     fieldRef.current?.focus()
   }, [])
+
+  // Après un envoi parti de ce formulaire qui a échoué (il reste ouvert), le focus revient au motif.
+  // La fin d'une autre action (horloge de démo, par exemple) ne le déplace pas.
+  useEffect(() => {
+    if (!busy && sent.current) {
+      sent.current = false
+      fieldRef.current?.focus()
+    }
+  }, [busy])
 
   function handleSubmit(event: SyntheticEvent) {
     event.preventDefault()
@@ -27,6 +39,7 @@ export function ReasonForm({ title, onConfirm, onCancel }: ReasonFormProps) {
       setInvalid(true)
       fieldRef.current?.focus()
     } else {
+      sent.current = true
       onConfirm(trimmed)
     }
   }
@@ -72,6 +85,7 @@ export function ReasonForm({ title, onConfirm, onCancel }: ReasonFormProps) {
         <button
           type="submit"
           className={`${shared.button} ${shared.primary}`}
+          disabled={busy}
           onKeyDown={handleKeyDown}
         >
           Confirmer

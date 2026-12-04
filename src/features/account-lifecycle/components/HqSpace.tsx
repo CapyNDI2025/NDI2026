@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { Ref } from 'react'
 import { EQUIPMENT_LABELS, EXPEDITION_ROLE_LABELS, STATUS_LABELS } from '../labels.ts'
 import { formatDate, isoDateToEpoch } from '../format.ts'
 import { availableEvents } from '../machine.ts'
@@ -10,18 +11,26 @@ import { AdminActions } from './AdminActions.tsx'
 import { AdminQueue } from './AdminQueue.tsx'
 import { ClosurePanel } from './ClosurePanel.tsx'
 import { DemoClock } from './DemoClock.tsx'
+import { HqDashboard } from './HqDashboard.tsx'
 import { Inbox } from './Inbox.tsx'
 import { StatusTracker } from './StatusTracker.tsx'
 import styles from './HqSpace.module.css'
 
 interface HqSpaceProps {
+  /** Reçoit le focus quand le conteneur le demande (ouverture de l'espace). */
+  readonly titleRef?: Ref<HTMLHeadingElement>
   readonly staffMember: StaffMember
   readonly accounts: readonly Account[]
   readonly now: number
   readonly inbox: readonly Notification[]
-  readonly onAction: (accountId: string, event: LifecycleEvent) => void
+  /** Une action est en cours : les boutons d'action sont désactivés. */
+  readonly busy?: boolean
+  /** Renvoie `true` si l'action a abouti. */
+  readonly onAction: (accountId: string, event: LifecycleEvent) => Promise<boolean>
   readonly onAdvanceClock: (ms: number) => void
   readonly onResetClock: () => void
+  /** Remise à zéro de la démo, confirmée dans l'horloge : renvoie `true` si elle a abouti. */
+  readonly onResetDemo: () => Promise<boolean>
 }
 
 function formatMissionDate(iso: string): string {
@@ -54,13 +63,16 @@ function RequestDetails({ account }: { readonly account: Account }) {
 }
 
 export function HqSpace({
+  titleRef,
   staffMember,
   accounts,
   now,
   inbox,
+  busy,
   onAction,
   onAdvanceClock,
   onResetClock,
+  onResetDemo,
 }: HqSpaceProps) {
   const [pickedId, setPickedId] = useState<string | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -87,10 +99,13 @@ export function HqSpace({
 
   return (
     <div className={shared.stack}>
-      <h2 className={shared.title}>Espace QG</h2>
+      <h2 className={shared.title} ref={titleRef} tabIndex={-1}>
+        Espace QG
+      </h2>
+      <HqDashboard accounts={accounts} notifications={inbox} now={now} />
       <div className={styles.layout}>
         <section aria-label="File des demandes">
-          <AdminQueue accounts={accounts} selectedId={selected?.id ?? null} onSelect={handleSelect} />
+          <AdminQueue accounts={accounts} selectedId={selected?.id ?? null} onSelect={handleSelect} now={now} />
         </section>
         <section className={shared.stack} aria-label="Fiche de la demande">
           <output className={shared.muted}>
@@ -115,24 +130,30 @@ export function HqSpace({
               <AdminActions
                 account={selected}
                 available={availableEvents(selected, actor)}
+                busy={busy}
+                focusAfterAction={headingRef}
                 onAction={(event) => onAction(selected.id, event)}
               />
               <ClosurePanel
                 account={selected}
+                now={now}
                 canManage
+                busy={busy}
                 earliestDate={earliestClosureDate(now)}
                 countdown={closureCountdown(selected, now)}
-                onSchedule={(closeAt, retention) =>
-                  onAction(selected.id, { type: 'schedule_closure', closeAt, retention })
-                }
-                onCancel={() => onAction(selected.id, { type: 'cancel_closure' })}
+                onSchedule={(closeAt, retention) => {
+                  void onAction(selected.id, { type: 'schedule_closure', closeAt, retention })
+                }}
+                onCancel={() => {
+                  void onAction(selected.id, { type: 'cancel_closure' })
+                }}
               />
             </>
           )}
         </section>
         <section className={shared.stack} aria-label="Outils du QG">
           {staffMember.role === 'admin' && (
-            <DemoClock now={now} onAdvance={onAdvanceClock} onReset={onResetClock} />
+            <DemoClock now={now} onAdvance={onAdvanceClock} onReset={onResetClock} onResetDemo={onResetDemo} />
           )}
           <Inbox notifications={inbox} />
         </section>

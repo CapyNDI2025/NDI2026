@@ -15,3 +15,11 @@
   font-size: 16px;
   font-weight: 600;
 }
+
+.handle {
+  margin-right: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}

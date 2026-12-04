@@ -1,12 +1,16 @@
+import { useRef } from 'react'
 import { DAY_MS, HOUR_MS } from '../config.ts'
 import { formatDateTime } from '../format.ts'
 import shared from '../shared.module.css'
+import { DemoReset } from './DemoReset.tsx'
 import styles from './DemoClock.module.css'
 
 interface DemoClockProps {
   readonly now: number
   readonly onAdvance: (ms: number) => void
   readonly onReset: () => void
+  /** Remet la démo à neuf après confirmation ; renvoie `true` si l'action a abouti. */
+  readonly onResetDemo: () => Promise<boolean>
 }
 
 const ADVANCES: readonly { readonly label: string; readonly ms: number }[] = [
@@ -15,10 +19,13 @@ const ADVANCES: readonly { readonly label: string; readonly ms: number }[] = [
   { label: '+3 jours', ms: 3 * DAY_MS },
 ]
 
-export function DemoClock({ now, onAdvance, onReset }: DemoClockProps) {
+export function DemoClock({ now, onAdvance, onReset, onResetDemo }: DemoClockProps) {
+  const titleRef = useRef<HTMLHeadingElement>(null)
   return (
     <section className={shared.panel}>
-      <h2 className={shared.title}>Horloge de démonstration</h2>
+      <h2 className={shared.title} ref={titleRef} tabIndex={-1}>
+        Horloge de démonstration
+      </h2>
       <p className={shared.muted}>
         Cette horloge sert à montrer les rappels et fermetures programmées : avancez-la pour simuler le temps qui passe.
       </p>
@@ -35,6 +42,7 @@ export function DemoClock({ now, onAdvance, onReset }: DemoClockProps) {
           Revenir au présent
         </button>
       </div>
+      <DemoReset onReset={onResetDemo} titleRef={titleRef} />
     </section>
   )
 }

@@ -5,9 +5,14 @@ import { banner, fit, heading, indent, screen } from './layout.ts'
 import { commandsFooter } from './menu.ts'
 import { liveSummary } from './home.ts'
 
-const COLUMNS = [4, 19, 12, 20] as const
+const COLUMNS = [4, 17, 12, 14] as const
 /** Au-delà, les dossiers les plus anciens restent consultables par leur numéro. */
 const MAX_ROWS = 15
+
+/** `10/12/26` devient `10/12` : l'année complète reste sur la fiche du dossier. */
+function dayMonth(iso: string): string {
+  return shortDate(iso).slice(0, 5)
+}
 
 function row(cells: readonly string[]): string {
   return cells.map((cell, index) => padVisible(cell, COLUMNS[index] ?? 0)).join('')
@@ -24,7 +29,7 @@ export function teamScreen(site: string, state: LifecycleState): string {
       paint(String(accounts.indexOf(account) + 1).padStart(2), 'sun'),
       fit(clean(request.fullName), COLUMNS[1] - 1),
       ROLE_SHORT[request.expeditionRole],
-      `${shortDate(request.missionStart)} → ${shortDate(request.missionEnd)}`,
+      `${dayMonth(request.missionStart)} → ${dayMonth(request.missionEnd)}`,
       statusBadge(account.status),
     ])
   })

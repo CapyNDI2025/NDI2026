@@ -10,9 +10,9 @@ describe('teamScreen', () => {
   it('lists every dossier of the shared register with its status', () => {
     const text = expectTerminalText(teamScreen(SITE, demoState()))
 
-    expect(text).toMatch(/ 1 +Léa Martin +Exploration +\d\d\/12\/26 → \d\d\/04\/27 +● Compte actif/)
+    expect(text).toMatch(/ 1 +Léa Martin +Exploration +\d\d\/12 → \d\d\/04 +● Compte actif/)
     expect(text).toMatch(/ 2 +Inès Roux +Médecine .+● En pause/)
-    expect(text).toMatch(/ 3 +Noé Petit +Science .+● Demande envoyée/)
+    expect(text).toMatch(/ 3 +Noé Petit +Science .+● En attente de prise en charge/)
     expect(text).toContain('QG EN DIRECT')
     expect(text).not.toContain('plus anciens')
   })
@@ -29,7 +29,7 @@ describe('teamScreen', () => {
     const text = expectTerminalText(teamScreen(SITE, { ...state, accounts: [...state.accounts, ...extra] }))
 
     expect(text).toContain('… et 5 dossiers plus anciens')
-    expect(text).toMatch(/20 +Membre\[31m 16 au …/)
+    expect(text).toMatch(/20 +Membre\[31m 16 a…/)
     expect(text).not.toContain('Léa Martin')
   })
 })

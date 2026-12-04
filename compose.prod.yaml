@@ -3,8 +3,11 @@ services:
     image: "${IMAGE_NAME:?Définir IMAGE_NAME dans .env (ex: ghcr.io/ton-compte/ndi2026:latest)}"
     container_name: ndi2026-web
     restart: unless-stopped
+    init: true
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
+    environment:
+      - TRUST_PROXY=1
     volumes:
       - ndi2026-data:/app/data
     networks:

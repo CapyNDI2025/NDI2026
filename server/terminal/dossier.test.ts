@@ -20,7 +20,7 @@ describe('dossierScreen', () => {
     expect(text).toContain('LÉA MARTIN · EXPLORATEUR OU EXPLORATRICE')
     expect(text).toContain('(121 jours)')
     expect(text).toMatch(/Matériel {4}Téléphone satellite, Balise GPS de détresse, Panneau solaire\n {14}portable\n/)
-    expect(text).toMatch(/\[✓\] Compte validé/)
+    expect(text).toMatch(/\[✓\] Validation du compte/)
     expect(text).toMatch(/\[▸\] Prise en main/)
     expect(text).toMatch(/Compte actif +Camille Durand \(QG\)/)
     expect(text).not.toContain('Motif du QG')
@@ -29,7 +29,7 @@ describe('dossierScreen', () => {
   it('explains why a paused request is blocked', () => {
     const text = expectTerminalText(dossierScreen(SITE, demoState(), account('demo-paused')))
 
-    expect(text).toMatch(/\[✗\] Examen par le QG/)
+    expect(text).toMatch(/\[‖\] Examen par le QG/)
     expect(text).toContain('Motif du QG : Balise GPS en rupture : commande lancée')
   })
 
