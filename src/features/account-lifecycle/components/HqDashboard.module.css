@@ -1,14 +1,22 @@
+/* Un relevé, pas neuf cartes : les chiffres partagent un même cadre, séparés par des filets de 1 px. */
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 1px;
   margin: 0;
+  overflow: hidden;
+  background-color: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--cockpit-radius);
 }
 
-.card {
+.grid > .card {
   justify-content: space-between;
   gap: 8px;
-  padding: 16px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .value {
@@ -20,11 +28,12 @@
 
 .count .value {
   font-size: 32px;
+  line-height: 1;
 }
 
-/* Les demandes à traiter appellent l'action : seule carte à l'accent. */
-.count:first-child {
-  border-top: 3px solid var(--accent);
+/* Les demandes à traiter appellent l'action : seul chiffre à l'accent. */
+.count:first-child .value {
+  color: var(--accent);
 }
 
 .trend {

@@ -37,9 +37,9 @@
   stroke-linecap: round;
   stroke-dasharray: 1;
   transition:
-    stroke-dashoffset 600ms var(--ease-out),
-    stroke 250ms var(--ease-out);
-  animation: fill-in 900ms var(--ease-out);
+    stroke-dashoffset 300ms var(--ease-out),
+    stroke 200ms var(--ease-out);
+  animation: fill-in 300ms var(--ease-out);
 }
 
 .center {

@@ -5,8 +5,16 @@
   align-items: start;
 }
 
-.header {
+/* L'accueil de Léa est un en-tête, pas un objet : pas de cadre, un titre plus grand que les sections. */
+.layout > .header {
   gap: 8px;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+}
+
+.layout > .header > h2 {
+  font-size: 28px;
 }
 
 .main,
