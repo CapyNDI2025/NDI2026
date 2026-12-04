@@ -50,7 +50,7 @@ export function GravelGeometry({ product, selectedSize, t }: GravelGeometryProps
               const selected = row.size === selectedSize
               return (
                 <tr key={row.size} className={selected ? styles.selected : undefined} aria-current={selected ? 'true' : undefined}>
-                  <th scope="row">{selected ? `${row.size} · ${t('votre taille')}` : row.size}</th>
+                  <th scope="row">{selected ? `${row.size} · ${t('taille choisie')}` : row.size}</th>
                   {GEOMETRY_COLUMNS.map((column) => (
                     <td key={column.key}>{formatMeasure(row[column.key])}</td>
                   ))}

@@ -13,14 +13,14 @@ describe('GravelGeometry', () => {
     const table = screen.getByRole('table', { name: /Cotes du Van Rysel GRVL AF/ })
     expect(within(table).getByRole('columnheader', { name: 'Cadre · indicatif' })).toBeInTheDocument()
     expect(within(table).getAllByRole('row')).toHaveLength(7)
-    const current = within(table).getByRole('rowheader', { name: 'L · votre taille' }).closest('tr')
+    const current = within(table).getByRole('rowheader', { name: 'L · taille choisie' }).closest('tr')
     expect(current).toHaveAttribute('aria-current', 'true')
     expect(within(current!).getByText('172,5')).toBeInTheDocument()
   })
 
   it('marks no row for a size the product sheet does not describe (XXL)', () => {
     render(<GravelGeometry product={productById('velo')} selectedSize="XXL" t={identity} />)
-    expect(screen.queryByText(/votre taille/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/taille choisie/)).not.toBeInTheDocument()
   })
 
   it('stays out of the simple product page', () => {
