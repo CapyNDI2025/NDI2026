@@ -1,5 +1,9 @@
+/* Rangée d'onglets sous l'identité : elle passe à la ligne sur écran étroit, l'onglet courant reste visible. */
 .nav {
-  flex-shrink: 0;
+  order: 3;
+  flex-basis: 100%;
+  min-width: 0;
+  font-family: var(--cockpit-font);
 }
 
 .list {
@@ -7,35 +11,50 @@
   flex-wrap: wrap;
   gap: 4px;
   margin: 0;
-  padding: 0;
+  padding: 0 0 4px;
   list-style: none;
 }
 
 .link {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding-inline: 12px;
-  box-sizing: border-box;
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-  font-size: 14px;
-  font-weight: 500;
+  padding-inline: 14px;
+  border-radius: var(--cockpit-radius);
+  color: var(--cockpit-on-dark);
+  font-size: 15px;
+  font-weight: 600;
   text-decoration: none;
-  transition: transform 150ms var(--ease-out);
+  white-space: nowrap;
+  transition:
+    background-color 150ms var(--ease-out),
+    transform 150ms var(--ease-out);
+}
+
+/* Soulignement sarcelle : une bordure (conservée en couleurs forcées) qui glisse depuis la gauche. */
+.link::after {
+  content: '';
+  position: absolute;
+  inset-inline: 14px;
+  bottom: 6px;
+  border-top: 3px solid var(--cockpit-teal);
+  border-radius: 3px;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 220ms var(--ease-out);
 }
 
 .link[aria-current='page'] {
-  color: var(--text);
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 3px;
-  text-underline-offset: 6px;
+  font-weight: 800;
+}
+
+.link[aria-current='page']::after {
+  transform: scaleX(1);
 }
 
 .link:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--cockpit-teal);
   outline-offset: 2px;
 }
 
@@ -45,20 +64,21 @@
 
 @media (hover: hover) and (pointer: fine) {
   .link:hover {
-    background-color: var(--surface-hover);
-    color: var(--text);
+    background-color: var(--cockpit-night-soft);
   }
-}
 
-@media (max-width: 720px) {
-  .nav {
-    flex-basis: 100%;
-    order: 3;
+  .link:not([aria-current='page']):hover::after {
+    transform: scaleX(0.4);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .link {
+  .link,
+  .link::after {
     transition: none;
+  }
+
+  .link:active {
+    transform: none;
   }
 }
