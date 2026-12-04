@@ -55,7 +55,7 @@ const NAMIB_CLOCK = new Intl.DateTimeFormat('fr-FR', {
 })
 
 /** Time of an event on Léa's wrist: Namibian local time, whatever the viewer's time zone. */
-export function namibClock(iso: string): string {
-  const date = new Date(iso)
+export function namibClock(at: string | number): string {
+  const date = new Date(at)
   return Number.isNaN(date.getTime()) ? '--:--:--' : NAMIB_CLOCK.format(date)
 }
