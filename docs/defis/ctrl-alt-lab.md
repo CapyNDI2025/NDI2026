@@ -6,7 +6,7 @@
 
 ## Texte de présentation (2 à 3 phrases)
 
-> La NamibPulse X1 est la montre connectée que Léa Martin porte au poignet pendant sa traversée du Namib : chaque seconde, elle recalcule son pouls, son hydratation et son énergie, qui baissent plus vite pendant l'effort. Dès qu'un seuil est franchi (pouls au-dessus de 130 BPM, eau sous 30 %, énergie sous 25 %), elle affiche la consigne à suivre et transmet l'alerte au QG Star Command (`/hq`). Si Léa ne bouge plus, elle lui demande « Tout va bien ? » et, sans réponse en 15 secondes, envoie un SOS avec sa position. Le panneau « Simuler un dépassement » déclenche chacune de ces réactions d'un seul appui.
+> La NamibPulse X1 est la montre connectée que l'exploratrice Léa Martin porte au poignet dans le Namib : chaque seconde, elle recalcule son pouls, son hydratation et son énergie, qui baissent plus vite pendant l'effort. Au-delà d'un seuil (pouls au-dessus de 130 BPM, eau sous 30 %, énergie sous 25 %), elle affiche la consigne et transmet l'alerte au QG Star Command (`/hq`) ; si Léa ne bouge plus, elle lui demande « Tout va bien ? » et, sans réponse en 15 secondes, envoie un SOS avec sa position. Le panneau « Simuler un dépassement » déclenche chacune de ces réactions d'un seul appui.
 
 ## Fiche d'identité de l'objet
 
@@ -52,7 +52,7 @@ Les mêmes réactions se produisent sans le bouton quand la simulation franchit 
 
 ## L'alerte transmise au QG en direct (PR #165)
 
-- À chaque nouveau dépassement, la montre publie une alerte : constante, valeur, seuil, heure et origine (simulée ou non). Code : `src/features/namib-pulse/alerts/watch-alert.ts` (`detectWatchAlert`) et `channel.ts`.
+- À chaque nouveau dépassement du pouls, de l'eau ou de l'énergie, la montre publie une alerte : constante, valeur, seuil, heure et origine (simulée ou non). L'immobilité ne passe pas par cette carte : elle se traduit par le compte à rebours, puis par le SOS. Code : `src/features/namib-pulse/alerts/watch-alert.ts` (`detectWatchAlert`) et `channel.ts`.
 - Star Command (`/hq`) la reçoit **aussitôt**, sans recharger, dans la carte « Alertes de Léa » (`HqWatchAlerts.tsx`), annoncée aux lecteurs d'écran.
 - La montre garde les 5 dernières alertes : un QG ouvert après coup les voit quand même.
 - **Portée réelle** : la transmission passe par `BroadcastChannel` et `localStorage`, donc entre les onglets **d'un même navigateur**. C'est un jumeau numérique sans serveur. Il n'y a pas de liaison réseau entre deux appareils.
