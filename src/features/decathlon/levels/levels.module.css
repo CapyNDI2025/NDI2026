@@ -38,6 +38,7 @@
 .table td { padding: 8px 12px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; }
 .table th[scope='row'],
 .table th[rowspan] { text-align: left; }
+.table thead th { white-space: normal; vertical-align: bottom; }
 .table th[scope='colgroup'] { text-align: center; font-family: var(--font-mono); font-size: 0.74rem; text-transform: uppercase; }
 .indicative { font-style: italic; color: var(--ink-muted); }
 .selected { background: color-mix(in srgb, var(--accent) 16%, transparent); font-weight: 700; }
