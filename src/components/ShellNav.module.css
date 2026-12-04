@@ -1,4 +1,4 @@
-/* Rangée d'onglets sous l'identité : elle défile horizontalement quand l'écran est trop étroit. */
+/* Rangée d'onglets sous l'identité : elle passe à la ligne sur écran étroit, l'onglet courant reste visible. */
 .nav {
   order: 3;
   flex-basis: 100%;
@@ -8,20 +8,11 @@
 
 .list {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
-  margin: 0 -4px;
-  padding: 4px;
+  margin: 0;
+  padding: 0 0 4px;
   list-style: none;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
-  scrollbar-color: var(--cockpit-teal) transparent;
-}
-
-.list > li {
-  flex-shrink: 0;
-  scroll-snap-align: start;
 }
 
 .link {
