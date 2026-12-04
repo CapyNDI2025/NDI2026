@@ -56,7 +56,7 @@ Au-delà du contenu, la forme change aussi. `buildVisualTheme` (`logic.ts`) donn
 - **Disponibilité** : nombre de magasins par taille, ou « Voir disponibilité magasin » si l'article n'est pas vendu en ligne.
 - **Recherche** dans le catalogue (« Rechercher un produit », insensible aux accents, `filterCatalog`).
 
-- **Seconde vie** propre à chaque produit (`SecondLifePanel`, PR #185) : « Seconde vie du gravel : entretenir, réparer, transmettre » (entretien, stockage, notice, pièces référencées, atelier, reprise ou occasion) et « Seconde vie des chaussettes : faire durer, puis recycler ». Chaque conseil indique sa source : la fiche Decathlon ou le service en magasin.
+- **Seconde vie** du gravel et des chaussettes (`SecondLifePanel`, PR #185) : « Seconde vie du gravel : entretenir, réparer, transmettre » (entretien, stockage, notice, pièces référencées, atelier, reprise ou occasion) et « Seconde vie des chaussettes : faire durer, puis recycler ». Chaque conseil indique sa source : la fiche Decathlon ou le service en magasin.
 - **Géométrie et cotes par taille** du gravel (`GravelGeometry`, PR #185) : un tableau par taille, la ligne de la taille choisie marquée « taille choisie ». Potence, cintre, manivelles, tige de selle et poids viennent de la fiche Van Rysel. La géométrie du cadre n'est pas dans le JSON : ses valeurs sont indicatives, et la page le dit.
 
 ## Niveau 3 : accessibilité augmentée
