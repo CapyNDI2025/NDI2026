@@ -4,7 +4,7 @@ import { simplifyForAge, simplifyTextWithAI } from './aiSimplifier.ts'
 import { DECATHLON_CATALOG } from './catalog.ts'
 import { DecathlonToolbar, ProductVisual } from './DecathlonControls.tsx'
 import { ProductMainCard, SecondaryModules, type ResolvedSelection } from './DecathlonModules.tsx'
-import { initialArticle } from './gearLink.ts'
+import { initialArticle, rememberArticle } from './gearLink.ts'
 import { WatchDemoLink } from './WatchDemoLink.tsx'
 import {
   buildAdaptedCopy,
@@ -94,6 +94,7 @@ export function DecathlonPage(): ReactElement {
 
   const handleSelectProduct = (nextId: ProductId): void => {
     setProductId(nextId)
+    rememberArticle(nextId)
     setModelIndex(0)
     setSkuIndex(null)
     setPackCount(1)
