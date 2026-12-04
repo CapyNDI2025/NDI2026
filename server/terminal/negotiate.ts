@@ -1,7 +1,8 @@
 import type { IncomingHttpHeaders } from 'node:http'
 
 const COMMAND_LINE_CLIENTS = /^(curl|wget|httpie|xh)\//i
-const HOST_PATTERN = /^[a-z0-9.-]{1,60}(:\d{1,5})?$/i
+/** 32 caractères au plus, port en plus : la plus longue commande (`…/aventurier/1234/journee`) tient en 80 colonnes. */
+const HOST_PATTERN = /^[a-z0-9.-]{1,32}(:\d{1,5})?$/i
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1)(:\d+)?$/
 const FALLBACK_SITE = 'http://localhost:8080'
 

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { commandLines } from './menu.ts'
 import { siteUrl, wantsTerminal } from './negotiate.ts'
 
 describe('wantsTerminal', () => {
@@ -31,6 +32,16 @@ describe('siteUrl', () => {
   it('ignores a missing or suspicious host', () => {
     expect(siteUrl({})).toBe('http://localhost:8080')
     expect(siteUrl({ host: 'evil.example/"; rm -rf' })).toBe('http://localhost:8080')
-    expect(siteUrl({ host: `${'a'.repeat(61)}.org` })).toBe('http://localhost:8080')
+    expect(siteUrl({ host: `${'a'.repeat(29)}.org` })).toBe('http://localhost:8080')
+  })
+})
+
+describe('longest accepted host', () => {
+  it('keeps the longest command on screen within 80 columns', () => {
+    const site = siteUrl({ host: `${'a'.repeat(28)}.org:65535`, 'x-forwarded-proto': 'https' })
+    const entry = { label: 'Santé', path: '/aventurier/1234/journee', form: 'action=sante&fatigue=frais&hydratation=bonne' }
+
+    expect(site).toBe(`https://${'a'.repeat(28)}.org:65535`)
+    for (const line of commandLines(site, entry)) expect(4 + line.length).toBeLessThanOrEqual(80)
   })
 })
