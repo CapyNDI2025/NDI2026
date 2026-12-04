@@ -68,7 +68,8 @@
 @media (min-width: 900px) {
   .journey { max-width: 1120px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 440px); grid-template-rows: auto auto auto auto auto 1fr; align-content: start; column-gap: 16px; }
   .journey > * { grid-column: 1; align-self: start; }
-  .journey > .hudBar { grid-column: 1 / -1; }
+  .journey > .hudBar { grid-column: 1 / -1; justify-content: flex-start; gap: 10px; }
+  .journey > .hudBar > .hudButton { margin-inline-start: auto; }
   .journey > .sheet { grid-column: 1 / -1; justify-self: center; width: min(100%, 760px); }
   .journey > .pathStage { grid-column: 2; grid-row: 2 / -1; margin-top: 22px; }
 }
