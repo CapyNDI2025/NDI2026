@@ -74,8 +74,9 @@ if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
   git pull --ff-only
   echo "✅ [TPS Ship] PR #$pr_number mergée (--merge, Heijunka préservé) et main synchronisée."
 else
-  echo "ℹ️  [TPS Ship] Branche '$branch' poussée. Exécute 'gh auth login' pour débloquer PR + merge auto."
+  echo "ℹ️  [TPS Ship] Branche '$branch' poussée. Sans 'gh' : ouvre et fusionne la PR depuis l'interface web (ou exécute 'gh auth login' pour le merge auto)."
   echo "👉 Créer la PR : https://github.com/CapyNDI2025/NDI2026/compare/main...${branch}?expand=1"
   echo "   Titre  : $title"
   echo "   Résumé : $body"
+  echo "   Fusion : bouton « Create a merge commit » une fois 'check' et 'SonarCloud Quality Gate (PR)' verts (jamais Squash ni Rebase)."
 fi

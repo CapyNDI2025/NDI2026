@@ -47,7 +47,7 @@ Public : le jury de la Nuit de l'Info, qui copie-colle des commandes curl dans u
 
 - Node 22 natif, aucune dépendance npm côté serveur, SQLite intégré (`node:sqlite`) avec migrations versionnées (`server/db/database.ts`).
 - Tout s'exécute dans Docker (`docker compose exec -T web npm run check`).
-- AGENTS.md : lots de 300 lignes maximum hors tests, Conventional Commits, Quality Gate Sonar vert.
+- AGENTS.md : lots découpés par responsabilité (sans limite de lignes depuis la PR #162), Conventional Commits, Quality Gate Sonar vert.
 - Les écritures du terminal partagent la limite de débit des mutations (`allowMutation` dans `server/app.ts`). Sur `origin/main`, cette
   limite ne couvre plus que l'API : au moment de rebaser, il faut la garder sur les POST du terminal.
 - Le jury coupe une requête au bout de 10 s.
@@ -243,7 +243,7 @@ CREATE TABLE expedition_runs (
 
 ### 6. Livraison
 
-Lots atomiques de 300 lignes maximum hors tests, en Conventional Commits, en **commits locaux** sur une branche partant de
+Lots atomiques, une responsabilité chacun (sans limite de lignes depuis la PR #162), en Conventional Commits, en **commits locaux** sur une branche partant de
 `feat/terminal-qrx16`, chacun vérifié dans Docker (`npm run check`). Rien n'est poussé sans l'accord de l'utilisateur (`gh` n'est pas
 installé sur ce portable). Le rebase sur `origin/main` et le découpage en PR viendront ensuite.
 
