@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { AppShell } from '../../../components/AppShell.tsx'
-import access from '../../account-lifecycle/components/AccessPage.module.css'
 import { formatDate } from '../../account-lifecycle/format.ts'
 import shared from '../../account-lifecycle/shared.module.css'
+import cockpit from '../../cockpit/CockpitHome.module.css'
 import { formatTime, groupByDay, parseRawMerges, parseRevision, TYPE_LABELS } from '../changelog.ts'
 import type { ChangeType, DeployEntry } from '../changelog.ts'
 import { commitsOf, commitTime, parseRawCommits } from '../commits.ts'
@@ -24,6 +24,7 @@ interface Journal {
 type State = Journal | 'loading' | 'failed'
 
 const PULL_URL = 'https://github.com/CapyNDI2025/NDI2026/pull/'
+const BADGE = `${shared.badge} ${styles.badge}`
 
 /** JSON d'une réponse 200, sinon `null` : un fichier absent ou illisible donne un journal vide, pas une erreur. */
 function readJson(fetchFn: FetchFn, url: string): Promise<unknown> {
@@ -43,10 +44,10 @@ function Deploy({ entry, journal }: { readonly entry: DeployEntry; readonly jour
     <li className={`${shared.panel} ${styles.entry}`} aria-current={live ? 'true' : undefined}>
       <div className={shared.row}>
         <time dateTime={new Date(entry.date).toISOString()}>{formatTime(entry.date)}</time>
-        <span className={`${shared.badge} ${styles.type}`} data-type={entry.type}>{TYPE_LABELS[entry.type]}</span>
+        <span className={`${BADGE} ${styles.type}`} data-type={entry.type}>{TYPE_LABELS[entry.type]}</span>
         {entry.scope === null ? null : <span className={shared.muted}>{entry.scope}</span>}
-        {entry.breaking ? <span className={shared.badge}>Rupture</span> : null}
-        {live ? <span className={`${shared.badge} ${styles.live}`}>En ligne</span> : null}
+        {entry.breaking ? <span className={BADGE}>Rupture</span> : null}
+        {live ? <span className={`${BADGE} ${styles.live}`}>En ligne</span> : null}
       </div>
       <p className={styles.title}>{entry.title}</p>
       {description === undefined ? null : <p className={shared.muted}>{description}</p>}
@@ -102,8 +103,8 @@ function Deploys({ journal }: { readonly journal: Journal }) {
       />
       <p className={shared.muted} aria-live="polite">{shownMessage(visible.length)}</p>
       {groupByDay(visible).map(({ day, entries: deploys }) => (
-        <section key={day} className={shared.stack}>
-          <h2 className={shared.title}><time dateTime={day}>{formatDate(deploys[0].date)}</time></h2>
+        <section key={day} className={styles.day}>
+          <h2 className={cockpit.heading}><time dateTime={day}>{formatDate(deploys[0].date)}</time></h2>
           <ol className={shared.list}>
             {deploys.map((entry) => <Deploy key={entry.sha} entry={entry} journal={journal} />)}
           </ol>
@@ -141,12 +142,13 @@ export function ChangelogPage({ fetchFn = fetch }: { readonly fetchFn?: FetchFn 
     }
   }, [fetchFn])
   return (
-    <div className={access.namibTheme} data-theme="namib">
+    <div className={cockpit.theme} data-theme="cockpit">
       <AppShell current="log">
-        <div className={access.page}>
-          <div className={access.intro}>
-            <h1 className={access.title}>Journal des déploiements</h1>
-            <p className={`${shared.muted} ${access.lead}`}>
+        <div className={`${cockpit.page} ${styles.page}`}>
+          <div className={styles.intro}>
+            <p className={cockpit.heading}>Défi Toyota · développez façon TPS</p>
+            <h1 className={cockpit.title}>Journal des déploiements</h1>
+            <p className={styles.lead}>
               Chaque fusion sur main est déployée automatiquement : voici ce que chacune a apporté, de la plus récente à la plus ancienne.
             </p>
           </div>

@@ -22,6 +22,16 @@ describe('WatchTwinView', () => {
     expect(screen.getByText('Vigilance').nextElementSibling).toHaveTextContent('97 %')
   })
 
+  it('introduces the watch under the Ctrl+Alt+Lab challenge with its identity card: what it measures, where it is worn, what it is for', () => {
+    renderWatch()
+
+    expect(screen.getByText('Cockpit numérique portable — Ctrl+Alt+Lab')).toBeInTheDocument()
+    const card = screen.getByRole('region', { name: 'Fiche de la montre' })
+    expect(within(card).getByText('Ce qu’elle mesure').nextElementSibling).toHaveTextContent(/pouls.+eau.+énergie.+vigilance/)
+    expect(within(card).getByText('Où on la porte').nextElementSibling).toHaveTextContent(/poignet de Léa/)
+    expect(within(card).getByText('À quoi elle sert').nextElementSibling).toHaveTextContent(/prévient le QG sans intervention humaine/)
+  })
+
   it('leads from the alerts sent by the watch to Star Command', async () => {
     const { user, onNavigate } = renderWatch()
 
