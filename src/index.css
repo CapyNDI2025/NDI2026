@@ -4,22 +4,58 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Base Cockpit (PDF du sujet 2018) : fond crème, texte encre, police arrondie. */
 html,
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--bg);
-  color: var(--text);
-  font-family: var(--font-body);
+  background-color: var(--cockpit-cream);
+  color: var(--cockpit-ink);
+  font-family: var(--cockpit-font);
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-h1,
-h2,
-h3,
-h4 {
-  font-family: var(--font-display);
+/*
+ * Écrans au thème Namib (voyage, montre, QG, accès, journal) : la coque AppShell lit
+ * --font-body / --font-display ; on les fait pointer sur la police du cockpit.
+ * :where() garde une spécificité nulle, les modules CSS gardent la main.
+ */
+:where([data-theme='namib']) {
+  --font-body: var(--cockpit-font);
+  --font-display: var(--cockpit-font);
+}
+
+:where(h1, h2, h3, h4) {
+  font-family: var(--cockpit-font);
   letter-spacing: -0.02em;
   margin: 0;
+}
+
+:where(a) {
+  color: var(--cockpit-teal-ink);
+  text-underline-offset: 0.15em;
+}
+
+/* Anneau double : sarcelle encre (7.3 sur blanc) + liseré crème (14 sur nuit), visible sur tout fond. */
+:where(:focus-visible) {
+  outline: 3px solid var(--cockpit-teal-ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--cockpit-cream);
+}
+
+::selection {
+  background-color: var(--cockpit-teal);
+  color: var(--cockpit-night);
+}
+
+/* Médias fluides : aucun débordement horizontal à 360 px. */
+:where(img, video, canvas, svg) {
+  max-width: 100%;
 }

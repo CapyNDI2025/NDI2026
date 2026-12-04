@@ -4,6 +4,8 @@ Ce document définit l'identité visuelle du projet. Toutes les valeurs sont cen
 
 ## Principes fondamentaux
 
+> Charte historique (thème sombre, `Space Grotesk`) : elle ne vaut plus que pour Decathlon. Le reste du site suit la palette Cockpit ci-dessous, qui fait foi.
+
 1. **Une seule couleur d'accent** : `--accent` (`#FF5500`) est réservé aux actions principales, états actifs et points d'attention critiques.
 2. **Zéro dégradé générique** : Aucun dégradé violet/bleu ou effet "AI slop". Privilégier les surfaces unies sombres (`--bg`, `--surface`, `--surface-hover`) séparées par des bordures subtiles (`--border`).
 3. **Ombres semi-transparentes subtiles** : Utiliser `--shadow-card` (`0 1px 2px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.06)`) pour détacher les cartes sans halo lourd.
@@ -37,3 +39,19 @@ Les écrans du cockpit reprennent le PDF du sujet : bandeau `--cockpit-night`, b
 - Texte sur clair : `--cockpit-ink`, `--cockpit-ink-soft` ou `--cockpit-teal-ink` (≥ 4.5 sur blanc, crème et sable).
 - Texte sur nuit : `--cockpit-on-dark`, `--cockpit-sand`, `--cockpit-moon` ou `--cockpit-teal` (≥ 6).
 - `--cockpit-teal` et `--cockpit-dune` ne portent jamais de texte sur fond clair.
+
+### Jetons Namib réaccordés sur le Cockpit
+La palette Cockpit est la référence de tout le site. Les jetons `--namib-*` et `--pulse-*` « décoratifs » en sont des alias, donc un écran qui les consomme suit déjà le PDF :
+- Surfaces : `--namib-bg` reste le blanc des cartes ; `--namib-surface` = fond sable doux de l'accueil (sable 30 % + blanc) ; `--namib-surface-strong` = sable 60 % ; `--pulse-clay` = `--cockpit-cream`.
+- Texte : `--namib-ink` = `--cockpit-ink`, `--namib-ink-muted` = `--cockpit-ink-soft` (≥ 6 sur toutes ces surfaces).
+- Bordures : `--namib-border` (encre 18 % sur crème, discrète) ; `--namib-border-strong` (3.1 sur blanc, contour de champ).
+- Info et oasis passent en sarcelle : `--namib-blue` (sarcelle 70 %, graphisme 3.5 sur blanc, 5.1 sur l'écran de montre, texte encre dessus 4.6), `--namib-blue-ink` / `--namib-blue-dark` / `--pulse-oasis-dark` = `--cockpit-teal-ink`, `--pulse-oasis` (texte blanc dessus 4.9).
+- `--pulse-dune` est tiré vers `--cockpit-dune` (texte blanc dessus 4.6) ; `--namib-shadow-card` = `--cockpit-shadow`.
+- États inchangés en sens : vert OK, ambre vigilance, rouge alerte, avec leurs paires `-bg` / `-ink` (≥ 8). `--namib-red` est assombri pour porter un texte blanc (5.1). Les jetons de la montre (`--namib-watch-*`) ne bougent pas.
+
+### Base globale (`src/index.css`)
+Sélecteurs `:where()` à spécificité nulle : un module CSS l'emporte toujours.
+- Police `--cockpit-font` pour le corps, les titres et les écrans `[data-theme='namib']` (via `--font-body` / `--font-display`).
+- Liens `--cockpit-teal-ink` ; `::selection` sarcelle sous texte nuit (6.2).
+- Focus : anneau double `--cockpit-teal-ink` (7.3 sur blanc) + liseré `--cockpit-cream` (14 sur nuit), lisible sur fond clair comme sur le bandeau.
+- Fond de page `--cockpit-cream`, médias limités à 100 % de la largeur (aucun défilement horizontal de 360 à 1440 px).
