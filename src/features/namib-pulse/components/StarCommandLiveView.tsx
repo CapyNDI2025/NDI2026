@@ -5,9 +5,9 @@ import { HqTeamRoster } from '../../account-lifecycle/components/HqTeamRoster.ts
 import { HqWatchAlerts } from '../alerts/HqWatchAlerts.tsx'
 import { JOURNEY_STEPS } from '../defaults.ts'
 import { formatPercent } from '../format.ts'
+import { tripSummary } from '../progress.ts'
 import { useNamibPulse } from '../useNamibPulse.ts'
 import { EcgWaveform } from './EcgWaveform.tsx'
-import { MetricIcon } from './IllustratedIcons.tsx'
 import { PulseShell } from './PulseShell.tsx'
 import styles from './StarCommand.module.css'
 
@@ -24,6 +24,7 @@ export function StarCommandLiveView({ onNavigate, connect, liaison }: StarComman
   const { state } = useNamibPulse({ audible: false, simulating: false })
   const { watch, deadMan, activeAlert } = state
   const currentStep = JOURNEY_STEPS[state.unlockedIndex]
+  const trip = tripSummary(state)
   const alertState = deadMan.sosDispatched
     ? 'SOS TRANSMIS'
     : deadMan.active
@@ -40,31 +41,31 @@ export function StarCommandLiveView({ onNavigate, connect, liaison }: StarComman
             <p className={styles.kicker}>Télé-assistance vie — Star Command</p>
             <h1 className={styles.title}>Star Command — NamibPulse X1</h1>
             <p className={styles.intro}>
-              Le QG suit Léa en direct : pouls, eau et énergie remontés par sa montre, alertes et SOS, équipe de l'expédition
-              et aventuriers en liaison terminal.
+              Léa Martin, jour {state.dayNumber} dans le Namib. Sa montre remonte ici pouls, eau et énergie chaque seconde ;
+              le QG lit ses alertes, valide l'équipe et suit les aventuriers en curl.
             </p>
           </header>
 
-          <section className={styles.card} aria-labelledby="hq-telemetry">
-            <h2 id="hq-telemetry" className={styles.cardTitle}>Flux montre en direct</h2>
+          <section className={`${styles.card} ${styles.instrument}`} aria-labelledby="hq-telemetry">
+            <h2 id="hq-telemetry" className={styles.cardTitle}>Télémétrie montre</h2>
             <div className={styles.watchScreen}>
               <div className={styles.screenTop}>
                 <span className={styles.bigBpm}>{watch.bpm} BPM</span>
                 <span className={`${styles.state} ${alertState === 'NOMINAL' ? styles.stateOk : styles.stateDanger}`}>{alertState}</span>
               </div>
               <EcgWaveform bpm={watch.bpm} />
-              <div className={styles.metrics}>
-                <span><MetricIcon kind="drop" /> Eau : {formatPercent(watch.hydrationPct)}</span>
-                <span><MetricIcon kind="bolt" /> Énergie : {formatPercent(watch.energyPct)}</span>
-                <span><MetricIcon kind="temp" /> Air : {watch.ambientTempC} °C</span>
-                <span>Vigilance : {formatPercent(watch.vigilancePct)}</span>
-              </div>
+              <dl className={styles.metrics}>
+                <div><dt>Eau</dt><dd>{formatPercent(watch.hydrationPct)}</dd></div>
+                <div><dt>Énergie</dt><dd>{formatPercent(watch.energyPct)}</dd></div>
+                <div><dt>Air</dt><dd>{watch.ambientTempC} °C</dd></div>
+                <div><dt>Vigilance</dt><dd>{formatPercent(watch.vigilancePct)}</dd></div>
+              </dl>
             </div>
           </section>
 
-          <section className={styles.card} aria-labelledby="hq-position">
-            <h2 id="hq-position" className={styles.cardTitle}>Position et progression</h2>
-            <strong className={styles.lead}>Progression arbre : {state.unlockedIndex + 1} / {JOURNEY_STEPS.length}</strong>
+          <section className={`${styles.card} ${styles.readout}`} aria-labelledby="hq-position">
+            <h2 id="hq-position" className={styles.cardTitle}>Position et étapes</h2>
+            <strong className={styles.lead}>Étapes validées : {trip.stepsDone} sur {trip.stepsTotal}</strong>
             <span>Étape active : {currentStep?.title ?? 'Hélisurface'}</span>
             <span>Cap : {state.headingLabel}</span>
             <span>GPS : {state.gpsCoords}</span>
@@ -72,11 +73,11 @@ export function StarCommandLiveView({ onNavigate, connect, liaison }: StarComman
 
           <HqWatchAlerts />
 
-          <section className={styles.card} aria-labelledby="hq-events">
-            <h2 id="hq-events" className={styles.cardTitle}>Journal temps réel</h2>
+          <section className={`${styles.card} ${styles.log}`} aria-labelledby="hq-events">
+            <h2 id="hq-events" className={styles.cardTitle}>Journal</h2>
             <ul className={styles.events}>
               {state.events.slice(0, 8).map((evt) => (
-                <li key={evt.id}>{evt.message}</li>
+                <li key={evt.id} data-severity={evt.severity}>{evt.message}</li>
               ))}
             </ul>
           </section>

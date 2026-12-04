@@ -19,6 +19,34 @@ describe('DecathlonPage opened from Léa’s pack', () => {
     expect(screen.getByRole('complementary', { name: 'Paquetage de Léa' })).toBeInTheDocument()
   })
 
+  it('shows an imaginary expedition article without price or rating, linked to the HQ', () => {
+    window.history.replaceState({}, '', '/decathlon?article=toyota')
+    render(<DecathlonPage />)
+
+    expect(screen.getByRole('heading', { level: 1, name: /Land Cruiser de ravitaillement/ })).toBeInTheDocument()
+    expect(screen.getByText('Article imaginaire de l’expédition · ni prix ni note')).toBeInTheDocument()
+    expect(screen.queryByText(/€/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Voir disponibilité magasin')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Voir le tableau andon du QG' })).toHaveAttribute('href', '/hq')
+  })
+
+  it('preselects the frame advised for 176 cm instead of the first size', () => {
+    window.history.replaceState({}, '', '/decathlon?article=velo')
+    render(<DecathlonPage />)
+
+    expect(screen.getByText('176 cm → Taille M')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'M ★' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('writes the newly chosen article in the address', async () => {
+    const user = userEvent.setup()
+    window.history.replaceState({}, '', '/decathlon?article=velo')
+    render(<DecathlonPage />)
+
+    await user.click(screen.getByRole('button', { name: /Tente 2 Seconds/ }))
+    expect(window.location.search).toBe('?article=tente')
+  })
+
   it('keeps the preselected article through a round trip in easy reading', async () => {
     const user = userEvent.setup()
     window.history.replaceState({}, '', '/decathlon?article=velo')

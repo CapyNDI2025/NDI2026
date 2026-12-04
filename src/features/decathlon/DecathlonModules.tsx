@@ -13,6 +13,11 @@ import {
 } from './logic.ts'
 import styles from './DecathlonPage.module.css'
 
+/** Notes à la française : « 4,76/5 », pas « 4.76/5 ». */
+const RATING_FORMAT = new Intl.NumberFormat('fr-FR')
+/** Masses carbone à deux décimales, à la française : « 1,45 kg ». */
+const KG_FORMAT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
 export interface ResolvedSelection {
   readonly product: DecathlonProduct
   readonly model: ProductModel
@@ -79,10 +84,16 @@ export function ProductMainCard({
       <h1 className={styles.title}>{t(product.name)}</h1>
 
       <div className={styles.metaRow}>
-        <span className={styles.price}>{formatEuro(displayPrice)}</span>
-        {sku.previousPrice ? <span className={styles.oldPrice}>{formatEuro(sku.previousPrice)}</span> : null}
-        {discount > 0 ? <span className={styles.discount}>{`−${discount} %`}</span> : null}
-        <span className={styles.muted}>{`★ ${product.rating}/5 (${product.reviewCount} ${t('avis')})`}</span>
+        {product.imaginary ? (
+          <span className={styles.muted}>{t('Article imaginaire de l’expédition · ni prix ni note')}</span>
+        ) : (
+          <>
+            <span className={styles.price}>{formatEuro(displayPrice)}</span>
+            {sku.previousPrice ? <span className={styles.oldPrice}>{formatEuro(sku.previousPrice)}</span> : null}
+            {discount > 0 ? <span className={styles.discount}>{`−${discount} %`}</span> : null}
+            <span className={styles.muted}>{`★ ${RATING_FORMAT.format(product.rating)}/5 (${product.reviewCount} ${t('avis')})`}</span>
+          </>
+        )}
       </div>
 
       <output className={styles.pitch} data-testid="product-pitch">
@@ -93,6 +104,7 @@ export function ProductMainCard({
         simplifyStep={simplifyStep}
         isSimplifying={isSimplifying}
         sku={sku}
+        imaginary={product.imaginary}
         onSimplify={onSimplify}
         onReset={onResetSimplify}
         t={t}
@@ -178,7 +190,7 @@ export function SecondaryModules({
           <li className={styles.listItem}>{t(product.guarantee)}</li>
           {product.carbon ? (
             <li className={styles.listItem}>
-              {t(`Impact carbone : ${product.carbon.total.toFixed(2)} kg CO₂e (usage ${product.carbon.use.toFixed(2)} kg)`)}
+              {t(`Impact carbone : ${KG_FORMAT.format(product.carbon.total)} kg CO₂e (usage ${KG_FORMAT.format(product.carbon.use)} kg)`)}
             </li>
           ) : null}
           {model.sparePartsUrl ? (

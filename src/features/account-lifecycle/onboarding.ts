@@ -21,8 +21,8 @@ const STEP_CONTENT: Readonly<Record<OnboardingStepId, Omit<OnboardingStep, 'id'>
     description: "Indiquez la personne que le QG préviendra si votre balise ne donne plus signe de vie.",
   },
   'cockpit-tour': {
-    title: 'Découvrir le cockpit',
-    description: 'Parcourez le cockpit numérique qui vous accompagnera jour après jour pendant l\'expédition.',
+    title: 'Repérer la montre et la check-list',
+    description: 'Ouvrez la Montre pour les alertes de télé-assistance et le Voyage pour la check-list : vos deux écrans de chaque jour dans le Namib.',
   },
 }
 

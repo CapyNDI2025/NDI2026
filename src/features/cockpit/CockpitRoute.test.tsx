@@ -20,7 +20,7 @@ describe('CockpitRoute', () => {
     useCurrentAccount.mockReturnValue(current)
     render(<CockpitRoute onNavigate={vi.fn<(path: string) => void>()} />)
 
-    expect(screen.getByText('Bienvenue au cockpit')).toBeVisible()
+    expect(screen.getByText('Léa marche, le QG veille.')).toBeVisible()
   })
 
   it.each([

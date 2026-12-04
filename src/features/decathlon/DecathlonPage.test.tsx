@@ -1,9 +1,24 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DecathlonPage } from './DecathlonPage.tsx'
 
 describe('DecathlonPage', () => {
+  afterEach(() => {
+    window.history.replaceState({}, '', '/')
+    window.localStorage.clear()
+  })
+
+  it('offers the fatigue mode in the header, like the other screens', async () => {
+    const user = userEvent.setup()
+    render(<DecathlonPage />)
+    const toggle = screen.getByRole('button', { name: 'Mode fatigue' })
+
+    await user.click(toggle)
+
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('starts in light theme with expert level by default and never mentions AI in the UI', () => {
     render(<DecathlonPage />)
 

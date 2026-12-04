@@ -28,6 +28,10 @@ const PRODUCT_LABELS: Readonly<Record<ProductId, string>> = {
   tente: 'Tente 2 Seconds',
   montre: 'Montre Kiprun GPS 900',
   sac: 'Sac Quechua 20L',
+  toyota: 'Land Cruiser du QG',
+  housse: 'Housse QrX16',
+  bracelet: 'Bracelet NamibPulse X1',
+  gourde: 'Gourde Jidoka',
 }
 
 export interface TextHelper {
@@ -206,6 +210,8 @@ interface SimplifyControlsProps extends TextHelper {
   readonly simplifyStep: number
   readonly isSimplifying: boolean
   readonly sku: ProductSku
+  /** Article imaginaire : aucun stock à annoncer. */
+  readonly imaginary?: boolean
   readonly onSimplify: () => void
   readonly onReset: () => void
 }
@@ -214,6 +220,7 @@ export function SimplifyControls({
   simplifyStep,
   isSimplifying,
   sku,
+  imaginary = false,
   onSimplify,
   onReset,
   t,
@@ -232,9 +239,11 @@ export function SimplifyControls({
         </button>
       ) : null}
 
-      <span className={styles.muted}>
-        {t(sku.online ? `En stock · ${sku.stores} magasins` : 'Voir disponibilité magasin')}
-      </span>
+      {imaginary ? null : (
+        <span className={styles.muted}>
+          {t(sku.online ? `En stock · ${sku.stores} magasins` : 'Voir disponibilité magasin')}
+        </span>
+      )}
     </div>
   )
 }

@@ -25,13 +25,15 @@ interface AdminQueueProps {
 interface QueueSection {
   readonly title: string
   readonly statuses: readonly AccountStatus[]
+  /** Phrase affichée quand la section n'a aucune ligne visible. */
+  readonly empty: string
 }
 
 const SECTIONS: readonly QueueSection[] = [
-  { title: 'À traiter', statuses: ['submitted', 'in_review'] },
-  { title: 'En pause', statuses: ['paused'] },
-  { title: 'Comptes actifs', statuses: ['active', 'closure_scheduled'] },
-  { title: 'Archivés', statuses: ['rejected', 'closed'] },
+  { title: 'À traiter', statuses: ['submitted', 'in_review'], empty: 'Aucune demande en attente de validation.' },
+  { title: 'En pause', statuses: ['paused'], empty: 'Aucune demande en pause.' },
+  { title: 'Comptes actifs', statuses: ['active', 'closure_scheduled'], empty: 'Aucun compte actif sur le terrain.' },
+  { title: 'Archivés', statuses: ['rejected', 'closed'], empty: 'Aucun compte refusé ou fermé.' },
 ]
 
 export function AdminQueue({ accounts, selectedId, onSelect, now }: AdminQueueProps) {
@@ -42,12 +44,12 @@ export function AdminQueue({ accounts, selectedId, onSelect, now }: AdminQueuePr
   const searchId = useId()
   const sortId = useId()
   const groups = groupByStatus(accounts)
-  const sections = SECTIONS.map(({ title, statuses }) => {
+  const sections = SECTIONS.map(({ title, statuses, empty }) => {
     const items = sortAccounts(
       statuses.flatMap((status) => groups[status]).toSorted((a, b) => b.updatedAt - a.updatedAt),
       sortMode,
     ).map((account) => ({ account, visible: matchesQuery(account, query) }))
-    return { title, statuses, items, shown: items.filter((item) => item.visible).length }
+    return { title, statuses, empty, items, shown: items.filter((item) => item.visible).length }
   })
   const total = sections.reduce((sum, section) => sum + section.shown, 0)
 
@@ -90,12 +92,12 @@ export function AdminQueue({ accounts, selectedId, onSelect, now }: AdminQueuePr
         </p>
         {total === 0 && <p className={shared.muted}>Aucune demande ne correspond à votre recherche.</p>}
       </div>
-      {sections.map(({ title, statuses, items, shown }) => (
-          <section key={title} className={shared.panel} aria-labelledby={`queue-${statuses[0]}`}>
+      {sections.map(({ title, statuses, empty, items, shown }) => (
+          <section key={title} className={`${shared.panel} ${styles.section}`} aria-labelledby={`queue-${statuses[0]}`}>
             <h3 id={`queue-${statuses[0]}`} className={shared.title}>
               {title} <span className={shared.badge}>{shown}</span>
             </h3>
-            {shown === 0 && <p className={shared.muted}>Rien ici</p>}
+            {shown === 0 && <p className={shared.muted}>{empty}</p>}
             {items.length > 0 && (
               <ul className={`${shared.list} ${styles.list}`}>
                 {items.map(({ account, visible }) => {

@@ -176,6 +176,29 @@ function Screen({ session, ...view }: ViewProps & { readonly session: DemoSessio
 }
 
 /**
+ * Dernière interaction de l'onglet : souris ou doigt (`true`), clavier (`false`). Le titre focalisé après un clic
+ * n'affiche pas d'anneau ; après une validation au clavier, l'anneau `:focus-visible` reste visible.
+ */
+function usePointerModality() {
+  const pointer = useRef(false)
+  useEffect(() => {
+    const onPointer = () => {
+      pointer.current = true
+    }
+    const onKey = () => {
+      pointer.current = false
+    }
+    document.addEventListener('pointerdown', onPointer, true)
+    document.addEventListener('keydown', onKey, true)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer, true)
+      document.removeEventListener('keydown', onKey, true)
+    }
+  }, [])
+  return pointer
+}
+
+/**
  * Après une bascule demandée dans cet onglet (connexion, changement de compte, demande d'accès, annulation),
  * le focus passe au titre de l'écran suivant dès qu'il est monté. Le premier rendu et les mises à jour venues
  * d'un autre onglet ne le déplacent pas : seule une action de l'utilisateur arme la demande.
@@ -183,12 +206,14 @@ function Screen({ session, ...view }: ViewProps & { readonly session: DemoSessio
 function useScreenTitleFocus() {
   const [title, setTitle] = useState<HTMLHeadingElement | null>(null)
   const requested = useRef(false)
+  const pointer = usePointerModality()
   useEffect(() => {
     if (title !== null && requested.current) {
       requested.current = false
+      title.toggleAttribute('data-pointer-focus', pointer.current)
       title.focus()
     }
-  }, [title])
+  }, [title, pointer])
   const requestFocus = () => {
     requested.current = true
   }

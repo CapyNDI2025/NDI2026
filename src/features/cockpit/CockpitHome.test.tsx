@@ -23,7 +23,7 @@ describe('CockpitHome', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: TITLE })).toBeVisible()
     const hero = within(screen.getByRole('region', { name: TITLE }))
-    expect(hero.getByText('Bienvenue au cockpit')).toBeVisible()
+    expect(hero.getByText('Léa marche, le QG veille.')).toBeVisible()
     expect(hero.getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', '/acces')
     const demo = screen.getByRole('list', { name: /^Comptes de démonstration, sans mot de passe/ })
     expect(within(demo).getByText('Léa Martin (lea.martin)')).toBeVisible()

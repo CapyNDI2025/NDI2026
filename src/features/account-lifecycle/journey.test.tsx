@@ -1,4 +1,4 @@
-import { within } from '@testing-library/react'
+import { waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { confirmWithReason, pasteInto } from '../../test/lifecycle-actions.ts'
@@ -96,8 +96,12 @@ describe('Jour 1 → Dernier jour, through the /acces page', () => {
       expect(inbox.getByText(subject)).toBeInTheDocument()
     }
 
+    // Chaque bouton est désactivé pendant l'enregistrement de l'étape précédente : on attend qu'elle soit faite,
+    // sinon, sous charge, le clic suivant tombe sur un bouton désactivé et se perd.
     for (const step of ONBOARDING_STEPS) {
-      await user.click(tab.getByRole('button', { name: `Marquer « ${step.title} » comme fait` }))
+      const name = `Marquer « ${step.title} » comme fait`
+      await user.click(tab.getByRole('button', { name }))
+      await waitFor(() => expect(tab.queryByRole('button', { name })).not.toBeInTheDocument(), { timeout: 5_000 })
     }
     expect(tab.getByRole('progressbar', { name: '4 étapes sur 4 terminées' })).toHaveAttribute('aria-valuenow', '4')
     expect(trackerOf(tab).getByRole('list', { name: 'Étapes de la demande' })).toHaveTextContent('Prise en main : terminé')

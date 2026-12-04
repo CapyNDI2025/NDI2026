@@ -21,7 +21,7 @@
 .welcome,
 .tiles {
   display: grid;
-  gap: 28px;
+  gap: 32px;
 }
 
 .page {
@@ -41,13 +41,39 @@
   }
 }
 
+/*
+ * PC : le titre à gauche, l'entrée (salut, action, comptes) à droite, pour que le bandeau ne dépasse pas l'écran.
+ * La marge haute de l'entrée laisse la lune seule dans son coin.
+ */
+@media (min-width: 1100px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+    column-gap: 56px;
+  }
+
+  .hero > .kicker,
+  .horizon {
+    grid-column: 1 / -1;
+  }
+
+  .title {
+    grid-area: 2 / 1;
+  }
+
+  .welcome {
+    grid-area: 2 / 2;
+    align-self: end;
+    margin-top: 56px;
+  }
+}
+
 .hero {
   position: relative;
-  gap: 18px;
+  gap: 16px;
   overflow: hidden;
-  padding: clamp(16px, 5vw, 44px) clamp(16px, 5vw, 44px) 0;
+  padding: clamp(24px, 6vw, 56px) clamp(16px, 5vw, 56px) 0;
   border-radius: var(--cockpit-radius-lg, var(--radius-md));
-  background: radial-gradient(120% 90% at 85% 0%, var(--cockpit-night-soft, var(--namib-watch-bezel)), var(--c-night) 60%);
+  background: var(--c-night);
   color: var(--cockpit-on-dark, var(--namib-bg));
 }
 
@@ -57,8 +83,7 @@
   width: clamp(40px, 9vw, 72px);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, var(--namib-bg), var(--c-moon) 60%);
-  box-shadow: 0 0 48px 8px color-mix(in srgb, var(--c-moon) 35%, transparent);
+  background: var(--c-moon);
 }
 
 .kicker,
@@ -76,21 +101,32 @@
   color: var(--accent);
 }
 
+/* Le titre porte seul le bandeau : grand, serré, sans plaque ; un trait sarcelle court le rattache au sur-titre. */
 .title {
-  max-width: 21ch;
+  max-width: 18ch;
   margin: 0;
-  padding: 16px 20px;
-  border-radius: var(--c-radius);
-  background: var(--c-teal);
-  color: var(--c-night);
-  font-size: clamp(24px, 5.2vw, 40px);
-  line-height: 1.12;
+  color: var(--cockpit-on-dark, var(--namib-bg));
+  font-size: clamp(30px, 6.4vw, 60px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.04;
   text-wrap: balance;
 }
 
+.title::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin-top: 20px;
+  border-radius: 2px;
+  background: var(--c-teal);
+}
+
 .welcome {
-  gap: 6px;
-  max-width: 62ch;
+  gap: 8px;
+  max-width: 56ch;
+  line-height: 1.5;
 }
 
 .welcome p {
@@ -98,8 +134,10 @@
 }
 
 .greeting {
-  font-size: clamp(20px, 4vw, 26px);
+  font-size: clamp(19px, 3.4vw, 24px);
   font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
 }
 
 .cta {
@@ -108,34 +146,45 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  margin-top: 8px;
-  padding: 8px 20px;
+  margin-top: 16px;
+  padding: 8px 24px;
   border-radius: 999px;
   background: var(--c-moon);
   color: var(--c-night);
-  font-weight: 700;
+  font-weight: 800;
   text-decoration: none;
   transition: transform 160ms var(--ease-out);
 }
 
 .demoTitle {
-  padding-top: 8px;
+  padding-top: 16px;
+  color: var(--cockpit-sand, var(--namib-bg));
   font-size: 14px;
   font-weight: 700;
 }
 
+/* Les comptes en registre : sans puces, un filet par ligne, deux colonnes dès qu'il y a la place. */
 .demo {
-  margin: 4px 0 0;
-  padding-left: 20px;
+  margin: 0;
+  padding: 0;
+  columns: 2 15rem;
+  column-gap: 32px;
   font-size: 14px;
-  overflow-wrap: anywhere;
+  list-style: none;
+  overflow-wrap: break-word;
+}
+
+.demo li {
+  padding-block: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--cockpit-on-dark, var(--namib-bg)) 16%, transparent);
+  break-inside: avoid;
 }
 
 /* Le décor --cockpit-dunes, puis deux rangées de crêtes plus larges que l'horizon qui glissent en sens contraires. */
 .horizon {
   position: relative;
   height: clamp(72px, 14vw, 120px);
-  margin-inline: calc(-1 * clamp(16px, 5vw, 44px));
+  margin-inline: calc(-1 * clamp(16px, 5vw, 56px));
   overflow: hidden;
   background: var(--cockpit-dunes, linear-gradient(var(--c-moon), var(--pulse-dune)));
   mask-image: linear-gradient(transparent, var(--c-night) 40%);
@@ -156,40 +205,49 @@
   animation-direction: alternate-reverse;
 }
 
+/* Une page de carnet, pas une carte : texte droit, un seul filet dune, la signature en retrait. */
 .journal {
   display: grid;
   gap: 12px;
-  max-width: 70ch;
-  padding: clamp(18px, 4vw, 28px);
-  border-left: 6px solid var(--cockpit-dune, var(--pulse-dune));
-  border-radius: var(--c-radius);
-  background: var(--cockpit-cream, var(--pulse-clay));
-  color: var(--pulse-dune-dark);
-  font-size: clamp(16px, 2.4vw, 18px);
-  font-style: italic;
-  line-height: 1.65;
+  max-width: 64ch;
+  padding: 4px 0 4px clamp(16px, 3vw, 24px);
+  border-left: 3px solid var(--cockpit-dune, var(--pulse-dune));
+  color: var(--text);
+  font-size: clamp(17px, 2.2vw, 19px);
+  line-height: 1.6;
 }
 
 .journal > * {
   margin: 0;
 }
 
-.connected {
+.journal blockquote {
+  text-wrap: pretty;
+}
+
+.journal > p {
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.connected,
+.axes {
   display: grid;
   gap: 12px;
 }
 
 .tiles {
   grid-template-columns: minmax(0, 1fr);
-  grid-auto-flow: dense;
-  gap: 14px;
+  gap: 0 32px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 /*
- * Une colonne sur téléphone, deux sur tablette, trois sur PC. La tuile terminal prend toute la rangée pour que la
- * commande curl reste lisible en entier ; « dense » remonte la tuile suivante dans le trou qu'elle laisserait.
+ * Une colonne sur téléphone, deux sur tablette, trois sur PC. La tuile terminal, toujours dernière de la liste
+ * (welcome.ts), prend toute la rangée pour que la commande curl reste lisible en entier.
  */
 @media (min-width: 640px) {
   .tiles {
@@ -207,34 +265,46 @@
   }
 }
 
+/* Les axes sont des liens, pas des objets : des rangées à filet, sans ombre ni pastille. */
 .tile {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: 6px;
+  gap: 4px;
   height: 100%;
-  padding: 18px;
-  border-radius: var(--c-radius);
-  background: var(--surface);
+  box-sizing: border-box;
+  padding: 16px 0 24px;
+  border-top: 1px solid var(--border);
   color: var(--text);
   text-decoration: none;
-  box-shadow: var(--cockpit-shadow, var(--namib-shadow-card));
-  transition: transform 200ms var(--ease-out);
+  transition: transform 160ms var(--ease-out);
 }
 
-.tileIcon {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--c-teal);
-  color: var(--c-night);
+.tileTitle {
+  font-size: 17px;
+  line-height: 1.3;
+  transition: color 150ms ease;
 }
 
 .tileText {
   color: var(--text-muted);
   font-size: 14px;
+  line-height: 1.45;
+}
+
+/* Le terminal, lui, est un objet : une console nuit, seule carte de la rangée. */
+.wide .tile {
+  --text-muted: var(--cockpit-sand, var(--namib-bg));
+  --accent: var(--c-teal);
+
+  gap: 8px;
+  height: auto;
+  margin-block: 8px 24px;
+  padding: clamp(16px, 4vw, 28px);
+  border-top: 0;
+  border-radius: var(--c-radius);
+  background: var(--c-night);
+  color: var(--cockpit-on-dark, var(--namib-bg));
 }
 
 .command {
@@ -247,9 +317,9 @@
   flex: 1 1 160px;
   min-width: 0;
   padding: 8px 10px;
-  border: 0;
+  border: 1px solid color-mix(in srgb, var(--cockpit-on-dark, var(--namib-bg)) 20%, transparent);
   border-radius: var(--radius-sm);
-  background: var(--c-night);
+  background: color-mix(in srgb, var(--cockpit-on-dark, var(--namib-bg)) 6%, var(--c-night));
   color: var(--cockpit-on-dark, var(--namib-bg));
   font: 13px var(--font-mono);
 }
@@ -260,11 +330,11 @@
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  padding: 0 14px;
-  border: 0;
+  padding: 0 16px;
+  border: 1.5px solid var(--accent);
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--cockpit-on-dark, var(--namib-bg));
+  background: transparent;
+  color: var(--accent);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -272,7 +342,6 @@
 }
 
 .copyStatus {
-  min-height: 1.4em;
   color: var(--accent);
   font-size: 13px;
   font-weight: 700;
@@ -295,16 +364,15 @@
 @media (prefers-reduced-motion: no-preference) {
   .hero > *,
   .journal,
-  .connected,
-  .tiles > li {
-    animation: rise 520ms var(--ease-out) backwards;
+  .connected {
+    animation: rise 280ms var(--ease-out) backwards;
   }
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(8px);
   }
 }
 
@@ -314,16 +382,21 @@
   }
 }
 
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  a.tile:hover {
-    transform: translateY(-3px);
+@media (hover: hover) and (pointer: fine) {
+  a.tile:hover .tileTitle {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
 }
 
 .cta:active,
-.copy:active,
-a.tile:active {
+.copy:active {
   transform: scale(0.97);
+}
+
+a.tile:active {
+  transform: scale(0.98);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2,7 +2,7 @@
 
 ## Lien
 
-**https://pixelpostmortem-hq.tail2479d8.ts.net:10000/montre**, à ouvrir à côté de **https://pixelpostmortem-hq.tail2479d8.ts.net:10000/hq** (Star Command) dans un autre onglet du même navigateur.
+**https://ndi2026.picokeebs.fr/montre**, à ouvrir à côté de **https://ndi2026.picokeebs.fr/hq** (Star Command) dans un autre onglet du même navigateur.
 
 ## Texte de présentation (2 à 3 phrases)
 
@@ -17,7 +17,7 @@
 | **Où on la porte** | Au poignet de l'explorateur (sous-titre de l'écran : « Au poignet de Léa, jour 47 ») |
 | **Ce qu'elle mesure** | Pouls (BPM), hydratation (%), énergie (%), vigilance (%), mouvement (immobilité) et température de l'air (°C). Elle affiche aussi le cap |
 | **Pourquoi elle est utile au regard du sujet** | C'est l'axe 3 du sujet national, la **télé-assistance vie** : vérifier automatiquement l'activité et la vigilance de l'explorateur, avec le minimum d'intervention humaine, et prévenir le QG central « Star Command ». Seul et épuisé, l'explorateur ne surveille plus ses constantes : la montre le fait pour lui, lui dit quoi faire, et alerte le QG s'il ne répond plus |
-| **Lien avec le reste du site** | Ses valeurs alimentent le bandeau cockpit de `/voyage` et la vue Star Command de `/hq` ; les étapes d'effort de la journée de Léa ne se valident qu'avec des constantes revenues dans le vert |
+| **Lien avec le reste du site** | Ses valeurs alimentent le bandeau cockpit de `/voyage` et la vue Star Command de `/hq` ; les étapes d'effort de la journée de Léa ne se valident qu'avec des constantes revenues dans le vert. La carte « Ton voyage aujourd’hui » mène à `/voyage` et à la fiche de la montre partenaire sur `/decathlon` |
 
 ## Ce que montre `/montre`
 
@@ -26,8 +26,9 @@
 - **« Simuler un dépassement »** : un bouton principal au libellé exact « Simuler un dépassement » (il fait s'emballer le pouls, le cas le plus parlant pour le QG), puis un bouton par seuil, avec le seuil écrit dessous.
 - **« Alertes transmises au QG »** : les alertes envoyées à Star Command, avec leur heure (heure de Namibie) et la mention « simulée » si elles viennent du bouton.
 - **« Journal de la montre »** : les 6 derniers événements.
+- **« Ton voyage aujourd’hui »** (`TripStatsCard.tsx`) : jour, distance, étapes faites, poids du sac et prochaine étape, lus dans le même état que `/voyage`. Deux boutons : « Reprendre le parcours » (`/voyage`) et « Voir la fiche équipement partenaire » (`/decathlon?article=montre`, la Kiprun 900). Cette fiche renvoie à `/montre` par « Essayer la NamibPulse X1 en démo ».
 
-La page se met à jour seule, chaque seconde.
+La page se met à jour seule, chaque seconde. Le cadran est dans un boîtier, entouré de panneaux en fiche technique, avec un seul bouton plein. Sur téléphone, le panneau « Simuler un dépassement » suit le cadran.
 
 ## La simulation
 
@@ -50,7 +51,7 @@ Seuils définis dans `src/features/namib-pulse/vitals.ts` (`ALERT_THRESHOLDS`), 
 | « Coup de fatigue » | énergie sous 25 % | Alerte « Énergie critique (< 25 %) » : « Prenez une ration énergétique avant de poursuivre. » | Énergie à 45 % ou plus |
 | « Plus de mouvement » | 15 s sans bouger | Plein écran « Tout va bien ? » (« Immobilité détectée par NamibPulse X1 ») avec un compte à rebours de 15 s. On répond en glissant le doigt, pas d'un simple appui. Sans réponse : « SOS TRANSMIS AU QG » avec la position GPS | Glisser pour confirmer |
 
-Les mêmes réactions se produisent sans le bouton quand la simulation franchit un seuil d'elle-même. Les gestes qui ramènent dans le vert (respirer, boire, manger) sont sur `/voyage`, dans la journée de Léa. Le bip et la vibration accompagnent l'alerte si l'appareil le permet.
+Les mêmes réactions se produisent sans le bouton quand la simulation franchit un seuil d'elle-même. Les gestes qui ramènent dans le vert (respirer, boire, manger) sont sur `/voyage`, dans la journée de Léa. Le bip suit la préférence « Sons » du bandeau commun. Le bip et la vibration accompagnent l'alerte si l'appareil le permet.
 
 ## L'alerte transmise au QG en direct (PR #165)
 

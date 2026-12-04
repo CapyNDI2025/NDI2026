@@ -6,10 +6,7 @@ import { SATELLITE_TILE, type TileCopy } from './welcome.ts'
 export function TileBody({ tile }: { readonly tile: TileCopy }) {
   return (
     <>
-      <span className={styles.tileIcon}>
-        <tile.icon size={22} strokeWidth={1.75} aria-hidden="true" />
-      </span>
-      <strong>{tile.title}</strong>
+      <strong className={styles.tileTitle}>{tile.title}</strong>
       <span className={styles.tileText}>{tile.text}</span>
     </>
   )

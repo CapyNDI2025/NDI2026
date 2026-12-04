@@ -52,6 +52,7 @@ describe('App', () => {
     ['/acces', 'Accès expédition'],
     ['/decathlon', 'Équipement — Decathlon'],
     ['/log', 'Journal des déploiements'],
+    ['/oasis', 'Écran introuvable — NamibPulse'],
   ])('names the tab after the page on %s, without moving the scroll of a loaded page', (path, title) => {
     vi.stubGlobal('fetch', vi.fn<typeof fetch>(() => new Promise(() => undefined)))
     window.history.pushState({}, '', path)
@@ -124,6 +125,18 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1, name: /Star Command/ })).toBeInTheDocument()
     expect(document.title).toBe('Star Command — QG')
     expect(window.scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('answers an unknown address with the not-found screen, which leads back to the cockpit', async () => {
+    const user = userEvent.setup()
+    window.history.pushState({}, '', '/oasis')
+    render(<App />)
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Écran introuvable' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Retour au cockpit' }))
+
+    expect(window.location.pathname).toBe('/')
+    expect(document.title).toBe('Cockpit — NamibPulse')
   })
 
   it('renders the Decathlon smart description page on /decathlon', () => {

@@ -22,7 +22,7 @@ const ADVANCES: readonly { readonly label: string; readonly ms: number }[] = [
 export function DemoClock({ now, onAdvance, onReset, onResetDemo }: DemoClockProps) {
   const titleRef = useRef<HTMLHeadingElement>(null)
   return (
-    <section className={shared.panel}>
+    <section className={`${shared.panel} ${styles.panel}`}>
       <h2 className={shared.title} ref={titleRef} tabIndex={-1}>
         Horloge de démonstration
       </h2>

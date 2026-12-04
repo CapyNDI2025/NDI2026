@@ -18,7 +18,7 @@ describe('TripStatsCard', () => {
     const value = (term: string): string | null => within(card).getByText(term).nextElementSibling?.textContent ?? null
     expect(value('Jour')).toBe('47')
     expect(value('Distance')).toBe('3,6 km')
-    expect(value('Étapes faites')).toBe('2 sur 6')
+    expect(value('Étapes validées')).toBe('2 sur 6')
     expect(value('Poids du sac')).toBe('4 kg sur 10 kg')
     expect(value('Prochaine étape')).toBe('Dune Est')
   })

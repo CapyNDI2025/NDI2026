@@ -6,14 +6,16 @@ Le parcours est sur la route `/acces` de NamibPulse.
 
 | Environnement | Lien | Remarque |
 |---|---|---|
-| **En ligne (public)** | **https://pixelpostmortem-hq.tail2479d8.ts.net:10000/acces** | Tailscale Funnel en HTTPS, dernière version de `main` déployée |
+| **En ligne (public)** | **https://ndi2026.picokeebs.fr/acces** | Production (VPS de l'équipe), en HTTPS |
 | En local | http://localhost:5173/acces | `docker compose up` |
 
-Le compte choisi sur `/acces` vaut pour tout l'onglet (session propre à l'onglet, `session.ts`) : la barre commune des autres écrans (`/`, `/voyage`, `/montre`, `/hq`, `/decathlon`) affiche qui est connecté. Les mêmes dossiers sont lisibles en terminal (`curl -sL https://pixelpostmortem-hq.tail2479d8.ts.net:10000/equipe`), et un dossier créé en terminal (`POST /nouveau`, validé aussitôt au nom du QG) ou une décision prise en terminal (`POST /aventurier/<n>`) passe par le même service serveur et arrive sur `/acces` sans recharger, par le flux SSE : voir [curl-moi-ca.md](curl-moi-ca.md).
+Le compte choisi sur `/acces` vaut pour tout l'onglet (session propre à l'onglet, `session.ts`) : la barre commune des autres écrans (`/`, `/voyage`, `/montre`, `/hq`, `/decathlon`) affiche qui est connecté. Les mêmes dossiers sont lisibles en terminal (`curl -sL https://ndi2026.picokeebs.fr/equipe`), et un dossier créé en terminal (`POST /nouveau`, validé aussitôt au nom du QG) ou une décision prise en terminal (`POST /aventurier/<n>`) passe par le même service serveur et arrive sur `/acces` sans recharger, par le flux SSE : voir [curl-moi-ca.md](curl-moi-ca.md). Les comptes sont communs : un perso créé en curl reçoit un identifiant (par exemple `ada.lovelace`), affiché par le terminal, qui sert à se connecter sur `/acces`. L'écran de connexion et la file du QG le signalent « créé depuis le terminal ».
 
 **Vidéo de démonstration** : enregistrée, 1 min 33 s, écran partagé entre le membre et le QG. Elle est téléversée dans le formulaire de rendu et n'est pas versionnée dans le dépôt. Son déroulé suit le [scénario de vidéo](#scénario-de-vidéo-2-minutes-maximum) ci-dessous.
 
 La connexion se fait sans mot de passe : on choisit son identité sur l'écran « Connexion ». Aucun secret n'est impliqué.
+
+`/acces` est fait de panneaux à plat. Les comptes de démo forment une liste à filets, le tableau de bord du QG tient en un seul relevé, et les animations durent moins de 300 ms.
 
 | Rôle | Compte | Identifiant | État de départ |
 |---|---|---|---|
@@ -159,7 +161,7 @@ Les boutons de l'horloge sont « +1 heure », « +1 jour » et « +3 jours » (`
 | Tests du serveur | Dépôt SQLite, routes REST, service, y compris le refus d'une base corrompue | `server/lifecycle/repository.test.ts`, `routes.test.ts`, `service.test.ts` |
 | Test d'intégration par HTTP | Parcours complet sur le vrai serveur : demande, prise en charge, pause et reprise, activation, fermeture programmée, rappel, fermeture, puis réinitialisation de la démo par l'admin | `server/lifecycle/flow.test.ts` |
 | Parcours complets par l'interface | Trois scénarios sur `/acces` (jsdom, deux onglets) : demande en 3 étapes, pause avec motif, reprise, validation, prise en main ; refus avec motif lu à la reconnexion ; fermeture programmée avec rappel et fermeture en direct, puis annulation. Ils sont stabilisés pour une machine chargée : saisie par collage (`pasteInto`), `userEvent.setup({ delay: null })` et délai local de 15 s sur les parcours les plus longs | `journey.test.tsx`, `journey-closure.test.tsx`, `src/test/journey-steps.ts` |
-| Journal des déploiements | La page `/log` liste chaque merge sur `main`, avec son type, sa PR et la mention « En ligne » pour la révision déployée. La CI exporte l'historique dans `public/changelog.json` à chaque déploiement | `src/features/changelog/`, `.github/workflows/deploy.yml` |
+| Journal des déploiements | La page `/log`, réservée à l'administration du QG, liste chaque merge sur `main`, avec son type, sa PR et la mention « En ligne » pour la révision déployée. La CI exporte l'historique dans `public/changelog.json` à chaque déploiement | `src/features/changelog/`, `.github/workflows/deploy.yml` |
 | Couverture | 100 % des instructions (1233/1233), branches (569/569), fonctions (475/475) et lignes (1099/1099) sur `src/features/account-lifecycle/` et `server/lifecycle/` | Commandes ci-dessous |
 
 Mesures faites dans Docker, sur cette branche d'`origin/main` (commit `3da3272`), avec Vitest et le fournisseur v8 :

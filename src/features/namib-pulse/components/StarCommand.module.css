@@ -1,25 +1,27 @@
 /*
- * Star Command (/hq) au langage du cockpit : fond sable, bloc titre comme l'accueil, cartes crème arrondies.
- * La montre garde son cadran nuit ; les états (nominal, alerte, SOS) gardent leurs paires --namib-*-bg/-ink (AA).
+ * Star Command (/hq) : une salle de contrôle, pas un mur de cartes. Un seul instrument plein (la télémétrie,
+ * écran nuit de la montre) ; les autres panneaux sont des relevés à plat, séparés par un filet nuit.
+ * Échelle d'espacement : 4, 8, 12, 16, 24, 32. Les états gardent leurs paires --namib-*-bg/-ink (AA).
  */
 .page {
   flex: 1;
   width: 100%;
   box-sizing: border-box;
-  padding: clamp(16px, 4vw, 32px) 16px 40px;
+  padding: clamp(16px, 4vw, 32px) 16px 48px;
   background-color: color-mix(in srgb, var(--cockpit-sand) 30%, var(--namib-bg));
   color: var(--cockpit-ink);
   --font-body: var(--cockpit-font);
   --font-display: var(--cockpit-font);
   font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
 }
 
-/* Une grille : 1 colonne sur téléphone, 2 sur tablette, 3 sur PC, plafonnée à une largeur lisible. */
+/* 1 colonne sur téléphone, 2 sur tablette, 3 sur PC : l'instrument prend 2 colonnes et 2 rangées. */
 .inner {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(16px, 2vw, 24px);
-  max-width: 1280px;
+  gap: 32px 24px;
+  max-width: 1200px;
   margin: 0 auto;
 }
 
@@ -40,11 +42,27 @@
   .inner {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .instrument,
+  .log {
+    grid-column: 1 / -1;
+  }
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 1100px) {
   .inner {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: row dense;
+  }
+
+  .instrument {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+
+  /* Le journal rejoint la colonne de relevés à droite ; l'équipe remonte à gauche sous l'instrument. */
+  .log {
+    grid-column: 3;
   }
 
   .team {
@@ -52,19 +70,19 @@
   }
 }
 
-/* Bloc titre : sur-titre de l'axe du sujet, titre, phrase d'intro. */
+/* Bloc titre : sur-titre, titre affirmé, une phrase d'intro à longueur de ligne lisible. */
 .header {
   display: grid;
   gap: 8px;
-  max-width: 68ch;
 }
 
 .kicker,
 .cardTitle {
   margin: 0;
   color: var(--cockpit-teal-ink);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
+  line-height: 1.3;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -72,77 +90,107 @@
 .title {
   margin: 0;
   color: var(--cockpit-night);
-  font-size: clamp(26px, 5vw, 38px);
-  line-height: 1.12;
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
 .intro {
+  max-width: 62ch;
   margin: 0;
   color: var(--cockpit-ink-soft);
-  font-size: clamp(16px, 2.2vw, 18px);
-  line-height: 1.5;
+  font-size: clamp(16px, 2vw, 18px);
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
-/* Une famille de cartes : crème, arrondie, ombre douce, bordure fine. */
+/* Panneau de relevé : à plat sur la page, un filet nuit en tête, pas d'ombre ni de carte. */
 .card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   box-sizing: border-box;
-  padding: clamp(16px, 3vw, 24px);
-  border: 1px solid color-mix(in srgb, var(--cockpit-ink) 12%, transparent);
-  border-radius: var(--cockpit-radius-lg);
-  background-color: var(--cockpit-cream);
+  padding-top: 12px;
+  border-top: 2px solid var(--cockpit-night);
   color: var(--cockpit-ink);
-  box-shadow: var(--cockpit-shadow);
 }
 
 .card > :is(p, span, strong) {
   margin: 0;
 }
 
-/* Le cadran de la montre reste une montre : écran nuit, chiffres LCD. */
-.watchScreen {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px;
-  border-radius: var(--cockpit-radius);
+/* L'instrument : le seul bloc plein de l'écran, l'écran nuit de la montre. */
+.instrument {
+  gap: 16px;
+  padding: clamp(16px, 3vw, 24px);
+  border-top: 0;
+  border-radius: var(--cockpit-radius-lg);
   background-color: var(--cockpit-night);
   color: var(--cockpit-on-dark);
+}
+
+.instrument .cardTitle {
+  color: var(--cockpit-teal);
+}
+
+.watchScreen {
+  display: grid;
+  gap: 16px;
 }
 
 .screenTop {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 
 .bigBpm {
-  font-family: var(--font-mono);
-  font-size: clamp(28px, 6vw, 36px);
-  font-weight: 700;
+  font-size: clamp(40px, 8vw, 64px);
+  font-weight: 800;
   line-height: 1;
+  letter-spacing: -0.02em;
 }
 
+/* Constantes : libellé en capitales, valeur en chiffres tabulaires alignés, colonnes égales. */
 .metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
-  gap: 8px 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
+  gap: 16px 24px;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--cockpit-on-dark) 22%, transparent);
 }
 
+.metrics dt {
+  color: color-mix(in srgb, var(--cockpit-on-dark) 72%, var(--cockpit-night));
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.metrics dd {
+  margin: 4px 0 0;
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* Voyant d'état : rectangle franc à bord fin, comme un voyant de pupitre. */
 .state {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
-  border: 2px solid;
-  border-radius: 999px;
+  padding: 4px 8px;
+  border: 1px solid;
+  border-radius: 4px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
+  letter-spacing: 0.06em;
 }
 
 .stateOk {
@@ -157,16 +205,51 @@
   color: var(--namib-red-ink);
 }
 
-.lead {
-  font-weight: 700;
+/* Position : une ligne par relevé, filet fin, chiffres tabulaires. */
+.readout {
+  gap: 0;
 }
 
+.readout > :is(span, strong) {
+  padding: 8px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--cockpit-ink) 12%, transparent);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.readout > .cardTitle {
+  padding-bottom: 4px;
+}
+
+.lead {
+  color: var(--cockpit-night);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+/* Journal : lignes denses à police mono, la plus récente en haut ; l'alerte reprend sa paire rouge. */
 .events {
   display: grid;
-  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
   color: var(--cockpit-ink-soft);
-  font-size: 14px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.events li {
+  padding: 8px 0 8px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--cockpit-ink) 12%, transparent);
+  border-left: 2px solid transparent;
+}
+
+.events li:first-child {
+  color: var(--cockpit-ink);
+}
+
+.events li:is([data-severity='warning'], [data-severity='critical']) {
+  border-left-color: var(--namib-red-dark);
+  color: var(--namib-red-ink);
 }

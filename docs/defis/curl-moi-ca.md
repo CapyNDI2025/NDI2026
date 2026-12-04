@@ -3,12 +3,12 @@
 ## La commande du jury
 
 ```
-curl -sL --max-time 10 https://pixelpostmortem-hq.tail2479d8.ts.net:10000/
+curl -sL --max-time 10 https://ndi2026.picokeebs.fr/
 ```
 
 C'est NamibPulse, le même site que dans le navigateur, servi par le même serveur Node et avec les mêmes données. Seul le client change. Dans l'histoire du site, c'est la **liaison satellite bas débit** : le cockpit de l'expédition en texte, pour un terminal au milieu du désert.
 
-> **Version décrite.** Cette page décrit le terminal de `main` depuis la fusion de la PR #168 (`feat/terminal-cockpit-coherence`), le 4/12 vers 05 h 30. Cette PR apporte l'écran fixe par défaut, `?anime`, `?nocolor`, le nom NAMIBPULSE, les alias `/hq` et `/acces` et la route `GET /api/game/board`. Avant elle, l'accueil s'appelait « NAMIB FLOW » et l'animation était servie par défaut (`?fixe` pour l'écran fixe). Pour connaître la version en ligne : `curl -s https://pixelpostmortem-hq.tail2479d8.ts.net:10000/api/health` renvoie sa `revision`.
+> **Version décrite.** Cette page décrit le terminal de `main`, PR #191 comprise (un même identifiant de compte en curl et sur `/acces`). La PR #168 (`feat/terminal-cockpit-coherence`, 4/12 vers 05 h 30) a apporté l'écran fixe par défaut, `?anime`, `?nocolor`, le nom NAMIBPULSE, les alias `/hq` et `/acces` et la route `GET /api/game/board`. Avant elle, l'accueil s'appelait « NAMIB FLOW » et l'animation était servie par défaut (`?fixe` pour l'écran fixe). Pour connaître la version en ligne : `curl -s https://ndi2026.picokeebs.fr/api/health` renvoie sa `revision`.
 
 ## Comment le serveur reconnaît un terminal
 
@@ -19,14 +19,21 @@ C'est NamibPulse, le même site que dans le navigateur, servi par le même serve
 - la réponse est en `text/plain; charset=utf-8`, avec `Vary: Accept, User-Agent` ;
 - l'API (`/api/…`), `/healthz` et les fichiers (un point dans le dernier segment) restent toujours au site.
 
-Les commandes affichées à l'écran reprennent l'adresse par laquelle on est venu (`siteUrl`, en-têtes `Host` et `X-Forwarded-Proto`). Un hôte suspect ou de plus de 42 caractères est ignoré. L'adresse publique fait exactement 42 caractères, port compris, et la plus longue commande tient encore sur 80 colonnes sans couper l'URL.
+Les commandes affichées à l'écran reprennent l'adresse par laquelle on est venu (`siteUrl`, en-têtes `Host` et `X-Forwarded-Proto`). Un hôte suspect ou de plus de 42 caractères, port compris, est ignoré : la plus longue commande tient alors sur 80 colonnes sans couper l'URL. L'adresse de production, `ndi2026.picokeebs.fr`, en fait 20.
 
 ## Palier 1 : l'accueil
 
-`curl -sL https://pixelpostmortem-hq.tail2479d8.ts.net:10000/` (`server/terminal/home.ts`) affiche, sans aucune balise HTML :
+`curl -sL https://ndi2026.picokeebs.fr/` (`server/terminal/home.ts`) affiche, sans aucune balise HTML :
 
 - le nom de l'application, **NAMIBPULSE**, dans un cadre sarcelle, avec le sous-titre « Liaison satellite bas débit » ;
-- le propos en quatre lignes courtes : « Léa Martin traverse le Namib : jour 47 sur sa montre NamibPulse X1, le robot-mule QrX16 à ses côtés. Le QG Star Command veille sur elle. » ;
+- le propos en trois lignes :
+
+  ```
+  Léa Martin traverse le Namib, jour 47,
+  montre NamibPulse X1, robot-mule QrX16.
+  Le QG Star Command veille sur elle.
+  ```
+
 - **QG EN DIRECT** : le nombre de dossiers, d'actifs, d'attentes et de pauses, lus dans l'état partagé avec `/acces` ;
 - « Comment jouer » en 6 lignes, puis la commande « Créer son perso » ;
 - « Le même cockpit dans un navigateur » : `/montre`, `/hq` et `/acces`, avec les prénoms des comptes de démo ;
@@ -39,12 +46,12 @@ Chaque écran se termine par cette même liste de commandes (`commandsFooter` da
 | Commande | Écran | Contenu |
 |---|---|---|
 | `curl -sL …/` | Accueil | Présentation, QG en direct, commandes |
-| `curl -sL …/equipe` (alias `…/acces`) | Registre de l'expédition | Les membres de l'expédition : les mêmes comptes que `/acces` sur le site, avec leur statut |
+| `curl -sL …/equipe` (alias `…/acces`) | Registre de l'expédition | Les membres de l'expédition : les mêmes comptes que `/acces` sur le site, avec leur identifiant de compte (colonne « Compte »), leur statut, leur jour et leur étape |
 | `curl -sL …/qg` (alias `…/hq`) | Salle du QG | Imprévus en cours, classement des aventuriers, interventions possibles |
-| `curl -sL …/aventurier/1` | Fiche de l'aventurier n°1 (Léa Martin dans la démo) | Dossier, suivi de la demande, historique, décisions du QG possibles selon le statut. Pour Léa, un rappel précise qu'elle vit son jour 47 sur sa montre (`/montre`) et que sa partie d'entraînement repart du jour 1 |
+| `curl -sL …/aventurier/1` | Fiche de l'aventurier n°1 (Léa Martin dans la démo) | Dossier, ligne « Compte » (l'identifiant à utiliser sur `/acces`), suivi de la demande, historique, décisions du QG possibles selon le statut. Pour Léa, un rappel précise qu'elle vit son jour 47 sur sa montre (`/montre`) et que sa partie d'entraînement repart du jour 1 |
 | `curl -sL …/aventurier/1/journee` | Journée de l'aventurier n°1 | Jour en cours, constantes, imprévu éventuel, « Que faire maintenant » (commandes prêtes), derniers événements |
 
-`…` vaut `https://pixelpostmortem-hq.tail2479d8.ts.net:10000`. Un chemin inconnu répond 404 avec « Écran inconnu » et la liste des commandes. Une méthode autre que GET, HEAD ou un POST prévu répond 405. Les aventuriers sont numérotés dans l'ordre d'arrivée des comptes (`dossiers.ts`).
+`…` vaut `https://ndi2026.picokeebs.fr`. Un chemin inconnu répond 404 avec « Écran inconnu » et la liste des commandes. Une méthode autre que GET, HEAD ou un POST prévu répond 405. Les aventuriers sont numérotés dans l'ordre d'arrivée des comptes (`dossiers.ts`).
 
 ## Palier 3 : l'interaction (écritures POST)
 
@@ -52,14 +59,14 @@ Toutes les écritures passent par `server/terminal/post.ts`, puis par le même `
 
 | Commande | Effet | Côté web |
 |---|---|---|
-| `curl -sL -d "nom=Ada Lovelace&role=science&jours=7" …/nouveau` | Crée un perso : dépose une demande d'accès, la fait examiner puis valider au nom de l'administration du QG, et crée sa partie au jour 1. Réponse 201 : « Perso créé : aventurier n°N, validé par le QG. » | Le compte apparaît sur `/acces` sans recharger ; sur `/hq`, il rejoint la carte « L'équipe de l'expédition » et le panneau « Liaison satellite bas débit » (« Aventuriers en liaison ») |
+| `curl -sL -d "nom=Ada Lovelace&role=science&jours=7" …/nouveau` | Crée un perso : dépose une demande d'accès, la fait examiner puis valider au nom de l'administration du QG, et crée sa partie au jour 1. Réponse 201 : « Perso créé : aventurier n°N, validé par le QG. » puis « Compte ada.lovelace : le même pour se connecter sur le site. » | Le compte apparaît sur `/acces` sans recharger, avec la mention « créé depuis le terminal », et on peut s'y connecter ; sur `/hq`, il rejoint la carte « L'équipe de l'expédition » et le panneau « Liaison satellite bas débit » (« Aventuriers en liaison ») |
 | `curl -sL -d "action=valider" …/aventurier/<n>` | Décision du QG sur un dossier : `examiner`, `valider`, `pause`, `reprendre`, `refuser`. `pause` et `refuser` exigent `&motif=…`. Une décision impossible au statut actuel répond 409 | Le statut change sur `/acces`, côté membre comme côté QG |
-| `curl -sL -d "action=valider" …/aventurier/<n>/journee` | Joue la journée : la journée affiche les commandes possibles (`action=sante&fatigue=…&hydratation=…`, `action=cocher&objet=tout`, `action=sortie&profil=reco`, `action=avancer`, `action=dormir`…) | Le jour, le score et l'imprévu en cours s'affichent sur `/hq`, dans « Aventuriers en liaison » (lu sur `GET /api/game/board`) |
+| `curl -sL -d "action=sante&fatigue=frais&hydratation=bonne" …/aventurier/<n>/journee` | Joue la journée. La première étape est le bilan santé : `fatigue=frais\|fatigue\|epuise`, `hydratation=bonne\|moyenne\|faible`. Une valeur hors liste, par exemple `fatigue=2`, répond 400 avec la syntaxe attendue. Puis `action=valider`. L'écran « Que faire maintenant » donne à chaque étape les commandes possibles (`action=cocher&objet=tout`, `action=sortie&profil=reco`, `action=avancer`, `action=dormir`…) | Le jour, le score et l'imprévu en cours s'affichent sur `/hq`, dans « Aventuriers en liaison » (lu sur `GET /api/game/board`) |
 | `curl -sL -d "action=ravitailler&aventurier=1" …/qg` | Intervention du QG sur une partie (`ravitailler` ou `helico`) | Visible au terminal sur `/qg` |
 
 Paramètres de `/nouveau` : `role=exploration|medecine|logistique|science`, `jours=3` à `30` (7 par défaut). Le nom est nettoyé (caractères de contrôle, emoji et caractères à double largeur retirés) et limité à 40 caractères, pour ne jamais casser les 80 colonnes.
 
-Vérification faite le 4/12 vers 05 h sur un serveur local construit depuis `main` (avant #168) : après `POST /nouveau`, l'état partagé (`/api/lifecycle/state`) passe de 3 à 4 comptes, et le nouveau compte est actif. Nous n'avons volontairement fait aucune écriture sur l'instance publique avant le passage du jury.
+Vérification faite le 4/12 vers 07 h sur un serveur local lancé depuis `main` : `POST /nouveau` répond 201 et crée `ada.lovelace`, actif, n°4 dans `/equipe`. Sur sa journée, `fatigue=frais&hydratation=bonne` répond 200 et `fatigue=2` répond 400. La production n'a été lue qu'en GET (`/`, `/equipe`, `/qg`, `/aventurier/1`).
 
 **Visibilité web** : ce que fait un POST se voit à la fois sur `/acces` et sur `/hq`.
 
@@ -83,7 +90,7 @@ Vérification faite le 4/12 vers 05 h sur un serveur local construit depuis `mai
 | Moins de 10 s | Écran fixe immédiat ; l'animation dure 1,5 s |
 | Pas d'authentification | Tous les écrans sont publics ; les décisions du terminal sont prises au nom de l'administration du QG |
 | UTF-8, pas de HTML | `text/plain; charset=utf-8` |
-| En ligne jusqu'au 11 décembre | Instance publique (Tailscale Funnel) déployée depuis `main` |
+| En ligne jusqu'au 11 décembre | Instance de production (VPS de l'équipe) déployée depuis `main` |
 | Lien avec le sujet national | Le terminal est la liaison satellite de l'explorateur : mêmes comptes, même QG Star Command, même robot QrX16, journée en 6 étapes comme `/voyage` |
 
 ## Code et tests

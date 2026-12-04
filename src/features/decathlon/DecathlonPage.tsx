@@ -1,16 +1,21 @@
 import { useState, type ReactElement } from 'react'
 import { AppShell } from '../../components/AppShell.tsx'
+import { ComfortScope } from '../comfort/ComfortScope.tsx'
+import { ComfortToggle } from '../comfort/ComfortToggle.tsx'
+import { useComfortMode } from '../comfort/useComfortMode.ts'
 import { simplifyForAge, simplifyTextWithAI } from './aiSimplifier.ts'
 import { DECATHLON_CATALOG } from './catalog.ts'
 import { DecathlonToolbar, ProductVisual } from './DecathlonControls.tsx'
 import { ProductMainCard, SecondaryModules, type ResolvedSelection } from './DecathlonModules.tsx'
-import { initialArticle } from './gearLink.ts'
+import { initialArticle, rememberArticle } from './gearLink.ts'
 import { WatchDemoLink } from './WatchDemoLink.tsx'
+import { ExpeditionLinkCard } from './ExpeditionLinkCard.tsx'
 import {
   buildAdaptedCopy,
   buildVisualTheme,
   filterCatalog,
   recommendBikeSize,
+  recommendedSkuIndex,
   type ExpertiseLevel,
   type ProductId,
   type ReadingMode,
@@ -33,14 +38,17 @@ const WEAR_LABELS: Readonly<Record<WearZone, string>> = {
   back: 'Portage Dos · Silhouette verticale',
 }
 
+/** `skuIndex` à `null` : la taille du guide (`heightCm`) pour un article technique, sinon la première, tant que rien n'est choisi. */
 function resolveSelection(
   productId: ProductId,
   modelIndex: number,
-  skuIndex: number,
+  skuIndex: number | null,
+  heightCm: number,
 ): ResolvedSelection | null {
   const product = DECATHLON_CATALOG.find((item) => item.id === productId) ?? DECATHLON_CATALOG[0]
   const model = product?.models[modelIndex] ?? product?.models[0]
-  const sku = model?.skus[skuIndex] ?? model?.skus[0]
+  const skus = model?.skus ?? []
+  const sku = skus[skuIndex ?? recommendedSkuIndex(product, skus, heightCm)] ?? skus[0]
   if (!product || !model || !sku) return null
   return { product, model, sku }
 }
@@ -62,7 +70,7 @@ export function DecathlonPage(): ReactElement {
   const [level, setLevel] = useState<ExpertiseLevel>('expert')
   const [readingMode, setReadingMode] = useState<ReadingMode>('standard')
   const [modelIndex, setModelIndex] = useState(0)
-  const [skuIndex, setSkuIndex] = useState(0)
+  const [skuIndex, setSkuIndex] = useState<number | null>(null)
   const [packCount, setPackCount] = useState(1)
   const [heightCm, setHeightCm] = useState(176)
   const [activeSpecId, setActiveSpecId] = useState('transmission')
@@ -70,9 +78,10 @@ export function DecathlonPage(): ReactElement {
   const [simplifiedPitch, setSimplifiedPitch] = useState<string | null>(null)
   const [isSimplifying, setIsSimplifying] = useState(false)
   const typography = useTypography()
+  const comfort = useComfortMode()
 
   const visibleProducts = filterCatalog(DECATHLON_CATALOG, searchQuery)
-  const selection = resolveSelection(productId, modelIndex, skuIndex)
+  const selection = resolveSelection(productId, modelIndex, skuIndex, heightCm)
   if (!selection) {
     return <p>Catalogue indisponible.</p>
   }
@@ -90,8 +99,9 @@ export function DecathlonPage(): ReactElement {
 
   const handleSelectProduct = (nextId: ProductId): void => {
     setProductId(nextId)
+    rememberArticle(nextId)
     setModelIndex(0)
-    setSkuIndex(0)
+    setSkuIndex(null)
     setPackCount(1)
     resetSimplification()
   }
@@ -120,98 +130,101 @@ export function DecathlonPage(): ReactElement {
   }
 
   return (
-    <AppShell current="equipement">
-      <section
-        className={styles.page}
-        data-testid="decathlon-view"
-        data-theme="light"
-        data-layout={product.kind}
-        data-reading-mode={readingMode}
-        data-expertise={level}
-        data-wear-zone={theme.wearZone}
-        data-shape={theme.shapeProfile}
-        data-media-placement={theme.mediaPlacement}
-        data-surface-mood={theme.surfaceMood}
-        data-simplify-step={simplifyStep}
-        style={typography.style}
-      >
-        <PartnerHeader />
-        <PackOriginBanner />
-        <DecathlonToolbar
-          productId={product.id}
-          visibleProducts={visibleProducts}
-          searchQuery={searchQuery}
-          level={level}
-          readingMode={readingMode}
-          onSearchChange={setSearchQuery}
-          onSelectProduct={handleSelectProduct}
-          onSelectLevel={handleSelectLevel}
-          onToggleReading={() => setReadingMode((prev) => (prev === 'standard' ? 'easy' : 'standard'))}
-          onSpeak={() => speakText(`${t(product.name)}. ${displayedText}`)}
-          t={t}
-        />
-        <TypographyControls typography={typography} />
-
-        <div className={styles.banner}>
-          <span className={styles.badge}>{t(`Expédition Namib · ${WEAR_LABELS[theme.wearZone]}`)}</span>
-          <span>
-            {t(
-              `Coloris ${model.colorLabel} · Profil ${level === 'debutant' ? 'Débutant' : 'Expert'} · Lecture ${readingMode === 'easy' ? 'épurée' : 'standard'}`,
-            )}
-          </span>
-        </div>
-
-        <div className={styles.stageGrid}>
-          <div className={`${styles.card} ${styles.mediaArea}`}>
-            <ProductVisual product={product} model={model} t={t} />
-          </div>
-
-          <div className={styles.detailsArea}>
-            <ProductMainCard
-              selection={selection}
-              level={level}
-              readingMode={readingMode}
-              modelIndex={modelIndex}
-              skuIndex={skuIndex}
-              packCount={packCount}
-              heightCm={heightCm}
-              displayedText={displayedText}
-              simplifyStep={simplifyStep}
-              isSimplifying={isSimplifying}
-              onSelectModel={(idx) => {
-                setModelIndex(idx)
-                setSkuIndex(0)
-              }}
-              onSelectSku={setSkuIndex}
-              onSelectPack={setPackCount}
-              onChangeHeight={handleHeightChange}
-              onSimplify={() => {
-                void handleSimplify()
-              }}
-              onResetSimplify={resetSimplification}
-              t={t}
-            />
-            <WatchDemoLink productId={product.id} />
-          </div>
-        </div>
-
-        {readingMode === 'standard' ? (
-          <SecondaryModules
-            product={product}
-            model={model}
+    <AppShell current="equipement" headerActions={<ComfortToggle enabled={comfort.enabled} onToggle={comfort.toggle} />}>
+      <ComfortScope enabled={comfort.enabled}>
+        <section
+          className={styles.page}
+          data-testid="decathlon-view"
+          data-theme="light"
+          data-layout={product.kind}
+          data-reading-mode={readingMode}
+          data-expertise={level}
+          data-wear-zone={theme.wearZone}
+          data-shape={theme.shapeProfile}
+          data-media-placement={theme.mediaPlacement}
+          data-surface-mood={theme.surfaceMood}
+          data-simplify-step={simplifyStep}
+          style={typography.style}
+        >
+          <PartnerHeader />
+          <PackOriginBanner />
+          <DecathlonToolbar
+            productId={product.id}
+            visibleProducts={visibleProducts}
+            searchQuery={searchQuery}
             level={level}
-            activeSpecId={activeSpecId}
-            onSelectSpec={setActiveSpecId}
+            readingMode={readingMode}
+            onSearchChange={setSearchQuery}
+            onSelectProduct={handleSelectProduct}
+            onSelectLevel={handleSelectLevel}
+            onToggleReading={() => setReadingMode((prev) => (prev === 'standard' ? 'easy' : 'standard'))}
+            onSpeak={() => speakText(`${t(product.name)}. ${displayedText}`)}
             t={t}
           />
-        ) : null}
-        {readingMode === 'standard' ? (
-          <>
-            <GravelGeometry product={product} selectedSize={selection.sku.size} t={t} />
-            <SecondLifePanel productId={product.id} t={t} />
-          </>
-        ) : null}
-      </section>
+          <TypographyControls typography={typography} />
+
+          <div className={styles.banner}>
+            <span className={styles.badge}>{t(`Expédition Namib · ${WEAR_LABELS[theme.wearZone]}`)}</span>
+            <span>
+              {t(
+                `Coloris ${model.colorLabel} · Profil ${level === 'debutant' ? 'Débutant' : 'Expert'} · Lecture ${readingMode === 'easy' ? 'épurée' : 'standard'}`,
+              )}
+            </span>
+          </div>
+
+          <div className={styles.stageGrid}>
+            <div className={`${styles.card} ${styles.mediaArea}`}>
+              <ProductVisual product={product} model={model} t={t} />
+            </div>
+
+            <div className={styles.detailsArea}>
+              <ProductMainCard
+                selection={selection}
+                level={level}
+                readingMode={readingMode}
+                modelIndex={modelIndex}
+                skuIndex={model.skus.indexOf(selection.sku)}
+                packCount={packCount}
+                heightCm={heightCm}
+                displayedText={displayedText}
+                simplifyStep={simplifyStep}
+                isSimplifying={isSimplifying}
+                onSelectModel={(idx) => {
+                  setModelIndex(idx)
+                  setSkuIndex(null)
+                }}
+                onSelectSku={setSkuIndex}
+                onSelectPack={setPackCount}
+                onChangeHeight={handleHeightChange}
+                onSimplify={() => {
+                  void handleSimplify()
+                }}
+                onResetSimplify={resetSimplification}
+                t={t}
+              />
+              <WatchDemoLink productId={product.id} />
+              <ExpeditionLinkCard productId={product.id} />
+            </div>
+          </div>
+
+          {readingMode === 'standard' ? (
+            <SecondaryModules
+              product={product}
+              model={model}
+              level={level}
+              activeSpecId={activeSpecId}
+              onSelectSpec={setActiveSpecId}
+              t={t}
+            />
+          ) : null}
+          {readingMode === 'standard' ? (
+            <>
+              <GravelGeometry product={product} selectedSize={selection.sku.size} t={t} />
+              <SecondLifePanel productId={product.id} t={t} />
+            </>
+          ) : null}
+        </section>
+      </ComfortScope>
     </AppShell>
   )
 }

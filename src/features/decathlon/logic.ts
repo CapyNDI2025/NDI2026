@@ -1,4 +1,4 @@
-export type ProductId = 'chaussettes' | 'velo' | 'casque' | 'tente' | 'montre' | 'sac'
+export type ProductId = 'chaussettes' | 'velo' | 'casque' | 'tente' | 'montre' | 'sac' | 'toyota' | 'housse' | 'bracelet' | 'gourde'
 export type ProductKind = 'essential' | 'technical' | 'headgear' | 'shelter' | 'wearable' | 'backpack'
 export type ExpertiseLevel = 'debutant' | 'expert'
 export type ReadingMode = 'standard' | 'easy'
@@ -69,6 +69,8 @@ export interface DecathlonProduct {
   readonly expertPitch: string
   readonly easySummary: string
   readonly carbon?: CarbonBreakdown
+  /** Article inventé pour l'expédition : la fiche n'affiche ni prix ni note. */
+  readonly imaginary?: boolean
   readonly jargon: readonly JargonEntry[]
   readonly benefits: readonly ProductBenefit[]
   readonly specs: readonly ProductSpec[]
@@ -129,6 +131,16 @@ export function recommendBikeSize(heightCm: number): string {
   if (heightCm < 188) return 'L'
   if (heightCm < 195) return 'XL'
   return 'XXL'
+}
+
+/** Index of the size the guide advises for this height on a technical product; otherwise, or when missing, the first size. */
+export function recommendedSkuIndex(
+  product: DecathlonProduct | undefined,
+  skus: readonly ProductSku[],
+  heightCm: number,
+): number {
+  if (product?.kind !== 'technical') return 0
+  return Math.max(0, skus.findIndex((sku) => sku.size === recommendBikeSize(heightCm)))
 }
 
 export function computePackPrice(

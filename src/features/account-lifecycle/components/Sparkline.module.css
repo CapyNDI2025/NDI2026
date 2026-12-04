@@ -20,7 +20,7 @@
 /* Le tracé se dévoile de gauche à droite, comme le temps qui passe ; rien ne bouge sous mouvement réduit. */
 @media (prefers-reduced-motion: no-preference) {
   .sparkline {
-    animation: reveal 600ms var(--ease-out) both;
+    animation: reveal 300ms var(--ease-out) both;
   }
 }
 

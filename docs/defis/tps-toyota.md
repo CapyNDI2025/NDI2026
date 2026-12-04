@@ -7,8 +7,8 @@
 | Dépôt public | https://github.com/CapyNDI2025/NDI2026 |
 | Classement du défi (mis à jour toutes les 15 min) | https://haingue.github.io/nuitdelinfo2026/ |
 | Énoncé et barème | https://github.com/Haingue/nuitdelinfo2026 |
-| Produit livré | https://pixelpostmortem-hq.tail2479d8.ts.net:10000/ (NamibPulse, sujet national 2018) |
-| Ce que chaque merge a mis en ligne | https://pixelpostmortem-hq.tail2479d8.ts.net:10000/log |
+| Produit livré | https://ndi2026.picokeebs.fr/ (NamibPulse, sujet national 2018) |
+| Ce que chaque merge a mis en ligne | https://ndi2026.picokeebs.fr/log (compte admin : se connecter sur `/acces` comme Camille Durand) |
 
 L'évaluation est continue et automatique : chaque push sur `main` déclenche l'usine qualité du défi.
 
@@ -57,8 +57,8 @@ Règles de code tenues pour Sonar (voir [AGENTS.md](../../AGENTS.md)) : aucun `a
 ## Amélioration continue
 
 - [KAIZEN.md](../../KAIZEN.md) : le journal des itérations de la nuit, chacune décrite par un problème, une contre-mesure et une mesure.
-- `/log` : ce que chaque merge sur `main` a mis en ligne, avec la version actuellement déployée (`/api/health` renvoie la révision).
-- Livraison continue par tirage : l'instance publique déploie l'image `sha-<commit>` de `main` dès que la CI l'a publiée, et revient à la version précédente si la nouvelle n'est pas saine ([DEPLOY.md](../../DEPLOY.md)).
+- `/log` : une frise de ce que chaque merge sur `main` a mis en ligne, avec la version actuellement déployée (`/api/health` renvoie la révision). L'écran est réservé à l'administration du QG : se connecter d'abord sur `/acces` comme Camille Durand.
+- Livraison par tirage : à chaque push sur `main`, la CI publie l'image sur GHCR (`latest` et `sha-<commit>`). Sur le VPS de production, Watchtower vérifie toutes les 60 s s'il y a une nouvelle image et ne met à jour que le conteneur `ndi2026-web`. Il n'y a pas de retour arrière automatique. Quand le VPS est figé sur un tag `sha-<commit>`, il ne suit plus `main` tant qu'on n'a pas changé `IMAGE_NAME` : il peut donc avoir du retard. `GET /api/health` donne la révision en ligne (voir PR #194 et [DEPLOY.md](../../DEPLOY.md)).
 
 ## Lien avec le sujet
 

@@ -34,6 +34,7 @@ describe('DecathlonModules', () => {
 
     expect(screen.getByText('−15 %')).toBeInTheDocument()
     expect(screen.getByText(/Glossaire simplifié/i)).toBeInTheDocument()
+    expect(screen.getByText('★ 4,46/5 (137 avis)')).toBeInTheDocument()
 
     const socks = DECATHLON_CATALOG[0]!
     rerender(
@@ -93,6 +94,6 @@ describe('DecathlonModules', () => {
         t={identity}
       />,
     )
-    expect(screen.getByText(/Impact carbone : 1.45 kg CO₂e/i)).toBeInTheDocument()
+    expect(screen.getByText(/Impact carbone : 1,45 kg CO₂e/i)).toBeInTheDocument()
   })
 })
