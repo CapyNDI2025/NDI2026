@@ -86,7 +86,7 @@ export function decisionEntries(state: LifecycleState, account: Account, number:
 }
 
 /** `jours=` : durée de la mission en jours de jeu, de 3 à 30 (7 par défaut). `null` si hors bornes. */
-export function missionLength(form: URLSearchParams): number | null {
+function missionLength(form: URLSearchParams): number | null {
   const raw = form.get('jours') ?? String(DEFAULT_DAYS)
   if (!/^\d{1,2}$/.test(raw)) return null
   const days = Number(raw)

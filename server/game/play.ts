@@ -65,7 +65,7 @@ function parseSante(form: URLSearchParams): Parsed {
 
 function parseReparer(form: URLSearchParams): Parsed {
   const system = clean(form.get('systeme') ?? '').trim().slice(0, MAX_SYSTEM)
-  return system === '' ? { error: 'action=reparer&systeme=<id>' } : { kind: 'reparer', system }
+  return system === '' ? { error: 'action=reparer&systeme=solar (ou wind, qrx16, ch2019)' } : { kind: 'reparer', system }
 }
 
 const PARSERS: ReadonlyMap<string, (form: URLSearchParams) => Parsed> = new Map([
@@ -90,7 +90,7 @@ export function parseGameAction(form: URLSearchParams): Parsed {
 export function parseHqAction(form: URLSearchParams): { readonly action: HqAction; readonly number: string } | { readonly error: string } {
   const action = lookup(form, 'action', HQ_ACTIONS)
   const number = form.get('aventurier') ?? ''
-  if (action === undefined || !/^\d{1,4}$/.test(number)) return { error: 'action=ravitailler|helico&aventurier=<n>' }
+  if (action === undefined || !/^\d{1,4}$/.test(number)) return { error: 'action=ravitailler&aventurier=1 (ou action=helico)' }
   return { action, number }
 }
 
