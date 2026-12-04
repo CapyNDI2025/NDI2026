@@ -1,15 +1,17 @@
 import { groupByStatus } from '../../src/features/account-lifecycle/queue.ts'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
-import { paint } from './ansi.ts'
-import { BRAND, heading, indent } from './layout.ts'
+import { clean, padVisible, paint } from './ansi.ts'
+import { numberedAccounts } from './dossiers.ts'
+import { BRAND, fit, heading, indent } from './layout.ts'
 import { commandsFooter, menuLines, type MenuEntry } from './menu.ts'
 import type { View } from './view.ts'
 
-/** Présentation en trois lignes de 40 colonnes au plus, pour tenir dans l'encart. */
+/** L'histoire du site en quatre lignes de 40 colonnes au plus, pour tenir dans l'encart. */
 const PURPOSE: readonly string[] = [
-  'Compagnon de survie dans le Namib.',
-  'Le QG Star Command suit chaque mission.',
-  'Mêmes données que le site, ici en radio.',
+  'Léa Martin traverse le Namib :',
+  'jour 47 sur sa montre NamibPulse X1,',
+  'le robot-mule QrX16 à ses côtés.',
+  'Le QG Star Command veille sur elle.',
 ]
 
 function plural(count: number, word: string): string {
@@ -54,9 +56,25 @@ const NEW_CHARACTER: MenuEntry = {
   form: 'nom=Ada Lovelace&role=science&jours=7',
 }
 
+/** Prénoms des comptes, QG puis expédition : ceux que le site propose à la connexion sur `/acces`. */
+function accountNames(state: LifecycleState): string {
+  const names = [...state.staff.map((member) => member.displayName), ...numberedAccounts(state).map((account) => account.request.fullName)]
+  return names.map((name) => clean(name).replace(/ .*/, '')).join(', ')
+}
+
+/** Les écrans du site qui prolongent cette liaison ; `/hq` et `/acces` répondent aussi au terminal. */
+function webLines(state: LifecycleState): readonly string[] {
+  const pages: readonly (readonly [string, string])[] = [
+    ['/montre', 'Jumeau de la montre NamibPulse X1 · navigateur'],
+    ['/hq', 'Star Command, la salle du QG · aussi en curl'],
+    ['/acces', `${fit(`Comptes ${accountNames(state)}`, 50)} · aussi en curl`],
+  ]
+  return pages.map(([path, label]) => `${paint('▸', 'dune')} ${paint(padVisible(path, 9), 'sky')}${label}`)
+}
+
 export function homeView(site: string, state: LifecycleState): View {
   return {
-    subtitle: 'Station QG · version terminal',
+    subtitle: 'Liaison satellite bas débit',
     panel: ['', paint(BRAND, 'title'), '', ...PURPOSE, '', ...liveSummaryLines(state)],
     scene: 'robot',
     body: [
@@ -65,6 +83,9 @@ export function homeView(site: string, state: LifecycleState): View {
       '',
       heading('Créer son perso'),
       ...indent(menuLines(site, [NEW_CHARACTER])),
+      '',
+      heading('Le même cockpit dans un navigateur'),
+      ...indent(webLines(state)),
       ...commandsFooter(site),
     ],
   }

@@ -52,11 +52,18 @@ const aventurierScreen: Screen = ({ site, state, now, game, param, sub }) => {
   return journeeView(site, state, account, run)
 }
 
+/** Le registre : les mêmes comptes que `/acces` sur le site. */
+const teamScreen = withoutParam(({ site, state, game }) => teamView(site, state, game.all()))
+/** La salle du QG Star Command, que le site montre sur `/hq`. */
+const hqScreen = withoutParam(({ site, state, game }) => qgView(site, state, game.all()))
+
 /** Une `Map` plutôt qu'un objet : `/constructor` ou `/__proto__` ne désignent aucun écran. */
 const SCREEN_ROUTES: ReadonlyMap<string, Screen> = new Map(Object.entries({
   '': withoutParam(({ site, state }) => homeView(site, state)),
-  equipe: withoutParam(({ site, state, game }) => teamView(site, state, game.all())),
-  qg: withoutParam(({ site, state, game }) => qgView(site, state, game.all())),
+  equipe: teamScreen,
+  acces: teamScreen,
+  qg: hqScreen,
+  hq: hqScreen,
   aventurier: aventurierScreen,
 } satisfies Record<string, Screen>))
 

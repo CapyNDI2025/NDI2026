@@ -31,7 +31,9 @@ describe('createTerminal', () => {
 describe('createTerminal screens', () => {
   it.each([
     ['/equipe?fixe', "MEMBRES DE L'EXPÉDITION"],
+    ['/acces?fixe', "MEMBRES DE L'EXPÉDITION"],
     ['/qg?fixe', 'SALLE DU QG · STAR COMMAND'],
+    ['/hq?fixe', 'SALLE DU QG · STAR COMMAND'],
     ['/aventurier/1?fixe', 'LÉA MARTIN'],
     ['/aventurier/2?fixe', 'Aventurier n°2'],
     ['/aventurier/2/?fixe', 'Aventurier n°2'],

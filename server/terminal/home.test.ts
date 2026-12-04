@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
-import { demoState, expectTerminalText } from '../testing/terminal.ts'
+import type { Account } from '../../src/features/account-lifecycle/types.ts'
+import { demoState, expectTerminalText, TEST_NOW } from '../testing/terminal.ts'
 import { homeView, liveSummaryLines } from './home.ts'
 import { stillText } from './view.ts'
 
@@ -12,16 +13,40 @@ function home(): string {
 }
 
 describe('homeView', () => {
-  it('names the app, states its purpose in three lines and lists the commands', () => {
+  it('tells the cockpit story beside the scene and lists the commands', () => {
     const text = home()
 
-    expect(text).toContain('NAMIBPULSE')
-    expect(text).toContain('Compagnon de survie dans le Namib')
-    expect(text).toContain('QG Star Command')
-    expect(text).toContain('Mêmes données que le site')
+    expect(text).toMatch(/│ NAMIBPULSE +Liaison satellite bas débit │/)
+    expect(text).toContain('Léa Martin traverse le Namib :')
+    expect(text).toContain('jour 47 sur sa montre NamibPulse X1,')
+    expect(text).toContain('le robot-mule QrX16 à ses côtés.')
+    expect(text).toContain('Le QG Star Command veille sur elle.')
     expect(text).toContain('COMMANDES')
     expect(text).toContain(`curl -sL ${SITE}`)
     expect(text.endsWith('\n')).toBe(true)
+  })
+
+  it('points to the web screens, with the demo accounts read from the shared state', () => {
+    const text = home()
+
+    expect(text).toContain('▌ LE MÊME COCKPIT DANS UN NAVIGATEUR')
+    expect(text).toMatch(/▸ \/montre +Jumeau de la montre NamibPulse X1 · navigateur\n/)
+    expect(text).toMatch(/▸ \/hq +Star Command, la salle du QG · aussi en curl\n/)
+    expect(text).toMatch(/▸ \/acces +Comptes Camille, Sacha, Léa, Inès, Noé · aussi en curl\n/)
+  })
+
+  it('shortens the account list when the register is crowded', () => {
+    const state = demoState()
+    const [template] = state.accounts
+    const crowd: Account[] = Array.from({ length: 12 }, (_, index) => ({
+      ...template!,
+      id: `crowd-${index}`,
+      createdAt: TEST_NOW + index,
+      request: { ...template!.request, fullName: `Bénévole${index} Désert` },
+    }))
+    const text = expectTerminalText(stillText(homeView(SITE, { ...state, accounts: [...state.accounts, ...crowd] })))
+
+    expect(text).toMatch(/Comptes Camille, Sacha, Léa, .+… · aussi en curl\n/)
   })
 
   it('summarises the shared lifecycle state live', () => {
