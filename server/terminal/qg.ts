@@ -79,7 +79,7 @@ export function qgView(site: string, state: LifecycleState, runs: readonly RunSt
     subtitle: 'Salle du QG',
     panel: [
       '',
-      paint('SALLE DU QG · STAR COMMAND', 'strong'),
+      paint('SALLE DU QG · STAR COMMAND', 'title'),
       'Le QG veille sur chaque expédition.',
       '',
       `${playing} partie(s) en cours`,

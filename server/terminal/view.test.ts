@@ -28,7 +28,7 @@ describe('stillText', () => {
   it('is a plain terminal screen with subtitle, panel and body', () => {
     const text = expectTerminalText(stillText(VIEW))
 
-    expect(text).toContain('NAMIB FLOW')
+    expect(text).toContain('NAMIBPULSE')
     expect(text).toContain('Sous-titre de test')
     expect(text).toContain('Titre de l’encart')
     expect(text).toContain('Corps de test')
@@ -49,7 +49,7 @@ describe('animationParts', () => {
 
     expect(parts.frames).toHaveLength(12)
     expect(parts.frames.every((frame) => frame.split('\n').length === 12)).toBe(true)
-    expect(parts.head).toContain('NAMIB FLOW')
+    expect(parts.head).toContain('NAMIBPULSE')
     expect(parts.tail).toContain('Corps de test')
   })
 

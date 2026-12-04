@@ -13,7 +13,7 @@ describe('createTerminal', () => {
     expect(home.status).toBe(200)
     expect(home.headers.get('content-type')).toBe('text/plain; charset=utf-8')
     expect(home.headers.get('vary')).toBe('Accept, User-Agent')
-    expect(home.text).toContain('NAMIB FLOW')
+    expect(home.text).toContain('NAMIBPULSE')
   })
 
   it('leaves browsers, the API, health probes and files to the site', async () => {

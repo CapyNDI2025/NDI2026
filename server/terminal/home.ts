@@ -1,7 +1,7 @@
 import { groupByStatus } from '../../src/features/account-lifecycle/queue.ts'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import { paint } from './ansi.ts'
-import { heading, indent } from './layout.ts'
+import { BRAND, heading, indent } from './layout.ts'
 import { commandsFooter, menuLines, type MenuEntry } from './menu.ts'
 import type { View } from './view.ts'
 
@@ -57,7 +57,7 @@ const NEW_CHARACTER: MenuEntry = {
 export function homeView(site: string, state: LifecycleState): View {
   return {
     subtitle: 'Station QG · version terminal',
-    panel: ['', paint('NAMIB FLOW', 'sun'), '', ...PURPOSE, '', ...liveSummaryLines(state)],
+    panel: ['', paint(BRAND, 'title'), '', ...PURPOSE, '', ...liveSummaryLines(state)],
     scene: 'robot',
     body: [
       heading('Comment jouer'),

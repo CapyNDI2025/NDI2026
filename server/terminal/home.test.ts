@@ -15,7 +15,7 @@ describe('homeView', () => {
   it('names the app, states its purpose in three lines and lists the commands', () => {
     const text = home()
 
-    expect(text).toContain('NAMIB FLOW')
+    expect(text).toContain('NAMIBPULSE')
     expect(text).toContain('Compagnon de survie dans le Namib')
     expect(text).toContain('QG Star Command')
     expect(text).toContain('Mêmes données que le site')

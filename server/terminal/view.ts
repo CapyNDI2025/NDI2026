@@ -1,6 +1,6 @@
 import { padVisible } from './ansi.ts'
 import { sceneFrames, stillFrame, type SceneId } from './3d/scenes.ts'
-import { banner, screen } from './layout.ts'
+import { banner, BRAND, screen } from './layout.ts'
 import type { AnimationParts } from './stream.ts'
 
 /** Un écran du terminal : l'encart de texte à gauche de la scène 3D, puis le corps en dessous. */
@@ -23,7 +23,7 @@ export function composeRows(panel: readonly string[], frame: readonly string[]):
 }
 
 function header(view: View): readonly string[] {
-  return [...banner('NAMIB FLOW', view.subtitle), '']
+  return [...banner(BRAND, view.subtitle), '']
 }
 
 /** Le corps sous la scène, séparé d'une ligne vide (sans la doubler s'il commence déjà par une). */
