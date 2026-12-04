@@ -14,10 +14,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
+          node-version: 22.23.5
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run check
@@ -29,8 +29,11 @@ jobs:
     permissions:
       contents: read
       packages: write
+      pull-requests: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
@@ -44,7 +47,30 @@ jobs:
         uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
         with:
           images: ghcr.io/${{ github.repository }}
-          tags: type=raw,value=latest
+          # latest : VPS de prod (Watchtower). sha-<commit> : tag immuable, publié seulement
+          # si la CI a réussi, que l'instance de test aquarius récupère d'elle-même.
+          tags: |
+            type=raw,value=latest
+            type=raw,value=sha-${{ github.sha }}
+
+      # Extraction brute des merges de main pour la page /log ; leur lecture se fait dans src/features/changelog.
+      - name: Export the deploy log
+        run: |
+          git log --merges --first-parent -n 300 --format='%H%x1f%cI%x1f%s%x1f%b%x1e' \
+            | python3 -c 'import sys, json; recs=[r.strip("\n").split("\x1f") for r in sys.stdin.read().split("\x1e") if r.strip()]; json.dump([{"sha": a, "date": b, "subject": c, "body": d.strip()} for a, b, c, d in recs], sys.stdout)' \
+            > public/changelog.json
+
+      # Extraction brute des commits (avec leurs parents) et des PR fusionnées, lus eux aussi dans src/features/changelog.
+      - name: Export the commits and merged pull requests
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git log --format='%H%x1f%P%x1f%aI%x1f%s%x1e' -n 2000 \
+            | python3 -c 'import sys, json; recs=[r.strip("\n").split("\x1f") for r in sys.stdin.read().split("\x1e") if r.strip()]; json.dump([{"sha": a, "parents": b.split(), "date": c, "subject": d} for a, b, c, d in recs], sys.stdout)' \
+            > public/commits.json
+          gh api "repos/${GITHUB_REPOSITORY}/pulls?state=closed&per_page=100" --paginate \
+            --jq '.[] | select(.merged_at != null) | {number, title, body, merged_at}' \
+            | jq -s . > public/pulls.json
 
       - name: Build and push production image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
@@ -53,3 +79,4 @@ jobs:
           file: Dockerfile.prod
           push: true
           tags: ${{ steps.meta.outputs.tags }}
+          build-args: APP_REVISION=${{ github.sha }}

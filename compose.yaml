@@ -1,8 +1,28 @@
 services:
+  api:
+    build: .
+    command: npm run dev:api
+    environment:
+      - PORT=8080
+      - DATABASE_PATH=/app/data/ndi2026.sqlite
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
   web:
     build: .
     ports:
       - "5173:5173"
+    environment:
+      - API_PROXY_TARGET=http://api:8080
+    depends_on:
+      api:
+        condition: service_healthy
     volumes:
       - .:/app
       - /app/node_modules

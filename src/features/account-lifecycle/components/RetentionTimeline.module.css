@@ -1,0 +1,78 @@
+.list {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  flex: 1 0 100%;
+  gap: 12px;
+  padding-bottom: 20px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset: 22px auto 4px 6px;
+  width: 6px;
+  background-color: var(--border);
+}
+
+.item[data-milestone='closure']::after,
+.item[data-milestone='closure'] ~ .item::after {
+  background: repeating-linear-gradient(-45deg, var(--text-muted) 0 2px, transparent 2px 5px);
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+  background-color: var(--surface);
+  color: var(--surface);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.item[data-milestone='today'] {
+  font-weight: 600;
+}
+
+.item[data-milestone='today'] .dot,
+.item[data-done='true'] .dot {
+  border-color: var(--accent);
+}
+
+.item[data-done='true'] .dot {
+  background-color: var(--accent);
+}
+
+.item[data-done='true'] .dot::after {
+  content: '\2713';
+}
+
+@container (min-width: 30rem) {
+  .item {
+    flex-basis: 0;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 6px;
+    text-align: center;
+  }
+
+  .item:not(:last-child)::after {
+    inset: 6px auto auto calc(50% + 13px);
+    width: calc(100% - 26px);
+    height: 6px;
+  }
+}

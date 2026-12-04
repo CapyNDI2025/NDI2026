@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.tsx'
 import type { LifecycleClient } from './features/account-lifecycle/client.ts'
@@ -16,22 +17,25 @@ describe('App', () => {
   afterEach(() => {
     window.history.pushState({}, '', '/')
     window.localStorage.clear()
+    vi.unstubAllGlobals()
   })
 
-  it('renders the explorer single-screen flow on /', () => {
+  it('renders the NamibPulse S-curve journey on / and navigates to /montre', async () => {
+    const user = userEvent.setup()
     render(<App />)
 
     expect(screen.getByRole('main')).toBeInTheDocument()
-    expect(screen.getByRole('progressbar', { name: 'Progression de la séquence du jour' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /1\. Bilan santé matinal/ })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Arbre du voyage' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Ouvrir la montre NamibPulse X1' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'NamibPulse X1' })).toBeInTheDocument()
   })
 
-  it('renders the Star Command HQ view on /hq', () => {
+  it('renders the lightweight Star Command view on /hq', () => {
     window.history.pushState({}, '', '/hq')
     render(<App />)
 
-    expect(screen.getByRole('heading', { level: 1, name: /Star Command/ })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Simulateur d’événements' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /Star Command — NamibPulse X1/ })).toBeInTheDocument()
   })
 
   it('renders the access journey on /acces, connected through the browser client', () => {
@@ -41,5 +45,37 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Jour 1 → Dernier jour' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Connexion au QG…')
     expect(connectBrowserClient).toHaveBeenCalledOnce()
+  })
+
+  it('renders the deploy log on /log while it loads, then follows the browser history', () => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(() => new Promise(() => undefined)))
+    window.history.pushState({}, '', '/log')
+    render(<App />)
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Journal des déploiements' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Chargement du journal…')
+
+    window.history.pushState({}, '', '/hq')
+    act(() => window.dispatchEvent(new PopStateEvent('popstate')))
+    expect(screen.getByRole('heading', { level: 1, name: /Star Command/ })).toBeInTheDocument()
+  })
+
+  it('renders the Decathlon smart description page on /decathlon', () => {
+    window.history.pushState({}, '', '/decathlon')
+    render(<App />)
+
+    expect(screen.getByTestId('decathlon-view')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /Chaussettes de sport hautes RS 100/i })).toBeInTheDocument()
+  })
+
+  it('does not stack a history entry for the address already shown', async () => {
+    const user = userEvent.setup()
+    window.history.pushState({}, '', '/montre')
+    render(<App />)
+    window.history.replaceState({}, '', '/')
+    const entries = window.history.length
+
+    await user.click(screen.getByRole('button', { name: 'Retour au parcours' }))
+    expect(window.history.length).toBe(entries)
   })
 })

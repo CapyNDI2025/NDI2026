@@ -2,7 +2,7 @@
 .alert:not(:empty) {
   margin-bottom: 16px;
   padding: 12px 16px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--danger, var(--accent));
   border-radius: var(--radius-sm);
   background-color: var(--surface);
 }

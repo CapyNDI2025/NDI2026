@@ -11,11 +11,13 @@ export interface MessageChannelLike {
 
 interface BrowserStoreOptions {
   readonly storage: Storage
-  readonly channel: MessageChannelLike | null
+  readonly channel: MessageChannelLike
   readonly fallback: () => LifecycleState
 }
 
 const STATE_CHANGED = 'state-changed'
+/** Copie d'une valeur illisible écartée au profit de `fallback()` (la plus ancienne est gardée). */
+export const CORRUPT_KEY = `${STORAGE_KEY}.corrupt`
 
 export function createMemoryStore(initial: LifecycleState): LifecycleStore {
   let state = initial
@@ -35,6 +37,22 @@ export function createMemoryStore(initial: LifecycleState): LifecycleStore {
   }
 }
 
+/**
+ * Signale une valeur illisible et la met de côté avant que le premier `setState` ne l'écrase, puis renvoie
+ * `fallback()`. Une copie déjà présente est gardée : c'est la plus ancienne, prise avant la perte.
+ */
+function setAside(storage: Storage, raw: string, reason: string, fallback: () => LifecycleState): LifecycleState {
+  console.warn(`[lifecycle] état local illisible (${reason}) : remplacé par l'état de démonstration`)
+  if (storage.getItem(CORRUPT_KEY) === null) {
+    try {
+      storage.setItem(CORRUPT_KEY, raw)
+    } catch (error) {
+      console.warn("[lifecycle] copie de l'état illisible impossible", error)
+    }
+  }
+  return fallback()
+}
+
 function readState(storage: Storage, fallback: () => LifecycleState): LifecycleState {
   const raw = storage.getItem(STORAGE_KEY)
   if (raw === null) {
@@ -44,9 +62,9 @@ function readState(storage: Storage, fallback: () => LifecycleState): LifecycleS
   try {
     parsed = JSON.parse(raw)
   } catch {
-    return fallback()
+    return setAside(storage, raw, 'JSON invalide', fallback)
   }
-  return parseState(parsed) ?? fallback()
+  return parseState(parsed) ?? setAside(storage, raw, 'schéma refusé', fallback)
 }
 
 function isStateChangedMessage(data: unknown): boolean {
@@ -55,11 +73,12 @@ function isStateChangedMessage(data: unknown): boolean {
 
 /**
  * Store navigateur : `localStorage` pour la persistance, `BroadcastChannel` pour le temps réel entre onglets.
- * Un état absent, corrompu ou d'une autre version est remplacé par `fallback()` (état de démonstration).
+ * Un état absent, corrompu ou d'une autre version est remplacé par `fallback()` (état de démonstration) ;
+ * une valeur illisible est d'abord copiée sous `CORRUPT_KEY` et signalée en console.
  */
 export function createBrowserStore({ storage, channel, fallback }: BrowserStoreOptions): LifecycleStore {
   const memory = createMemoryStore(readState(storage, fallback))
-  channel?.addEventListener('message', (event) => {
+  channel.addEventListener('message', (event) => {
     const data: unknown = event.data
     if (isStateChangedMessage(data)) {
       memory.setState(readState(storage, fallback))
@@ -67,14 +86,19 @@ export function createBrowserStore({ storage, channel, fallback }: BrowserStoreO
   })
   // Fonction liée : unicorn/require-post-message-target-origin confond
   // `BroadcastChannel#postMessage` (sans `targetOrigin`) avec `window.postMessage`.
-  const broadcast = channel === null ? () => undefined : channel.postMessage.bind(channel)
+  const broadcast = channel.postMessage.bind(channel)
   return {
     getState: memory.getState,
     subscribe: memory.subscribe,
     setState: (next) => {
       storage.setItem(STORAGE_KEY, JSON.stringify(next))
       memory.setState(next)
-      broadcast({ type: STATE_CHANGED })
+      // L'état est déjà écrit : un canal fermé ne doit pas faire croire à l'échec de l'action.
+      try {
+        broadcast({ type: STATE_CHANGED })
+      } catch (error) {
+        console.warn('[lifecycle] diffusion aux autres onglets impossible', error)
+      }
     },
   }
 }

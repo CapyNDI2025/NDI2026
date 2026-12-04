@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -17,17 +17,21 @@ interface Snapshot {
   readonly accountId?: string
 }
 
-/** Environnement de test : port éphémère, base en mémoire, `dist` temporaire ne contenant que `index.html`. */
+/**
+ * Environnement de test : port éphémère, base en mémoire, `dist` temporaire contenant `index.html`
+ * et `loop.js`, lien symbolique circulaire dont la lecture échoue de façon inattendue (ELOOP).
+ */
 function testEnv(): Record<string, string> {
   const distDir = mkdtempSync(join(tmpdir(), 'ndi-main-'))
   writeFileSync(join(distDir, 'index.html'), INDEX_HTML)
+  symlinkSync('loop.js', join(distDir, 'loop.js'))
   onTestFinished(() => rmSync(distDir, { recursive: true, force: true }))
   return { PORT: '0', HOST: '127.0.0.1', DATABASE_PATH: ':memory:', DIST_DIR: distDir, TICK_INTERVAL_MS: '1000' }
 }
 
 /** Serveur complet, arrêté automatiquement à la fin du test. */
-async function boot(): Promise<string> {
-  const server = await start(testEnv())
+async function boot(extraEnv: Record<string, string> = {}): Promise<string> {
+  const server = await start({ ...testEnv(), ...extraEnv })
   onTestFinished(() => server.close())
   return server.url
 }
@@ -36,11 +40,21 @@ function post(url: string, body: unknown, headers: Record<string, string> = {}):
   return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) })
 }
 
+function clockAs(url: string, client: string): Promise<Response> {
+  return post(`${url}/api/lifecycle/clock`, { reset: true }, { 'X-Forwarded-For': `192.0.2.1, ${client}` })
+}
+
 async function snapshotOf(response: Response): Promise<Snapshot> {
   return (await response.json()) as Snapshot
 }
 
 describe('start', () => {
+  it('reports the revision given by APP_REVISION on /api/health', async () => {
+    const url = await boot({ APP_REVISION: 'sha1234' })
+
+    await expect((await fetch(`${url}/api/health`)).json()).resolves.toEqual({ status: 'ok', revision: 'sha1234' })
+  })
+
   it('serves health probes, the lifecycle API and the built front end', async () => {
     const url = await boot()
     // La validation refuse une mission commençant dans le passé : dates relatives à l'heure réelle.
@@ -50,7 +64,7 @@ describe('start', () => {
     })
 
     await expect((await fetch(`${url}/healthz`)).text()).resolves.toBe('ok')
-    await expect((await fetch(`${url}/api/health`)).json()).resolves.toEqual({ status: 'ok' })
+    await expect((await fetch(`${url}/api/health`)).json()).resolves.toEqual({ status: 'ok', revision: 'dev' })
     const seeded = await snapshotOf(await fetch(`${url}/api/lifecycle/state`))
     expect(seeded.state.accounts.map((account) => account.id)).toEqual(['demo-member', 'demo-pending', 'demo-paused'])
 
@@ -86,6 +100,32 @@ describe('start', () => {
 
     expect(statuses.slice(0, 30)).toEqual(Array.from({ length: 30 }, () => 401))
     expect(statuses.at(-1)).toBe(429)
+  })
+
+  it('with TRUST_PROXY, gives each forwarded client its own bucket; without it they share one', async () => {
+    const trusted = await boot({ TRUST_PROXY: '1' })
+    const shared = await boot()
+
+    for (let attempt = 0; attempt < 30; attempt += 1) await clockAs(trusted, '198.51.100.1')
+    expect((await clockAs(trusted, '198.51.100.1')).status).toBe(429)
+    expect((await clockAs(trusted, '198.51.100.2')).status).toBe(401)
+
+    for (let attempt = 0; attempt < 30; attempt += 1) await clockAs(shared, '198.51.100.1')
+    expect((await clockAs(shared, '198.51.100.2')).status).toBe(429)
+  })
+
+  it('answers 500 and logs the request when the app fails unexpectedly', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const url = await boot()
+
+    const response = await fetch(`${url}/loop.js`)
+
+    expect(response.status).toBe(500)
+    await expect(response.json()).resolves.toEqual({ error: 'Erreur interne du serveur' })
+    expect(logged).toHaveBeenCalledWith(
+      '[server] erreur inattendue sur "GET /loop.js"',
+      expect.objectContaining({ code: 'ELOOP' }),
+    )
   })
 
   it('rejects an invalid configuration before opening anything', async () => {

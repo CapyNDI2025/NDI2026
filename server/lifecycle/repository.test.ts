@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { ADMIN, LEAD, makeAccount, makeState, NOW } from '../../src/test/lifecycle-fixtures.ts'
 import type { Notification } from '../../src/features/account-lifecycle/types.ts'
 import { migrate, openDatabase } from '../db/database.ts'
-import { createLifecycleRepository, LIFECYCLE_MIGRATIONS } from './repository.ts'
+import { CorruptStateError, createLifecycleRepository, LIFECYCLE_MIGRATIONS } from './repository.ts'
 
 const opened: DatabaseSync[] = []
 
@@ -20,6 +20,13 @@ function note(id: string, at: number): Notification {
 
 function count(db: DatabaseSync, table: string): number {
   return Number(db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()?.n)
+}
+
+const TABLES = ['lifecycle_staff', 'lifecycle_accounts', 'lifecycle_notifications', 'lifecycle_meta']
+
+/** Contenu brut de toutes les tables : preuve qu'une lecture refusée n'a rien modifié. */
+function dump(db: DatabaseSync): unknown[] {
+  return TABLES.map((table) => db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all())
 }
 
 afterEach(() => {
@@ -68,17 +75,37 @@ describe('createLifecycleRepository', () => {
   })
 
   it.each([
-    ['JSON corrompu (compte)', 'lifecycle_accounts', 'data', '{pas du json'],
-    ['JSON corrompu (personnel)', 'lifecycle_staff', 'data', 'nul'],
-    ['forme invalide (personnel)', 'lifecycle_staff', 'data', '{"id":1}'],
-    ['JSON corrompu (notification)', 'lifecycle_notifications', 'data', '['],
-    ['décalage d’horloge illisible', 'lifecycle_meta', 'value', 'abc'],
-  ])('renvoie null sans exception : %s', (_label, table, column, value) => {
+    [
+      'JSON corrompu (personnel)',
+      "UPDATE lifecycle_staff SET data = 'nul'",
+      /lifecycle_staff, ligne « staff-admin » : JSON illisible/,
+    ],
+    [
+      'forme invalide (personnel)',
+      `UPDATE lifecycle_staff SET data = '{"id":1}' WHERE id = 'staff-lead'`,
+      /lifecycle_staff, ligne « staff-lead » : contenu non conforme/,
+    ],
+    [
+      'JSON corrompu (compte)',
+      "UPDATE lifecycle_accounts SET data = '{pas du json'",
+      /lifecycle_accounts, ligne « account-1 » : JSON illisible/,
+    ],
+    [
+      'JSON corrompu (notification)',
+      "UPDATE lifecycle_notifications SET data = '['",
+      /lifecycle_notifications, ligne « n1 » : JSON illisible/,
+    ],
+    ['horloge illisible', "UPDATE lifecycle_meta SET value = 'abc'", /clé « clock_offset_ms » : nombre attendu/],
+    ['horloge absente', 'DELETE FROM lifecycle_meta', /clé « clock_offset_ms » : absente alors que des données existent/],
+  ])('refuse un contenu invalide en nommant la ligne, sans rien modifier : %s', (_label, tamper, reason) => {
     const db = memoryDb()
     const repo = createLifecycleRepository(db)
     repo.save(makeState({ notifications: [note('n1', NOW)] }))
-    db.prepare(`UPDATE ${table} SET ${column} = ?`).run(value)
-    expect(repo.load()).toBeNull()
+    db.exec(tamper)
+    const before = dump(db)
+    expect(() => repo.load()).toThrow(CorruptStateError)
+    expect(() => repo.load()).toThrow(reason)
+    expect(dump(db)).toEqual(before)
   })
 
   it('est atomique : une erreur en cours de sauvegarde ne laisse aucun état partiel', () => {

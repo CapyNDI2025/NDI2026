@@ -50,6 +50,7 @@
 
 .countdown {
   font-family: var(--font-mono);
-  color: var(--accent);
+  font-size: 16px;
+  font-weight: 600;
   margin: 0;
 }

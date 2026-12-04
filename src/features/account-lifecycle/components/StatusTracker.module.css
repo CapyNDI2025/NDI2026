@@ -38,17 +38,46 @@
 }
 
 .current .marker,
-.blocked .marker {
+.waiting .marker {
   border-color: var(--accent);
   color: var(--accent);
 }
 
-.blocked .label {
+.waiting .marker {
+  border-style: dashed;
+}
+
+.paused {
+  --step-tone: var(--warning, var(--accent));
+}
+
+.rejected {
+  --step-tone: var(--danger, var(--accent));
+}
+
+.paused .marker,
+.rejected .marker {
+  border-color: var(--step-tone);
+  color: var(--step-tone);
+}
+
+.paused .label,
+.rejected .label {
   font-weight: 600;
+}
+
+.paused .state,
+.rejected .state {
+  color: var(--step-tone);
 }
 
 .label {
   font-weight: 500;
+}
+
+.state {
+  font-weight: 400;
+  color: var(--text-muted);
 }
 
 .time {
@@ -75,22 +104,6 @@
 .summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-.historyList {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.historyItem {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 14px;
 }
 
 @keyframes settle {

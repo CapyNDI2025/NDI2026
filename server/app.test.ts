@@ -23,6 +23,7 @@ afterEach(() => {
 async function start(options: Partial<AppOptions> = {}): Promise<string> {
   const app = createApp({
     distDir,
+    revision: 'dev',
     registerRoutes: (router) => {
       router.get('/api/ping', (_req, res) => sendJson(res, 200, { pong: true }))
       router.post('/api/echo', (_req, res) => sendJson(res, 200, { echoed: true }))
@@ -46,11 +47,14 @@ describe('createApp', () => {
     expect(response.status).toBe(404)
   })
 
-  it('answers /api/health in JSON', async () => {
-    const response = await fetch(`${await start()}/api/health`)
+  it.each([
+    ['the default revision', {}, 'dev'],
+    ['the provided revision', { revision: 'sha1234' }, 'sha1234'],
+  ])('answers /api/health in JSON with %s', async (_label, options, revision) => {
+    const response = await fetch(`${await start(options)}/api/health`)
 
     expect(response.status).toBe(200)
-    await expect(response.json()).resolves.toEqual({ status: 'ok' })
+    await expect(response.json()).resolves.toEqual({ status: 'ok', revision })
   })
 
   it('serves routes registered by registerRoutes', async () => {

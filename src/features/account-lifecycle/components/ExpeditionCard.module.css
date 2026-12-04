@@ -1,0 +1,68 @@
+/* Liseré holographique : discret au repos, il s'allume et suit le pointeur au survol. */
+.holo {
+  --px: var(--pointer-x, 0.5);
+  --py: var(--pointer-y, 0.5);
+  --foil: var(--namib-green), var(--namib-blue), var(--namib-purple), var(--namib-gold), var(--namib-green);
+
+  position: relative;
+  max-width: 480px;
+  padding: 3px;
+  border-radius: 21px;
+}
+
+.holo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(from calc(var(--px) * 360deg) at calc(var(--px) * 100%) calc(var(--py) * 100%), var(--foil));
+  opacity: 0.55;
+  transition: opacity 200ms var(--ease-out);
+}
+
+.card {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.face {
+  fill: var(--surface);
+}
+
+.ink {
+  color: var(--text);
+  fill: currentcolor;
+  font-family: var(--font-display);
+}
+
+.accent {
+  fill: var(--accent);
+  font-family: var(--font-mono);
+}
+
+.muted {
+  fill: var(--text-muted);
+  font-family: var(--font-body);
+}
+
+.dunes {
+  fill: var(--pulse-dune);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .holo:hover::before {
+    opacity: 1;
+  }
+}
+
+/* Mouvement réduit : le liseré ne suit plus le pointeur, il reste figé au centre. */
+@media (prefers-reduced-motion: reduce) {
+  .holo::before {
+    --px: 0.5;
+    --py: 0.5;
+
+    transition: none;
+  }
+}
