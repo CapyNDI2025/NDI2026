@@ -11,6 +11,8 @@ describe('DecathlonPage', () => {
     expect(view).toHaveAttribute('data-theme', 'light')
     expect(view).toHaveAttribute('data-expertise', 'expert')
     expect(view).toHaveAttribute('data-simplify-step', '0')
+    expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { current: 'page' })).toHaveAccessibleName('Équipement')
     expect(screen.queryByText(/\bIA\b/)).not.toBeInTheDocument()
   })
 
