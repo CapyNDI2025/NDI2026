@@ -5,15 +5,16 @@ import { ShellNav, type ShellPage } from './ShellNav.tsx'
 const TARGETS: readonly (readonly [ShellPage, string, string])[] = [
   ['cockpit', 'Cockpit', '/'],
   ['acces', 'Accès expédition', '/acces'],
+  ['equipement', 'Équipement', '/decathlon'],
   ['log', 'Journal', '/log'],
 ]
 
 describe('ShellNav', () => {
-  it('exposes a labelled navigation with exactly three links', () => {
+  it('exposes a labelled navigation with all main expedition links', () => {
     render(<ShellNav current="cockpit" />)
 
     expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument()
-    expect(screen.getAllByRole('link')).toHaveLength(3)
+    expect(screen.getAllByRole('link')).toHaveLength(4)
   })
 
   it.each(TARGETS)('links %s to its route', (_page, label, href) => {
@@ -26,7 +27,7 @@ describe('ShellNav', () => {
     render(<ShellNav current={page} />)
 
     expect(screen.getByRole('link', { current: 'page' })).toHaveAccessibleName(label)
-    expect(screen.getAllByRole('link', { current: false })).toHaveLength(2)
+    expect(screen.getAllByRole('link', { current: false })).toHaveLength(3)
   })
 
   it('never links to the team-only views', () => {

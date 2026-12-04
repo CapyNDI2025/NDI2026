@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react'
+import { AppShell } from '../../components/AppShell.tsx'
 import { simplifyForAge, simplifyTextWithAI } from './aiSimplifier.ts'
 import { DECATHLON_CATALOG } from './catalog.ts'
 import { DecathlonToolbar, ProductVisual } from './DecathlonControls.tsx'
@@ -110,85 +111,87 @@ export function DecathlonPage(): ReactElement {
   }
 
   return (
-    <section
-      className={styles.page}
-      data-testid="decathlon-view"
-      data-theme="light"
-      data-layout={product.kind}
-      data-reading-mode={readingMode}
-      data-expertise={level}
-      data-wear-zone={theme.wearZone}
-      data-shape={theme.shapeProfile}
-      data-media-placement={theme.mediaPlacement}
-      data-surface-mood={theme.surfaceMood}
-      data-simplify-step={simplifyStep}
-    >
-      <DecathlonToolbar
-        productId={product.id}
-        visibleProducts={visibleProducts}
-        searchQuery={searchQuery}
-        level={level}
-        readingMode={readingMode}
-        onSearchChange={setSearchQuery}
-        onSelectProduct={handleSelectProduct}
-        onSelectLevel={handleSelectLevel}
-        onToggleReading={() => setReadingMode((prev) => (prev === 'standard' ? 'easy' : 'standard'))}
-        onSpeak={() => speakText(`${t(product.name)}. ${displayedText}`)}
-        t={t}
-      />
-
-      <div className={styles.banner}>
-        <span className={styles.badge}>{t(WEAR_LABELS[theme.wearZone])}</span>
-        <span>
-          {t(
-            `Coloris ${model.colorLabel} · Profil ${level === 'debutant' ? 'Débutant' : 'Expert'} · Lecture ${readingMode === 'easy' ? 'épurée' : 'standard'}`,
-          )}
-        </span>
-      </div>
-
-      <div className={styles.stageGrid}>
-        <div className={`${styles.card} ${styles.mediaArea}`}>
-          <ProductVisual product={product} model={model} t={t} />
-        </div>
-
-        <div className={styles.detailsArea}>
-          <ProductMainCard
-            selection={selection}
-            level={level}
-            readingMode={readingMode}
-            modelIndex={modelIndex}
-            skuIndex={skuIndex}
-            packCount={packCount}
-            heightCm={heightCm}
-            displayedText={displayedText}
-            simplifyStep={simplifyStep}
-            isSimplifying={isSimplifying}
-            onSelectModel={(idx) => {
-              setModelIndex(idx)
-              setSkuIndex(0)
-            }}
-            onSelectSku={setSkuIndex}
-            onSelectPack={setPackCount}
-            onChangeHeight={handleHeightChange}
-            onSimplify={() => {
-              void handleSimplify()
-            }}
-            onResetSimplify={resetSimplification}
-            t={t}
-          />
-        </div>
-      </div>
-
-      {readingMode === 'standard' ? (
-        <SecondaryModules
-          product={product}
-          model={model}
+    <AppShell current="equipement">
+      <section
+        className={styles.page}
+        data-testid="decathlon-view"
+        data-theme="light"
+        data-layout={product.kind}
+        data-reading-mode={readingMode}
+        data-expertise={level}
+        data-wear-zone={theme.wearZone}
+        data-shape={theme.shapeProfile}
+        data-media-placement={theme.mediaPlacement}
+        data-surface-mood={theme.surfaceMood}
+        data-simplify-step={simplifyStep}
+      >
+        <DecathlonToolbar
+          productId={product.id}
+          visibleProducts={visibleProducts}
+          searchQuery={searchQuery}
           level={level}
-          activeSpecId={activeSpecId}
-          onSelectSpec={setActiveSpecId}
+          readingMode={readingMode}
+          onSearchChange={setSearchQuery}
+          onSelectProduct={handleSelectProduct}
+          onSelectLevel={handleSelectLevel}
+          onToggleReading={() => setReadingMode((prev) => (prev === 'standard' ? 'easy' : 'standard'))}
+          onSpeak={() => speakText(`${t(product.name)}. ${displayedText}`)}
           t={t}
         />
-      ) : null}
-    </section>
+
+        <div className={styles.banner}>
+          <span className={styles.badge}>{t(`Expédition Namib · ${WEAR_LABELS[theme.wearZone]}`)}</span>
+          <span>
+            {t(
+              `Coloris ${model.colorLabel} · Profil ${level === 'debutant' ? 'Débutant' : 'Expert'} · Lecture ${readingMode === 'easy' ? 'épurée' : 'standard'}`,
+            )}
+          </span>
+        </div>
+
+        <div className={styles.stageGrid}>
+          <div className={`${styles.card} ${styles.mediaArea}`}>
+            <ProductVisual product={product} model={model} t={t} />
+          </div>
+
+          <div className={styles.detailsArea}>
+            <ProductMainCard
+              selection={selection}
+              level={level}
+              readingMode={readingMode}
+              modelIndex={modelIndex}
+              skuIndex={skuIndex}
+              packCount={packCount}
+              heightCm={heightCm}
+              displayedText={displayedText}
+              simplifyStep={simplifyStep}
+              isSimplifying={isSimplifying}
+              onSelectModel={(idx) => {
+                setModelIndex(idx)
+                setSkuIndex(0)
+              }}
+              onSelectSku={setSkuIndex}
+              onSelectPack={setPackCount}
+              onChangeHeight={handleHeightChange}
+              onSimplify={() => {
+                void handleSimplify()
+              }}
+              onResetSimplify={resetSimplification}
+              t={t}
+            />
+          </div>
+        </div>
+
+        {readingMode === 'standard' ? (
+          <SecondaryModules
+            product={product}
+            model={model}
+            level={level}
+            activeSpecId={activeSpecId}
+            onSelectSpec={setActiveSpecId}
+            t={t}
+          />
+        ) : null}
+      </section>
+    </AppShell>
   )
 }

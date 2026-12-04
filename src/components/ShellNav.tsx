@@ -1,6 +1,6 @@
 import styles from './ShellNav.module.css'
 
-export type ShellPage = 'cockpit' | 'acces' | 'log'
+export type ShellPage = 'cockpit' | 'acces' | 'equipement' | 'log'
 
 interface ShellNavProps {
   readonly current: ShellPage
@@ -9,6 +9,7 @@ interface ShellNavProps {
 const LINKS: readonly { readonly page: ShellPage; readonly href: string; readonly label: string }[] = [
   { page: 'cockpit', href: '/', label: 'Cockpit' },
   { page: 'acces', href: '/acces', label: 'Accès expédition' },
+  { page: 'equipement', href: '/decathlon', label: 'Équipement' },
   { page: 'log', href: '/log', label: 'Journal' },
 ]
 
