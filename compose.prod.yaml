@@ -18,6 +18,9 @@ services:
     container_name: ndi2026-watchtower
     restart: unless-stopped
     command: --label-enable --cleanup --interval 60
+    environment:
+      # Docker 29 refuse les API < 1.44, que Watchtower 1.7 demande par défaut.
+      - DOCKER_API_VERSION=1.44
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${HOME}/.docker/config.json:/config.json:ro
