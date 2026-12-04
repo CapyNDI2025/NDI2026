@@ -1,0 +1,40 @@
+.sparkline {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: reveal 600ms var(--ease-out) both;
+}
+
+.area {
+  fill: var(--accent);
+  opacity: 0.12;
+}
+
+.line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dot {
+  fill: var(--accent);
+}
+
+/* Le tracé se dévoile de gauche à droite, comme le temps qui passe. */
+@keyframes reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sparkline {
+    animation: none;
+  }
+}
