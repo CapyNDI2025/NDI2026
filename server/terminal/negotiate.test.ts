@@ -31,6 +31,6 @@ describe('siteUrl', () => {
   it('ignores a missing or suspicious host', () => {
     expect(siteUrl({})).toBe('http://localhost:8080')
     expect(siteUrl({ host: 'evil.example/"; rm -rf' })).toBe('http://localhost:8080')
-    expect(siteUrl({ host: `${'a'.repeat(61)}.org` })).toBe('http://localhost:8080')
+    expect(siteUrl({ host: `${'a'.repeat(37)}.org` })).toBe('http://localhost:8080')
   })
 })
