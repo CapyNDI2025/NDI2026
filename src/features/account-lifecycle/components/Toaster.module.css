@@ -1,0 +1,94 @@
+/* Pile en bas à droite, la plus récente au plus près du coin : seuls les toasts captent le pointeur. */
+.stack {
+  /* Ressort doux : amortissement 0,72, dépassement d'environ 4 %, stabilisé en 400 ms. */
+  --toast-spring: linear(0, 0.084, 0.266, 0.471, 0.657, 0.805, 0.911, 0.979, 1.017, 1.035, 1.038, 1.034, 1.027, 1.019, 1.012, 1.007, 1);
+
+  position: fixed;
+  inset: auto 16px 16px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.toast {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  width: min(100%, 360px);
+  padding: 12px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 16px 32px -16px color-mix(in srgb, var(--text) 45%, transparent), var(--shadow-card);
+  pointer-events: auto;
+  transition: transform 400ms var(--toast-spring), opacity 200ms ease;
+}
+
+/* Comble l'espace avec le toast du dessus : la pause ne s'interrompt pas entre deux toasts. */
+.toast::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 100%;
+  height: 10px;
+}
+
+.icon {
+  grid-row: span 2;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+/* Entrée : le toast glisse depuis le bord droit. */
+@starting-style {
+  .toast {
+    opacity: 0;
+    transform: translateX(calc(100% + 16px));
+  }
+}
+
+.subject {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.view {
+  padding: 6px 14px;
+}
+
+.close {
+  grid-area: 1 / 3;
+  align-self: start;
+  display: grid;
+  padding: 6px;
+  border-color: transparent;
+  background-color: transparent;
+}
+
+/* Apparition en fondu seulement : ni translation ni ressort. */
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    transition: opacity 200ms ease;
+  }
+}
