@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { triggerAlertFeedback } from '../namib-flow/feedback.ts'
+import { publishWatchAlert, type WatchAlert } from './alerts/channel.ts'
 import { createInitialPulseState } from './defaults.ts'
 import { PULSE_STORAGE_KEY } from './store.ts'
 import { useNamibPulse } from './useNamibPulse.ts'
@@ -8,6 +9,16 @@ import { useNamibPulse } from './useNamibPulse.ts'
 vi.mock('../namib-flow/feedback.ts', () => ({
   triggerAlertFeedback: vi.fn<(level: string) => boolean>(() => true),
 }))
+
+vi.mock('./alerts/channel.ts', () => ({
+  publishWatchAlert: vi.fn<(alert: WatchAlert) => void>(),
+}))
+
+function receiveFromOtherTab(state: ReturnType<typeof createInitialPulseState>): void {
+  act(() => {
+    window.dispatchEvent(new StorageEvent('storage', { key: PULSE_STORAGE_KEY, newValue: JSON.stringify(state) }))
+  })
+}
 
 describe('useNamibPulse', () => {
   beforeEach(() => {
@@ -96,11 +107,7 @@ describe('useNamibPulse', () => {
 
   it('syncs with remote tab updates and plays success feedback', () => {
     const { result } = renderHook(() => useNamibPulse())
-    const remote = { ...createInitialPulseState('2026-12-03T12:00:00.000Z'), dayNumber: 77 }
-
-    act(() => {
-      window.dispatchEvent(new StorageEvent('storage', { key: PULSE_STORAGE_KEY, newValue: JSON.stringify(remote) }))
-    })
+    receiveFromOtherTab({ ...createInitialPulseState('2026-12-03T12:00:00.000Z'), dayNumber: 77 })
     expect(result.current.state.dayNumber).toBe(77)
 
     act(() => {
@@ -110,5 +117,27 @@ describe('useNamibPulse', () => {
       result.current.actions.toggleCamp('sentinel')
     })
     expect(triggerAlertFeedback).toHaveBeenCalledWith('success')
+  })
+
+  it('warns when another tab reports a blocked step', () => {
+    renderHook(() => useNamibPulse({ simulating: false }))
+
+    receiveFromOtherTab({ ...createInitialPulseState(), feedback: { tone: 'danger', title: 'Action requise', detail: 'Buvez.' } })
+
+    expect(triggerAlertFeedback).toHaveBeenCalledWith('warning')
+  })
+
+  it('tells Star Command about each new threshold alert, flagging the simulated ones', () => {
+    vi.mocked(publishWatchAlert).mockClear()
+    const { result } = renderHook(() => useNamibPulse({ audible: false, simulating: false }))
+
+    act(() => result.current.actions.breach('stress'))
+    expect(publishWatchAlert).toHaveBeenLastCalledWith(expect.objectContaining({ metric: 'bpm', value: 144, threshold: 130, simulated: true }))
+
+    act(() => result.current.actions.openStep('thirst-hunger'))
+    expect(publishWatchAlert).toHaveBeenLastCalledWith(expect.objectContaining({ metric: 'hydrationPct', value: 24, simulated: false }))
+
+    act(() => result.current.actions.drink())
+    expect(publishWatchAlert).toHaveBeenCalledTimes(2)
   })
 })

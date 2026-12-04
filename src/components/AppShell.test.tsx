@@ -65,4 +65,17 @@ describe('AppShell', () => {
 
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
   })
+
+  it('shows the account of the tab session in the header by default', () => {
+    render(<AppShell>Contenu</AppShell>)
+
+    expect(screen.getByRole('banner')).toContainElement(screen.getByRole('link', { name: 'Se connecter' }))
+  })
+
+  it('renders the identity given by the page instead', () => {
+    render(<AppShell identity={<p>Léa Martin</p>}>Contenu</AppShell>)
+
+    expect(screen.getByRole('banner')).toHaveTextContent('Léa Martin')
+    expect(screen.queryByRole('link', { name: 'Se connecter' })).not.toBeInTheDocument()
+  })
 })

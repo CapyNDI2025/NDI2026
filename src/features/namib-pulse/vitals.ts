@@ -3,21 +3,27 @@ import type { WatchTelemetry } from './types.ts'
 /** How worrying a vital is: drives the colour of every gauge, pill and ring. */
 export type VitalTone = 'ok' | 'warn' | 'danger'
 
-/** Heart rate: amber above 105 BPM (effort), red above 130 BPM (the alert threshold). */
+/** Alert thresholds of the watch: the pulse alerts above its value, water and energy below theirs. */
+export const ALERT_THRESHOLDS = { bpm: 130, hydrationPct: 30, energyPct: 25 } as const satisfies Partial<Record<keyof WatchTelemetry, number>>
+
+/** Vital that can raise an alert. */
+export type AlertMetric = keyof typeof ALERT_THRESHOLDS
+
+/** Heart rate: amber above 105 BPM (effort), red above the alert threshold. */
 export function bpmTone(bpm: number): VitalTone {
-  if (bpm > 130) return 'danger'
+  if (bpm > ALERT_THRESHOLDS.bpm) return 'danger'
   return bpm > 105 ? 'warn' : 'ok'
 }
 
-/** Hydration: amber under 45 %, red under the 30 % alert threshold. */
+/** Hydration: amber under 45 %, red under the alert threshold. */
 export function hydrationTone(pct: number): VitalTone {
-  if (pct < 30) return 'danger'
+  if (pct < ALERT_THRESHOLDS.hydrationPct) return 'danger'
   return pct < 45 ? 'warn' : 'ok'
 }
 
-/** Energy: amber under 40 %, red under the 25 % alert threshold. */
+/** Energy: amber under 40 %, red under the alert threshold. */
 export function energyTone(pct: number): VitalTone {
-  if (pct < 25) return 'danger'
+  if (pct < ALERT_THRESHOLDS.energyPct) return 'danger'
   return pct < 40 ? 'warn' : 'ok'
 }
 
@@ -49,7 +55,7 @@ const NAMIB_CLOCK = new Intl.DateTimeFormat('fr-FR', {
 })
 
 /** Time of an event on Léa's wrist: Namibian local time, whatever the viewer's time zone. */
-export function namibClock(iso: string): string {
-  const date = new Date(iso)
+export function namibClock(at: string | number): string {
+  const date = new Date(at)
   return Number.isNaN(date.getTime()) ? '--:--:--' : NAMIB_CLOCK.format(date)
 }

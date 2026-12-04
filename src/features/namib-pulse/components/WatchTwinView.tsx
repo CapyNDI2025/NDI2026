@@ -1,8 +1,9 @@
 import { ArrowLeft } from 'lucide-react'
+import { WatchAlertList } from '../alerts/WatchAlertList.tsx'
 import { formatPercent } from '../format.ts'
 import type { BreachScenario } from '../types.ts'
 import { useNamibPulse } from '../useNamibPulse.ts'
-import { energyTone, hydrationTone, namibClock } from '../vitals.ts'
+import { ALERT_THRESHOLDS, energyTone, hydrationTone, namibClock } from '../vitals.ts'
 import pulse from '../pulse.module.css'
 import { MetricIcon } from './IllustratedIcons.tsx'
 import { LifeAlerts } from './LifeAlerts.tsx'
@@ -21,13 +22,13 @@ interface Scenario {
 }
 
 const SCENARIOS: readonly Scenario[] = [
-  { id: 'stress', label: 'Pouls qui s’emballe', threshold: 'au-dessus de 130 BPM', icon: 'heart' },
-  { id: 'thirst', label: 'Gourde vide', threshold: 'eau sous 30 %', icon: 'drop' },
-  { id: 'hunger', label: 'Coup de fatigue', threshold: 'énergie sous 25 %', icon: 'bolt' },
+  { id: 'stress', label: 'Pouls qui s’emballe', threshold: `au-dessus de ${ALERT_THRESHOLDS.bpm} BPM`, icon: 'heart' },
+  { id: 'thirst', label: 'Gourde vide', threshold: `eau sous ${ALERT_THRESHOLDS.hydrationPct} %`, icon: 'drop' },
+  { id: 'hunger', label: 'Coup de fatigue', threshold: `énergie sous ${ALERT_THRESHOLDS.energyPct} %`, icon: 'bolt' },
   { id: 'immobility', label: 'Plus de mouvement', threshold: '15 s sans bouger', icon: 'watch' },
 ]
 
-/** Digital twin of the NamibPulse X1 (/montre): the watch face, one-tap alert tests and the wrist log. */
+/** Digital twin of the NamibPulse X1 (/montre): the watch face, one-tap breach simulations, the alerts sent to Star Command and the wrist log. */
 export function WatchTwinView({ onNavigate }: WatchTwinViewProps) {
   const { state, actions } = useNamibPulse()
   const { watch, activeAlert } = state
@@ -60,8 +61,8 @@ export function WatchTwinView({ onNavigate }: WatchTwinViewProps) {
         </dl>
 
         <section className={styles.panel} aria-labelledby="watch-tests">
-          <h2 id="watch-tests" className={styles.panelTitle}>Tester une alerte</h2>
-          <p className={styles.hint}>Un appui suffit : la montre réagit comme sur le terrain.</p>
+          <h2 id="watch-tests" className={styles.panelTitle}>Simuler un dépassement</h2>
+          <p className={styles.hint}>Un appui suffit : la montre réagit comme sur le terrain et prévient le QG.</p>
           <div className={styles.scenarios}>
             {SCENARIOS.map((scenario) => (
               <button key={scenario.id} type="button" className={styles.scenario} onClick={() => actions.breach(scenario.id)}>
@@ -71,6 +72,11 @@ export function WatchTwinView({ onNavigate }: WatchTwinViewProps) {
               </button>
             ))}
           </div>
+        </section>
+
+        <section className={styles.panel} aria-labelledby="watch-alerts">
+          <h2 id="watch-alerts" className={styles.panelTitle}>Alertes transmises au QG</h2>
+          <WatchAlertList announce="Alerte transmise au QG" empty="Aucune alerte transmise pour l’instant." />
         </section>
 
         <section className={styles.panel} aria-labelledby="watch-log">
