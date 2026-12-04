@@ -10,6 +10,11 @@ describe('namib-pulse store', () => {
     expect(pulseStore.load().watch.bpm).toBe(74)
     window.localStorage.setItem(PULSE_STORAGE_KEY, JSON.stringify({ bad: true }))
     expect(pulseStore.load().watch.bpm).toBe(74)
+    window.localStorage.setItem(PULSE_STORAGE_KEY, 'null')
+    expect(pulseStore.load().watch.bpm).toBe(74)
+    const { crossing: _dropped, ...beforeCrossing } = createInitialPulseState('2026-12-03T12:00:00.000Z')
+    window.localStorage.setItem(PULSE_STORAGE_KEY, JSON.stringify({ ...beforeCrossing, dayNumber: 99 }))
+    expect(pulseStore.load().dayNumber).toBe(47)
 
     const onUpdate = vi.fn<(s: NamibPulseState) => void>()
     const unsub = pulseStore.subscribe(onUpdate)

@@ -1,6 +1,7 @@
 import { ArrowLeft, Check } from 'lucide-react'
-import { JOURNEY_STEPS } from '../defaults.ts'
-import type { ChecklistItem, EnvHazard, ExpeditionMode, JourneyStepId, NamibPulseState } from '../types.ts'
+import { CROSSING_TICKS, JOURNEY_STEPS } from '../defaults.ts'
+import { describeStepGoal } from '../progress.ts'
+import type { ChecklistItem, ExpeditionMode, JourneyStepId, NamibPulseState } from '../types.ts'
 import styles from '../pulse.module.css'
 import { HydrationEnergyStep, RaidVictoryStep, StressLockStep } from './BiometricSteps.tsx'
 import { MetricIcon, StepIllustration } from './IllustratedIcons.tsx'
@@ -15,9 +16,6 @@ export interface StepSheetProps {
   readonly onToggleBreathing: (active: boolean) => void
   readonly onDrink: () => void
   readonly onEat: () => void
-  readonly onTriggerHazard: (kind: EnvHazard) => void
-  readonly onComplete: () => void
-  readonly onContinue: () => void
   readonly onReset: () => void
 }
 
@@ -41,7 +39,7 @@ function ChecklistTiles({
           <span>{item.label}</span>
           <span className={`${styles.hudPill} ${item.checked ? styles.hudOk : ''}`}>
             {item.checked ? <Check size={14} aria-hidden="true" /> : null}
-            {item.checked ? 'OK' : 'TAP'}
+            {item.checked ? 'Fait' : 'À faire'}
           </span>
         </button>
       ))}
@@ -103,25 +101,54 @@ function renderBody(props: StepSheetProps) {
           <span className={styles.hudPill}><MetricIcon kind="temp" /> {state.watch.ambientTempC} °C</span>
         </div>
         <strong>GPS : {state.gpsCoords}</strong>
-        <div className={styles.gridTwo}>
-          <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={() => props.onTriggerHazard('storm')}>
-            Orage
-          </button>
-          <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={() => props.onTriggerHazard('snake')}>
-            Vipère
-          </button>
+        <div className={styles.gaugeTrack} aria-hidden="true">
+          <div className={`${styles.gaugeFill} ${styles.fillAmber}`} style={{ transform: `scaleX(${state.crossing.walkedTicks / CROSSING_TICKS})` }} />
         </div>
+        <p className={styles.muted}>La montre vous guide vers la balise. Restez attentif au terrain.</p>
       </div>
     )
   }
   return <RaidVictoryStep state={state} />
 }
 
+interface StepFooterProps {
+  readonly state: NamibPulseState
+  readonly onReset: () => void
+}
+
+/** Success drawer, remaining goal of the open step, or a new raid once the helipad is reached. */
+function StepFooter({ state, onReset }: StepFooterProps) {
+  const { feedback } = state
+  if (feedback) {
+    const success = feedback.tone === 'success'
+    return (
+      <div className={`${styles.drawer} ${success ? styles.drawerOk : styles.drawerErr}`} role={success ? 'status' : 'alert'}>
+        <strong>{feedback.title}</strong>
+        <span>{feedback.detail}</span>
+      </div>
+    )
+  }
+  const goal = describeStepGoal(state)
+  if (goal) {
+    return (
+      <div className={styles.footer}>
+        <p className={styles.goal}>{goal}</p>
+      </div>
+    )
+  }
+  return (
+    <div className={styles.footer}>
+      <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={onReset}>
+        Lancer un nouveau raid
+      </button>
+    </div>
+  )
+}
+
 /** Focused Duolingo-style step sheet opened from an S-curve node. */
 export function StepSheet(props: StepSheetProps) {
   const { state, stepId } = props
   const meta = JOURNEY_STEPS.find((s) => s.id === stepId)
-  const isFinish = stepId === 'helipad-finish'
 
   return (
     <section className={styles.sheet} aria-label={meta?.title ?? 'Étape'}>
@@ -136,21 +163,7 @@ export function StepSheet(props: StepSheetProps) {
         {renderBody(props)}
       </div>
 
-      {state.feedback ? (
-        <div className={`${styles.drawer} ${state.feedback.tone === 'success' ? styles.drawerOk : styles.drawerErr}`} role={state.feedback.tone === 'success' ? 'status' : 'alert'}>
-          <strong>{state.feedback.title}</strong>
-          <span>{state.feedback.detail}</span>
-          <button type="button" className={`${styles.btn} ${state.feedback.tone === 'success' ? styles.btnPrimary : styles.btnDanger}`} onClick={props.onContinue}>
-            {state.feedback.tone === 'success' ? 'CONTINUER' : 'CORRIGER'}
-          </button>
-        </div>
-      ) : (
-        <div className={styles.footer}>
-          <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={isFinish ? props.onReset : props.onComplete}>
-            {isFinish ? 'NOUVEAU RAID' : 'VALIDER'}
-          </button>
-        </div>
-      )}
+      <StepFooter state={state} onReset={props.onReset} />
     </section>
   )
 }

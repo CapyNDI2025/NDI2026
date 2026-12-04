@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { createInitialPulseState } from '../defaults.ts'
 import { triggerBreach, triggerEnvHazard } from '../simulation.ts'
@@ -38,12 +37,11 @@ describe('LifeAlerts', () => {
     expect(screen.getByText(`SOS transmis au QG (${immobile.gpsCoords})`)).toBeInTheDocument()
   })
 
-  it('asks to acknowledge an environmental hazard', async () => {
-    const user = userEvent.setup()
+  it('asks to slide once sheltered from an environmental hazard', () => {
     const { onAckHazard } = renderAlerts(triggerEnvHazard(createInitialPulseState(NOW), 'storm', NOW))
 
     expect(screen.getByRole('alertdialog', { name: 'Orage imminent (68 km/h)' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'CONFIRMER MISE EN SÉCURITÉ' }))
+    fireEvent.change(screen.getByRole('slider', { name: 'Glissez une fois à l’abri' }), { target: { value: '95' } })
     expect(onAckHazard).toHaveBeenCalledTimes(1)
   })
 })

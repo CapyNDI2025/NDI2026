@@ -9,8 +9,9 @@ import { DemoClock } from './DemoClock.tsx'
 function renderClock() {
   const onAdvance = vi.fn<(ms: number) => void>()
   const onReset = vi.fn<() => void>()
-  render(<DemoClock now={NOW} onAdvance={onAdvance} onReset={onReset} />)
-  return { onAdvance, onReset }
+  const onResetDemo = vi.fn<() => Promise<boolean>>(() => Promise.resolve(true))
+  render(<DemoClock now={NOW} onAdvance={onAdvance} onReset={onReset} onResetDemo={onResetDemo} />)
+  return { onAdvance, onReset, onResetDemo }
 }
 
 describe('DemoClock', () => {
@@ -50,5 +51,17 @@ describe('DemoClock', () => {
 
     expect(onReset).toHaveBeenCalledOnce()
     expect(onAdvance).not.toHaveBeenCalled()
+  })
+
+  it('resets the demo once confirmed, then gives the focus back to its title', async () => {
+    const user = userEvent.setup()
+    const { onResetDemo, onReset } = renderClock()
+
+    await user.click(screen.getByRole('button', { name: 'Réinitialiser la démo' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmer la réinitialisation' }))
+
+    expect(onResetDemo).toHaveBeenCalledOnce()
+    expect(onReset).not.toHaveBeenCalled()
+    expect(screen.getByRole('heading', { name: 'Horloge de démonstration' })).toHaveFocus()
   })
 })

@@ -8,6 +8,7 @@ const SELF_VALIDATING_STEPS: ReadonlySet<JourneyStepId> = new Set<JourneyStepId>
   'pack-prep',
   'dune-stress',
   'thirst-hunger',
+  'desert-nav',
 ])
 
 /** Ticks (1 s each) during which the success drawer stays visible before the sheet closes. */

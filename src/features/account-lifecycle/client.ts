@@ -18,6 +18,8 @@ export interface LifecycleClient {
   readonly completeOnboarding: (userId: string, accountId: string, stepId: OnboardingStepId) => Promise<void>
   readonly advanceClock: (userId: string, ms: number) => Promise<void>
   readonly resetClock: (userId: string) => Promise<void>
+  /** Remet la démo à neuf (admin seulement) : les comptes créés en répétition disparaissent. */
+  readonly resetDemo: (userId: string) => Promise<void>
 }
 
 export class ClientError extends Error {
@@ -219,5 +221,6 @@ export function createHttpClient(options: HttpClientOptions): LifecycleClient {
     completeOnboarding: (userId, accountId, stepId) => send(account(accountId, 'onboarding'), { stepId }, userId),
     advanceClock: (userId, ms) => send('/clock', { advanceMs: ms }, userId),
     resetClock: (userId) => send('/clock', { reset: true }, userId),
+    resetDemo: (userId) => send('/reset', {}, userId),
   }
 }

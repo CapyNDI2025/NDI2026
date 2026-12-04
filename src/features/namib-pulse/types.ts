@@ -79,6 +79,13 @@ export interface PulseEvent {
   readonly message: string
 }
 
+/** Cap Erg crossing: ticks walked towards the beacon and the hazard waiting on the way. */
+export interface CrossingState {
+  readonly walkedTicks: number
+  readonly hazardAtTick: number | null
+  readonly hazard: EnvHazard
+}
+
 export interface NamibPulseState {
   readonly dayNumber: number
   readonly tickCount: number
@@ -94,6 +101,7 @@ export interface NamibPulseState {
   readonly envHazard: EnvHazard | null
   readonly deadMan: DeadManTimer
   readonly feedback: StepFeedback | null
+  readonly crossing: CrossingState
   readonly stats: RaidStats
   readonly headingLabel: string
   readonly gpsCoords: string

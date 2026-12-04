@@ -19,6 +19,7 @@ const USER_MUTATIONS: Mutation[] = [
   ['completeOnboarding', (client) => client.completeOnboarding('demo-user', 'acc-1', 'profile')],
   ['advanceClock', (client) => client.advanceClock('demo-user', 1)],
   ['resetClock', (client) => client.resetClock('demo-user')],
+  ['resetDemo', (client) => client.resetDemo('demo-user')],
 ]
 
 class FakeSource implements EventSourceLike {
@@ -187,6 +188,15 @@ describe('mutations', () => {
     const { url, init } = lastCall(fetchFn)
     expect(url).toBe(`${BASE}/api/lifecycle/clock`)
     expect(JSON.parse(String(init.body))).toEqual({ reset: true })
+  })
+
+  it('resets the demo', async () => {
+    const { client, fetchFn } = setup()
+    await client.resetDemo('staff-admin')
+    const { url, init } = lastCall(fetchFn)
+    expect(url).toBe(`${BASE}/api/lifecycle/reset`)
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(String(init.body))).toEqual({})
   })
 
   it.each(USER_MUTATIONS)('sends the demo user header on %s', async (_label, run) => {

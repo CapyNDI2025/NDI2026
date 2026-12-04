@@ -10,6 +10,7 @@ import {
   dispatch,
   inboxFor,
   resetClock,
+  resetDemo,
   resolveActor,
   submitRequest,
   tick,
@@ -415,6 +416,13 @@ describe('bootstrapState', () => {
 
     expect(kindsOf(inboxFor(state, userId))).toEqual(kinds)
     expect(parseState(state)).toEqual(state)
+  })
+})
+
+describe('resetDemo', () => {
+  it('rebuilds the seeded demo and its inbox at the given time, with the clock back to the present', () => {
+    expect(resetDemo(counter(), LATER)).toEqual(bootstrapState(seedState(LATER), counter(), LATER))
+    expect(resetDemo(counter(), LATER).clockOffsetMs).toBe(0)
   })
 })
 
