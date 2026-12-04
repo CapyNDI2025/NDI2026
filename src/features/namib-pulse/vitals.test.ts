@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bpmTone, describeVitals, energyTone, hydrationTone, isHeartRacing, namibClock, ringFill } from './vitals.ts'
+import { bpmTone, describeVitals, energyTone, hydrationTone, isHeartRacing, namibClock, namibHour, ringFill } from './vitals.ts'
 
 describe('vital tones', () => {
   it.each([
@@ -68,5 +68,13 @@ describe('namibClock', () => {
 
   it('never shows "Invalid Date"', () => {
     expect(namibClock('not-a-date')).toBe('--:--:--')
+  })
+})
+
+describe('namibHour', () => {
+  it('gives the Namibian hour with minutes as a fraction, or NaN for an unreadable date', () => {
+    expect(namibHour('2026-12-04T12:30:00.000Z')).toBe(14.5)
+    expect(namibHour('2026-12-04T22:15:00.000Z')).toBe(0.25)
+    expect(namibHour('not-a-date')).toBeNaN()
   })
 })

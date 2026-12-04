@@ -202,3 +202,39 @@ describe('remaining journey branches', () => {
     )
   })
 })
+
+function pulse(series: readonly NamibPulseState[]): readonly number[] {
+  return series.map((s) => s.watch.bpm)
+}
+
+describe('credible sensor signals', () => {
+  it('replays exactly the same series from the same state, the seed being fixed', () => {
+    const calm = createInitialPulseState(NOW)
+
+    expect(tickTimes(calm, 300).map((s) => s.watch)).toEqual(tickTimes(calm, 300).map((s) => s.watch))
+  })
+
+  it('lets the resting pulse wander between 65 and 85 BPM, never more than 3 beats in a second', () => {
+    const rest = pulse(tickTimes(createInitialPulseState(NOW), 3000))
+    const jumps = rest.slice(1).map((bpm, index) => Math.abs(bpm - (rest[index] ?? bpm)))
+
+    expect(Math.min(...rest)).toBeGreaterThanOrEqual(65)
+    expect(Math.max(...rest)).toBeLessThanOrEqual(85)
+    expect(new Set(rest).size).toBeGreaterThanOrEqual(5)
+    expect(Math.max(...jumps)).toBeLessThanOrEqual(3)
+  })
+
+  it('never raises a stress alert from effort alone', () => {
+    const effort = tickTimes(openJourneyStep(createInitialPulseState(NOW), 'desert-nav', NOW), 3000)
+
+    expect(Math.max(...pulse(effort))).toBeLessThanOrEqual(ALERT_THRESHOLDS.bpm)
+    expect(effort.some((s) => s.activeAlert?.kind === 'stress')).toBe(false)
+  })
+
+  it('reads the air of the Namibian hour: cold before dawn, scorching after lunch', () => {
+    const calm = createInitialPulseState(NOW)
+
+    expect(tickWatchSimulation(calm, '2026-12-04T03:00:00.000Z').watch.ambientTempC).toBeLessThanOrEqual(18)
+    expect(tickWatchSimulation(calm, NOW).watch.ambientTempC).toBeGreaterThanOrEqual(41)
+  })
+})

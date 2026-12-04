@@ -60,3 +60,9 @@ export function namibClock(at: string | number): string {
   const date = new Date(at)
   return Number.isNaN(date.getTime()) ? '--:--:--' : NAMIB_CLOCK.format(date)
 }
+
+/** Hour of the day on Léa's wrist, minutes as a fraction (14.5 at half past two), `NaN` for an unreadable date. */
+export function namibHour(at: string | number): number {
+  const [hours, minutes] = namibClock(at).split(':').map(Number)
+  return Number(hours) + Number(minutes) / 60
+}
