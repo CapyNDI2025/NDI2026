@@ -69,11 +69,13 @@
 @media (hover: hover) and (pointer: fine) { .tile:not(.tileDone, .tileAlert):hover { border-color: var(--cockpit-teal-ink); } }
 /* Check-list de terrain : une seule carte, des lignes réglées de 48 px, la case à gauche, l'état en toutes lettres à droite. */
 .journey .card:has(> .tile) { padding: 0; gap: 0; overflow: clip; }
-.journey .card > .tile { min-height: 48px; padding: 8px 14px; gap: 12px; justify-content: flex-start; border: 0; border-bottom: 1px solid var(--journey-line); border-radius: 0; background-color: transparent; transition: background-color 150ms ease; }
+.journey .card > .tile { min-height: 48px; padding: 8px 14px; gap: 12px; justify-content: flex-start; border: 0; border-bottom: 1px solid var(--journey-line); border-radius: 0; background-color: transparent; transition: transform 120ms var(--ease-out), background-color 150ms ease; }
 .journey .card > .tile:last-child, .journey .card > .tile:has(+ a) { border-bottom: 0; }
 .journey .card > .tile > :first-child { flex: 1; }
 .journey .card > .tile::before { content: ''; flex: none; box-sizing: border-box; width: 20px; height: 20px; border: 2px solid var(--cockpit-ink-soft); border-radius: 4px; background-color: var(--namib-bg); }
-.journey .card > .tile:active:not(:disabled) { transform: none; background-color: color-mix(in srgb, var(--cockpit-teal) 14%, transparent); }
+.journey .card > .tile:active:not(:disabled) { background-color: color-mix(in srgb, var(--cockpit-teal) 14%, transparent); }
+/* La carte rogne ses débords : l'anneau de focus passe à l'intérieur de la ligne pour rester entier. */
+.journey .card > :is(.tile, a):focus-visible { outline-offset: -3px; }
 .journey .card > .tileDone { background-color: var(--namib-green-bg); color: var(--namib-green-ink); }
 .journey .card > .tileDone::before { border-color: var(--namib-green-dark); background-color: var(--namib-green-dark); box-shadow: inset 0 0 0 3px var(--namib-green-bg); }
 .journey .card > .tile .hudPill { padding: 0; border: 0; background-color: transparent; color: var(--cockpit-ink-soft); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -92,8 +94,8 @@
 .journey .gridTwo > .tile { min-height: 48px; justify-content: center; font-weight: 700; }
 .journey .gridTwo > .tileDone { border-color: var(--cockpit-night); background-color: var(--cockpit-night); color: var(--cockpit-on-dark); }
 /* Matériel connecté : relevé compact en ligne, sans carte surélevée. */
-.journey .card:has(> .hudPill) { flex-flow: row wrap; align-items: center; gap: 6px 8px; box-shadow: none; }
-.journey .card:has(> .hudPill) > .kicker { flex-basis: 100%; margin: 0 0 2px; }
+.journey .card:has(> .kicker ~ .hudPill) { flex-flow: row wrap; align-items: center; gap: 6px 8px; box-shadow: none; }
+.journey .card:has(> .kicker ~ .hudPill) > .kicker { flex-basis: 100%; margin: 0 0 2px; }
 .journey > .drawer { margin: 14px 14px 0; border-radius: var(--cockpit-radius); }
 /* Relevés groupés à gauche, accès à la montre à droite, à toutes les largeurs (plus de pastilles dispersées en tablette). */
 .journey > .hudBar { justify-content: flex-start; }
