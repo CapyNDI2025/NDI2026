@@ -2,8 +2,6 @@ import { groupByStatus } from '../../src/features/account-lifecycle/queue.ts'
 import type { LifecycleState } from '../../src/features/account-lifecycle/types.ts'
 import { paint } from './ansi.ts'
 import { heading, indent } from './layout.ts'
-import { decisionEntries } from './actions.ts'
-import { numberedAccounts } from './dossiers.ts'
 import { commandsFooter, menuLines, type MenuEntry } from './menu.ts'
 import type { View } from './view.ts'
 
@@ -40,24 +38,33 @@ export function liveSummaryLines(state: LifecycleState): readonly [string, strin
   return [`${paint('QG EN DIRECT', 'strong')} · ${total}`, counts.join(' · ')]
 }
 
-/** Action proposée : la prochaine décision possible sur le dossier le plus récent qui l'attend. */
-export function actionEntries(state: LifecycleState): readonly MenuEntry[] {
-  const suggestions = numberedAccounts(state).flatMap((account, index) =>
-    decisionEntries(state, account, index + 1)
-      .slice(0, 1)
-      .map((entry) => ({ ...entry, label: `${entry.label} · aventurier n°${index + 1}` })),
-  )
-  return suggestions.slice(-1)
+/** La boucle du jeu, une ligne par élément (76 colonnes au plus). */
+const HOW_TO_PLAY = [
+  'Créez votre perso : le QG valide aussitôt son dossier.',
+  'Chaque matin, 6 étapes : santé, camp, sortie, paquetage, GO/NO-GO, départ.',
+  'En sortie, des imprévus surgissent : serpent, tempête, chaleur, batterie…',
+  'Répondez juste : deux erreurs, et QrX16 vous évacue.',
+  'Le soir, dormez : chaque aventurier vit son propre jour, à son rythme.',
+  'Découvertes et imprévus maîtrisés font votre score. Le QG veille sur /qg.',
+]
+
+const NEW_CHARACTER: MenuEntry = {
+  label: 'Créer son perso (role=exploration|medecine|logistique|science, jours=3 à 30)',
+  path: '/nouveau',
+  form: 'nom=Ada Lovelace&role=science&jours=7',
 }
 
 export function homeView(site: string, state: LifecycleState): View {
-  const actions = actionEntries(state)
   return {
     subtitle: 'Station QG · version terminal',
     panel: ['', paint('NAMIB FLOW', 'sun'), '', ...PURPOSE, '', ...liveSummaryLines(state)],
     scene: 'robot',
     body: [
-      ...(actions.length > 0 ? [heading('Agir · visible en direct sur le site'), ...indent(menuLines(site, actions))] : []),
+      heading('Comment jouer'),
+      ...indent(HOW_TO_PLAY.map((line, index) => `${paint(`${index + 1}.`, 'dune')} ${line}`)),
+      '',
+      heading('Créer son perso'),
+      ...indent(menuLines(site, [NEW_CHARACTER])),
       ...commandsFooter(site),
     ],
   }

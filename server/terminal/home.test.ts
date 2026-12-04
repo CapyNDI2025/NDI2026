@@ -2,7 +2,7 @@
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
 import { demoState, expectTerminalText } from '../testing/terminal.ts'
-import { actionEntries, homeView, liveSummaryLines } from './home.ts'
+import { homeView, liveSummaryLines } from './home.ts'
 import { stillText } from './view.ts'
 
 describe('homeView', () => {
@@ -33,20 +33,5 @@ describe('homeView', () => {
       'QG EN DIRECT · 1 dossier',
       '1 actif · 0 en attente · 0 en pause',
     ])
-  })
-
-  it('suggests the next decision on the latest dossier waiting for the HQ', () => {
-    const text = expectTerminalText(stillText(homeView('http://localhost:8080', demoState())))
-
-    expect(text).toContain('AGIR · VISIBLE EN DIRECT SUR LE SITE')
-    expect(text).toContain('Décision du QG : examiner · aventurier n°3')
-    expect(text).toContain('curl -sL -d "action=examiner" http://localhost:8080/aventurier/3')
-  })
-
-  it('suggests nothing when no dossier waits for a decision', () => {
-    const state = demoState()
-    const settled = { ...state, accounts: state.accounts.map((account) => ({ ...account, status: 'active' as const })) }
-
-    expect(actionEntries(settled)).toEqual([])
   })
 })
