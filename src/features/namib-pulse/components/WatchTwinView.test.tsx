@@ -42,6 +42,16 @@ describe('WatchTwinView', () => {
     expect(within(sent).getByRole('status')).toHaveTextContent(/^Alerte transmise au QG à .+ : Eau 22 %, seuil 30 % \(simulée\)\.$/)
   })
 
+  it('has a main « Simuler un dépassement » button that makes the pulse race and tells Star Command', async () => {
+    const { user } = renderWatch()
+
+    await user.click(screen.getByRole('button', { name: 'Simuler un dépassement' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Pouls critique (> 130 BPM)')
+    const sent = screen.getByRole('region', { name: 'Alertes transmises au QG' })
+    expect(await within(sent).findByRole('listitem')).toHaveTextContent('Pouls 144 BPM, seuil 130 BPMsimulé')
+  })
+
   it('opens the dead man switch on the watch page itself', async () => {
     const { user } = renderWatch()
 

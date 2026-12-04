@@ -21,6 +21,9 @@ interface Scenario {
   readonly icon: 'heart' | 'drop' | 'bolt' | 'watch'
 }
 
+/** Breach of the main « Simuler un dépassement » button: the racing pulse, the most telling one for Star Command. */
+const MAIN_BREACH: BreachScenario = 'stress'
+
 const SCENARIOS: readonly Scenario[] = [
   { id: 'stress', label: 'Pouls qui s’emballe', threshold: `au-dessus de ${ALERT_THRESHOLDS.bpm} BPM`, icon: 'heart' },
   { id: 'thirst', label: 'Gourde vide', threshold: `eau sous ${ALERT_THRESHOLDS.hydrationPct} %`, icon: 'drop' },
@@ -62,7 +65,10 @@ export function WatchTwinView({ onNavigate }: WatchTwinViewProps) {
 
         <section className={styles.panel} aria-labelledby="watch-tests">
           <h2 id="watch-tests" className={styles.panelTitle}>Simuler un dépassement</h2>
-          <p className={styles.hint}>Un appui suffit : la montre réagit comme sur le terrain et prévient le QG.</p>
+          <p className={styles.hint}>Un appui suffit : la montre réagit comme sur le terrain et prévient le QG. Le bouton principal fait s’emballer le pouls, les scénarios testent chaque seuil.</p>
+          <button type="button" className={`${pulse.btn} ${pulse.btnDanger}`} onClick={() => actions.breach(MAIN_BREACH)}>
+            Simuler un dépassement
+          </button>
           <div className={styles.scenarios}>
             {SCENARIOS.map((scenario) => (
               <button key={scenario.id} type="button" className={styles.scenario} onClick={() => actions.breach(scenario.id)}>
