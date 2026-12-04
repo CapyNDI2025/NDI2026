@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ErrorBoundary } from '../../../components/ErrorBoundary.tsx'
 import type { LifecycleClient } from '../../account-lifecycle/client.ts'
 import { HqTeamRoster } from '../../account-lifecycle/components/HqTeamRoster.tsx'
@@ -14,10 +15,12 @@ interface StarCommandLiveViewProps {
   readonly onNavigate: (path: string) => void
   /** Client du cycle de vie pour la carte « L'équipe de l'expédition » (`connectBrowserClient` dans l'application) ; sans lui, la télémétrie seule. */
   readonly connect?: () => Promise<LifecycleClient>
+  /** Placé après la carte équipe : la liaison satellite du terminal curl dans l'application. */
+  readonly liaison?: ReactNode
 }
 
 /** Star Command live telemetry view (QG, in the shared cockpit shell) synced with NamibPulse X1, with the expedition team. */
-export function StarCommandLiveView({ onNavigate, connect }: StarCommandLiveViewProps) {
+export function StarCommandLiveView({ onNavigate, connect, liaison }: StarCommandLiveViewProps) {
   const { state } = useNamibPulse({ audible: false, simulating: false })
   const { watch, deadMan, activeAlert } = state
   const currentStep = JOURNEY_STEPS[state.unlockedIndex]
@@ -64,6 +67,8 @@ export function StarCommandLiveView({ onNavigate, connect }: StarCommandLiveView
             <HqTeamRoster connect={connect} onNavigate={onNavigate} />
           </ErrorBoundary>
         ) : null}
+
+        {liaison}
 
         <HqWatchAlerts />
 
