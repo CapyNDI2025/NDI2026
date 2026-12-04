@@ -57,10 +57,10 @@ export function CurlLiaisonPanel({ site = globalThis.location.origin, fetchFn = 
   const status = useCurlBoard(fetchFn, refreshMs)
   return (
     <section className={styles.panel} aria-labelledby={titleId}>
-      <p className={styles.kicker}>Liaison satellite bas débit</p>
       <h2 id={titleId} className={styles.title}>
         Le cockpit en terminal
       </h2>
+      <p className={styles.kicker}>Liaison satellite bas débit</p>
       <p className={styles.lead}>
         Au milieu du désert, un terminal suffit. Mêmes comptes, même QG Star Command :
       </p>
