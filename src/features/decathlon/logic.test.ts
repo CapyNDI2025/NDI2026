@@ -67,10 +67,11 @@ describe('decathlon logic', () => {
     const reviews: readonly ContextualReview[] = [
       { id: 'r1', level: 'debutant', author: 'Léo', score: '5/5', text: 'Facile à prendre en main.' },
       { id: 'r2', level: 'expert', author: 'Marc', score: '4.5/5', text: 'Cassette 11-44 bien étagée.' },
+      { id: 'r3', level: 'expert', author: 'Sami', score: '4/5', text: 'Freinage hydraulique progressif.' },
     ]
 
-    expect(prioritizeReviews(reviews, 'expert').map((r) => r.id)).toEqual(['r2', 'r1'])
-    expect(prioritizeReviews(reviews, 'debutant').map((r) => r.id)).toEqual(['r1', 'r2'])
+    expect(prioritizeReviews(reviews, 'expert').map((r) => r.id)).toEqual(['r2', 'r3', 'r1'])
+    expect(prioritizeReviews(reviews, 'debutant').map((r) => r.id)).toEqual(['r1', 'r2', 'r3'])
   })
 
   it('adapts pitch and jargon visibility according to expertise and reading mode', () => {
