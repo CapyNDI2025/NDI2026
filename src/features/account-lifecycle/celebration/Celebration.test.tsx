@@ -99,6 +99,30 @@ describe('Celebration', () => {
     expect(storage.setItem).not.toHaveBeenCalled()
   })
 
+  it('shows a static sparkling badge instead of any motion under prefers-reduced-motion', async () => {
+    const frames = stubFrames()
+    const matchMedia = vi.fn<(query: string) => Pick<MediaQueryList, 'matches'>>(() => ({ matches: true }))
+    vi.stubGlobal('matchMedia', matchMedia)
+    const { container } = render(<Celebration accountId="account-1" fresh storage={fakeStorage()} />)
+
+    expect(matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)')
+    const badge = screen.getByText('Compte activé')
+    expect(badge).toHaveAttribute('aria-hidden', 'true')
+    expect(badge.querySelector('svg')).toBeInTheDocument()
+    expect([...container.querySelectorAll('span')]).toEqual([badge])
+    expect(frames.pending.size).toBe(0)
+    expect(await screen.findByText(ANNOUNCEMENT)).toBeInTheDocument()
+  })
+
+  it('rains when motion is allowed', () => {
+    const frames = stubFrames()
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    const { container } = render(<Celebration accountId="account-1" fresh storage={fakeStorage()} />)
+
+    expect(stageOf(container).querySelectorAll('span')).toHaveLength(72)
+    expect(frames.pending.size).toBe(1)
+  })
+
   it('still celebrates when the storage is unavailable', async () => {
     stubFrames()
     render(<Celebration accountId="account-1" fresh storage={throwingStorage()} />)

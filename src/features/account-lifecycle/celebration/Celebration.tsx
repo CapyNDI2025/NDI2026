@@ -1,3 +1,4 @@
+import { Star } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import shared from '../shared.module.css'
 import { hasCelebrated, markCelebrated, tabStorage } from './memory.ts'
@@ -12,7 +13,7 @@ const ANNOUNCEMENT = "Compte activé, bienvenue dans l'expédition !"
 /** Le texte arrive après l'insertion de la région polie : les lecteurs d'écran l'annoncent alors à coup sûr. */
 const ANNOUNCE_DELAY_MS = 100
 
-type Mode = 'burst' | 'done'
+type Mode = 'burst' | 'badge' | 'done'
 
 interface CelebrationProps {
   readonly accountId: string
@@ -20,6 +21,12 @@ interface CelebrationProps {
   readonly fresh: boolean
   /** Mémoire des comptes déjà célébrés, par défaut le `sessionStorage` de l'onglet. */
   readonly storage?: Pick<Storage, 'getItem' | 'setItem'>
+}
+
+/** Sous `prefers-reduced-motion: reduce`, aucun mouvement : un badge statique remplace la pluie. */
+function initialMode(celebrate: boolean): Mode {
+  if (!celebrate) return 'done'
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'badge' : 'burst'
 }
 
 function announce(region: HTMLParagraphElement): () => void {
@@ -65,7 +72,7 @@ function Shower({ seed }: { readonly seed: number }) {
 
 /** Pluie de paillettes au-dessus du récapitulatif, une seule fois par compte et par onglet, annoncée sobrement. */
 export function Celebration({ accountId, fresh, storage = tabStorage }: CelebrationProps) {
-  const [mode] = useState<Mode>(() => (fresh && !hasCelebrated(storage, accountId) ? 'burst' : 'done'))
+  const [mode] = useState<Mode>(() => initialMode(fresh && !hasCelebrated(storage, accountId)))
   useEffect(() => {
     if (mode !== 'done') markCelebrated(storage, accountId)
   }, [mode, storage, accountId])
@@ -73,7 +80,13 @@ export function Celebration({ accountId, fresh, storage = tabStorage }: Celebrat
   return (
     <>
       <p ref={announce} aria-live="polite" className={shared.srOnly} />
-      <Shower seed={hashSeed(accountId)} />
+      {mode === 'badge' ? (
+        <span className={`${shared.badge} ${styles.badge}`} aria-hidden="true">
+          <Star size={16} className={styles.star} /> Compte activé
+        </span>
+      ) : (
+        <Shower seed={hashSeed(accountId)} />
+      )}
     </>
   )
 }
