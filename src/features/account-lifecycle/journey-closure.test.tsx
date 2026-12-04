@@ -18,7 +18,7 @@ describe('Jour 1 → Dernier jour, scheduled departure', () => {
   afterEach(closeTabs)
 
   it('refuses a too close date, then the HQ demo clock sends the reminder and closes the account live in the member tab', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const hq = await openTab('qg')
     const member = await openTab('membre')
     await loginAs(hq, user, 'Camille Durand')
@@ -46,7 +46,7 @@ describe('Jour 1 → Dernier jour, scheduled departure', () => {
   }, 15_000)
 
   it('cancels a scheduled closure and keeps the account active', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const tab = await openTab('membre')
     await loginAs(tab, user, 'Léa Martin')
     await scheduleClosure(tab, user, '2026-12-10')

@@ -31,7 +31,7 @@ export function StressLockStep({ bpm, breathing, onToggleBreathing }: StressLock
           <span className={styles.bigBpm}>{bpm} BPM</span>
         </span>
         <span className={`${styles.hudPill} ${locked ? styles.hudDanger : styles.hudOk}`}>
-          {locked ? 'SEUIL > 100' : 'CALME OK'}
+          {locked ? 'Au-dessus de 100' : 'Pouls calme'}
         </span>
       </div>
 
@@ -57,7 +57,7 @@ export function StressLockStep({ bpm, breathing, onToggleBreathing }: StressLock
           aria-pressed={breathing}
           onClick={() => onToggleBreathing(!breathing)}
         >
-          {breathing ? 'RESPIRATION EN COURS…' : 'RESPIRER / SE CALMER'}
+          Respirer calmement
         </button>
       </div>
     </div>
@@ -106,11 +106,11 @@ export function HydrationEnergyStep({
       <div className={styles.gridTwo}>
         <button type="button" className={`${styles.btn} ${styles.btnBlue}`} onClick={onDrink}>
           <MetricIcon kind="drop" />
-          <span>{drinking ? 'EN COURS…' : 'BOIRE 500 ML'}</span>
+          <span>{drinking ? 'Je bois…' : 'Boire 500 ml'}</span>
         </button>
         <button type="button" className={`${styles.btn} ${styles.btnGold}`} onClick={onEat}>
           <MetricIcon kind="bolt" />
-          <span>{eating ? 'EN COURS…' : 'MANGER RATION'}</span>
+          <span>{eating ? 'Je mange…' : 'Manger une ration'}</span>
         </button>
       </div>
     </div>

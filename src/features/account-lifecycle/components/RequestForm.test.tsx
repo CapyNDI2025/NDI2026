@@ -1,13 +1,16 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { pasteInto } from '../../../test/lifecycle-actions.ts'
 import type { AccessRequest } from '../types.ts'
 import { RequestForm } from './RequestForm.tsx'
 
 function setup(busy = false) {
   const onSubmit = vi.fn<(request: AccessRequest) => void>()
   const onCancel = vi.fn<() => void>()
-  const user = userEvent.setup()
+  // delay: null removes the setTimeout(0) userEvent waits between keystrokes: the form is typed
+  // synchronously, so a CPU-starved CI worker cannot push the long flows past the 5 s test timeout.
+  const user = userEvent.setup({ delay: null })
   render(<RequestForm today="2026-12-03" busy={busy} onSubmit={onSubmit} onCancel={onCancel} />)
   return { user, onSubmit, onCancel }
 }
@@ -15,15 +18,15 @@ function setup(busy = false) {
 type User = ReturnType<typeof userEvent.setup>
 
 async function fillIdentity(user: User) {
-  await user.type(screen.getByLabelText(/^Nom complet/), '  Amelie Roche ')
-  await user.type(screen.getByLabelText(/^Adresse e-mail/), 'amelie@qg.fr')
+  await pasteInto(user, screen.getByLabelText(/^Nom complet/), '  Amelie Roche ')
+  await pasteInto(user, screen.getByLabelText(/^Adresse e-mail/), 'amelie@qg.fr')
   await user.click(screen.getByRole('button', { name: 'Suivant' }))
 }
 
 async function fillMission(user: User) {
   await user.selectOptions(screen.getByLabelText(/^Rôle dans l’expédition/), 'medic')
-  await user.type(screen.getByLabelText(/^Début de mission/), '2026-12-10')
-  await user.type(screen.getByLabelText(/^Fin de mission/), '2026-12-20')
+  await pasteInto(user, screen.getByLabelText(/^Début de mission/), '2026-12-10')
+  await pasteInto(user, screen.getByLabelText(/^Fin de mission/), '2026-12-20')
   await user.click(screen.getByRole('button', { name: 'Suivant' }))
 }
 
@@ -36,19 +39,20 @@ describe('RequestForm', () => {
   it('completes the whole flow with the keyboard and submits a trimmed request', async () => {
     const { user, onSubmit } = setup()
     await user.click(screen.getByLabelText(/^Nom complet/))
-    await user.keyboard('  Amelie Roche {Tab}amelie@qg.fr{Enter}')
+    await user.keyboard('  Ada {Tab}ada@qg.fr{Enter}')
     expect(screen.getByText('Étape 2 sur 3 : Mission')).toBeInTheDocument()
     await fillMission(user)
     expect(screen.getByText('Étape 3 sur 3 : Équipement et motivation')).toBeInTheDocument()
-    expect(screen.getByRole('group', { name: /Équipement/ })).toBeInTheDocument()
-    await user.click(screen.getByRole('checkbox', { name: 'Trousse médicale' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Balise GPS de détresse' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Balise GPS de détresse' }))
-    await user.type(screen.getByLabelText(/^Motivation/), '  Soutien médical pour la traversée. ')
+    // getByRole walks the whole accessibility tree (~0.4 s on a starved CPU): scope the checkbox queries to the group.
+    const equipment = within(screen.getByRole('group', { name: /Équipement/ }))
+    await user.click(equipment.getByRole('checkbox', { name: 'Trousse médicale' }))
+    await user.click(equipment.getByRole('checkbox', { name: 'Balise GPS de détresse' }))
+    await user.click(equipment.getByRole('checkbox', { name: 'Balise GPS de détresse' }))
+    await pasteInto(user, screen.getByLabelText(/^Motivation/), '  Soutien médical pour la traversée. ')
     await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }))
     expect(onSubmit).toHaveBeenCalledWith({
-      fullName: 'Amelie Roche',
-      email: 'amelie@qg.fr',
+      fullName: 'Ada',
+      email: 'ada@qg.fr',
       expeditionRole: 'medic',
       missionStart: '2026-12-10',
       missionEnd: '2026-12-20',
@@ -89,8 +93,8 @@ describe('RequestForm', () => {
     const { user } = setup()
     await fillIdentity(user)
     await user.selectOptions(screen.getByLabelText(/^Rôle dans l’expédition/), 'explorer')
-    await user.type(screen.getByLabelText(/^Début de mission/), '2026-12-01')
-    await user.type(screen.getByLabelText(/^Fin de mission/), '2026-12-05')
+    await pasteInto(user, screen.getByLabelText(/^Début de mission/), '2026-12-01')
+    await pasteInto(user, screen.getByLabelText(/^Fin de mission/), '2026-12-05')
     await user.click(screen.getByRole('button', { name: 'Suivant' }))
     expect(screen.getByRole('region', { name: '1 erreur à corriger' })).toHaveFocus()
     expect(screen.getAllByText(/ne peut pas être dans le passé/)).toHaveLength(2)
@@ -103,7 +107,7 @@ describe('RequestForm', () => {
     const { user, onSubmit } = setup()
     await fillIdentity(user)
     await fillMission(user)
-    await user.type(screen.getByLabelText(/^Motivation/), 'court')
+    await pasteInto(user, screen.getByLabelText(/^Motivation/), 'court')
     await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }))
     expect(screen.getByRole('region', { name: '1 erreur à corriger' })).toHaveFocus()
     expect(screen.getByLabelText(/^Motivation/)).toHaveAccessibleDescription(/entre 10 et 500/)

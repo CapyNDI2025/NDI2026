@@ -1,0 +1,34 @@
+.victory { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0 4px; text-align: center; }
+
+.stage { position: relative; width: 180px; height: 150px; display: grid; place-items: center; }
+.trophy { position: relative; z-index: 1; animation: pop 520ms var(--ease-out) both; }
+.spark { position: absolute; top: 50%; left: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 3px; opacity: 0; transform: rotate(var(--angle)) translateY(0) scale(0.6); animation: burst 700ms var(--ease-out) 180ms both; }
+.spark[data-accent='gold'] { background-color: var(--namib-gold); }
+.spark[data-accent='blue'] { background-color: var(--namib-blue); }
+.spark[data-accent='red'] { background-color: var(--namib-red); }
+.spark[data-accent='green'] { background-color: var(--namib-green); }
+
+.title { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; color: var(--namib-amber-dark); animation: rise 360ms var(--ease-out) 260ms both; }
+.lead { margin: 0 0 8px; font-size: 15px; color: var(--namib-ink-muted); animation: rise 360ms var(--ease-out) 320ms both; }
+
+.tiles { margin: 0; width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tile { --accent: var(--namib-gold); --accent-ink: var(--namib-amber-ink); border: 2px solid var(--accent); border-radius: var(--radius-md); overflow: hidden; background-color: var(--namib-bg); animation: rise 360ms var(--ease-out) both; }
+.tile:nth-child(1) { animation-delay: 420ms; }
+.tile:nth-child(2) { animation-delay: 480ms; }
+.tile:nth-child(3) { animation-delay: 530ms; }
+.tile:nth-child(4) { animation-delay: 570ms; }
+.tile[data-accent='blue'] { --accent: var(--namib-blue); --accent-ink: var(--namib-blue-ink); }
+.tile[data-accent='red'] { --accent: var(--namib-red); --accent-ink: var(--namib-red-ink); }
+.tile[data-accent='green'] { --accent: var(--namib-green); --accent-ink: var(--namib-green-ink); }
+.tileLabel { padding: 4px 8px; background-color: var(--accent); color: var(--namib-ink); font-family: var(--font-display); font-size: 13px; font-weight: 700; }
+.tileValue { margin: 0; padding: 10px 8px 12px; font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+
+@keyframes pop { 0% { opacity: 0; transform: scale(0.6) rotate(-8deg); } 60% { opacity: 1; transform: scale(1.08) rotate(3deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes burst { 0% { opacity: 0; transform: rotate(var(--angle)) translateY(0) scale(0.6); } 30% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--angle)) translateY(calc(-1 * var(--reach))) scale(1); } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .trophy, .title, .lead, .tile { animation: fade 200ms ease both; }
+  .spark { display: none; }
+}
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }

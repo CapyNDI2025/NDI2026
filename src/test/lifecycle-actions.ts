@@ -13,6 +13,15 @@ export async function confirmWithReason(
   await user.click(screen.getByRole('button', { name: 'Confirmer' }))
 }
 
+/**
+ * Place le curseur dans `field` puis colle `value` : un seul événement, au lieu d'un rendu par caractère.
+ * À utiliser quand la frappe touche par touche n'est pas l'objet du test (avec `userEvent.setup({ delay: null })`).
+ */
+export async function pasteInto(user: ReturnType<typeof userEvent.setup>, field: HTMLElement, value: string): Promise<void> {
+  await user.click(field)
+  await user.paste(value)
+}
+
 export interface Deferred<T> {
   readonly promise: Promise<T>
   readonly resolve: (value: T) => void

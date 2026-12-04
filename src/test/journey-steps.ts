@@ -6,6 +6,7 @@ import { AccessPage } from '../features/account-lifecycle/components/AccessPage.
 import { createClient } from '../features/account-lifecycle/create-client.ts'
 import { EQUIPMENT_LABELS } from '../features/account-lifecycle/labels.ts'
 import type { AccessRequest } from '../features/account-lifecycle/types.ts'
+import { pasteInto } from './lifecycle-actions.ts'
 import { NOW } from './lifecycle-fixtures.ts'
 
 /**
@@ -45,7 +46,8 @@ export async function openTab(name: string): Promise<Tab> {
       realNow: () => NOW,
     })
   const tab = within(render(createElement(AccessPage, { connect })).container)
-  await tab.findByRole('heading', { name: 'Connexion' })
+  // findByText, pas findByRole : le calcul d'accessibilité de findByRole épuisait le délai de 1 s d'un findBy sur un CPU saturé.
+  await tab.findByText('Connexion', { selector: 'h1, h2, h3' })
   return tab
 }
 
@@ -75,17 +77,17 @@ export async function openInQueue(tab: Tab, user: User, section: string, name: s
 /** Chaque champ est atteint par son libellé : un champ sans libellé associé fait échouer la saisie. */
 const REQUEST_STEPS: readonly StepFiller[] = [
   async (tab, user, request) => {
-    await user.type(tab.getByLabelText(/^Nom complet/), request.fullName)
-    await user.type(tab.getByLabelText(/^Adresse e-mail/), request.email)
+    await pasteInto(user, tab.getByLabelText(/^Nom complet/), request.fullName)
+    await pasteInto(user, tab.getByLabelText(/^Adresse e-mail/), request.email)
   },
   async (tab, user, request) => {
     await user.selectOptions(tab.getByLabelText(/^Rôle/), request.expeditionRole)
-    await user.type(tab.getByLabelText(/^Début de mission/), request.missionStart)
-    await user.type(tab.getByLabelText(/^Fin de mission/), request.missionEnd)
+    await pasteInto(user, tab.getByLabelText(/^Début de mission/), request.missionStart)
+    await pasteInto(user, tab.getByLabelText(/^Fin de mission/), request.missionEnd)
   },
   async (tab, user, request) => {
     for (const id of request.equipment) await user.click(tab.getByRole('checkbox', { name: EQUIPMENT_LABELS[id] }))
-    await user.type(tab.getByLabelText(/^Motivation/), request.motivation)
+    await pasteInto(user, tab.getByLabelText(/^Motivation/), request.motivation)
   },
 ]
 
@@ -112,7 +114,7 @@ export async function requestAccess(tab: Tab, user: User, request: AccessRequest
 export async function scheduleClosure(tab: Tab, user: User, isoDate: string, retention = 'Standard : 30 jours'): Promise<void> {
   const date = tab.getByLabelText('Date de fermeture')
   await user.clear(date)
-  await user.type(date, isoDate)
+  await pasteInto(user, date, isoDate)
   await user.click(tab.getByRole('radio', { name: retention }))
   await user.click(tab.getByRole('button', { name: 'Programmer la fermeture' }))
 }

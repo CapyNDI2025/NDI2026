@@ -9,6 +9,9 @@ export const JOURNEY_STEPS: readonly JourneyStepMeta[] = [
   { id: 'helipad-finish', title: 'Hélisurface', badge: 'Bilan', offset: 'center' },
 ]
 
+/** Seconds of walking needed to reach the Cap Erg beacon. */
+export const CROSSING_TICKS = 8
+
 let fallbackSeq = 0
 
 /** Generates a unique event identifier without using Math.random. */
@@ -56,6 +59,7 @@ export function createInitialPulseState(nowIso = new Date().toISOString()): Nami
     envHazard: null,
     deadMan: { active: false, secondsRemaining: 15, sosDispatched: false },
     feedback: null,
+    crossing: { walkedTicks: 0, hazardAtTick: null, hazard: 'storm' },
     stats: { distanceKm: 0, peakBpm: 74, waterConsumedMl: 0 },
     headingLabel: '045° NE',
     gpsCoords: '24.75°S · 15.28°E',

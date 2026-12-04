@@ -40,8 +40,6 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
           onToggleBreathing={actions.setBreathing}
           onDrink={actions.drink}
           onEat={actions.eat}
-          onTriggerHazard={actions.hazard}
-          onComplete={actions.completeStep}
           onReset={actions.reset}
         />
       ) : (
@@ -66,7 +64,7 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
                 className={`${styles.btn} ${styles.btnDanger}`}
                 onClick={() => actions.openStep(state.activeAlert?.kind === 'stress' ? 'dune-stress' : 'thirst-hunger')}
               >
-                AGIR MAINTENANT
+                {state.activeAlert.kind === 'stress' ? 'Calmer mon pouls' : 'Boire et manger'}
               </button>
             </div>
           )}
@@ -89,7 +87,7 @@ export function JourneyPathView({ onNavigate }: JourneyPathViewProps) {
                 <div key={step.id} className={styles.nodeRow}>
                   {from && <TrailSegment from={from} to={step.offset} reached={index <= state.unlockedIndex} />}
                   <div className={styles.nodeWrap} style={{ transform: `translateX(${OFFSET_PX[step.offset]}px)` }}>
-                    {isActive && <span className={styles.startTag}>DÉMARRER</span>}
+                    {isActive && <span className={styles.startTag}>Commencer</span>}
                     <button
                       type="button"
                       ref={isActive ? revealElement : undefined}
