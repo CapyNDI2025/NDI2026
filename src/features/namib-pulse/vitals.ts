@@ -1,3 +1,4 @@
+import { formatPercent } from './format.ts'
 import type { WatchTelemetry } from './types.ts'
 
 /** How worrying a vital is: drives the colour of every gauge, pill and ring. */
@@ -37,12 +38,12 @@ export function ringFill(pct: number): number {
   return Math.round(Math.min(100, Math.max(0, pct)))
 }
 
-/** One sentence a screen reader can say for the whole watch face. */
+/** One sentence a screen reader can say for the whole watch face, with the same percentages as the gauges. */
 export function describeVitals(watch: WatchTelemetry): string {
   return [
     `Pouls ${watch.bpm} BPM`,
-    `eau ${ringFill(watch.hydrationPct)} %`,
-    `énergie ${ringFill(watch.energyPct)} %`,
+    `eau ${formatPercent(watch.hydrationPct)}`,
+    `énergie ${formatPercent(watch.energyPct)}`,
     `${watch.ambientTempC} °C`,
   ].join(', ')
 }
@@ -58,4 +59,10 @@ const NAMIB_CLOCK = new Intl.DateTimeFormat('fr-FR', {
 export function namibClock(at: string | number): string {
   const date = new Date(at)
   return Number.isNaN(date.getTime()) ? '--:--:--' : NAMIB_CLOCK.format(date)
+}
+
+/** Hour of the day on Léa's wrist, minutes as a fraction (14.5 at half past two), `NaN` for an unreadable date. */
+export function namibHour(at: string | number): number {
+  const [hours, minutes] = namibClock(at).split(':').map(Number)
+  return Number(hours) + Number(minutes) / 60
 }
