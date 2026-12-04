@@ -71,7 +71,7 @@ export function WatchTwinView({ onNavigate }: WatchTwinViewProps) {
             <section className={styles.panel} aria-labelledby="watch-id">
               <h2 id="watch-id" className={styles.panelTitle}>Fiche de la montre</h2>
               <dl className={styles.facts}>
-                <div><dt>Ce qu’elle mesure</dt><dd>Le pouls, l’eau bue, l’énergie et la vigilance de Léa, en continu.</dd></div>
+                <div><dt>Ce qu’elle mesure</dt><dd>Le pouls, l’eau bue, l’énergie et la vigilance de Léa, ainsi que la température de l’air, en continu.</dd></div>
                 <div><dt>Où on la porte</dt><dd>Au poignet de Léa, pendant tout le raid dans le désert du Namib.</dd></div>
                 <div><dt>À quoi elle sert</dt><dd>Dès qu’un seuil est franchi, elle prévient le QG sans intervention humaine, même si Léa ne peut plus répondre.</dd></div>
               </dl>

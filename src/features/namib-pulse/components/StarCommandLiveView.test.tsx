@@ -16,7 +16,7 @@ describe('StarCommandLiveView', () => {
     expect(within(screen.getByRole('main')).getByRole('heading', { level: 1, name: /Star Command/ })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: "L'équipe de l'expédition" })).toBeInTheDocument()
     expect(screen.getByText('NOMINAL')).toBeInTheDocument()
-    expect(screen.getByText('Progression arbre : 1 / 6')).toBeInTheDocument()
+    expect(screen.getByText('Étapes validées : 0 sur 6')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Alertes de Léa' })).toBeInTheDocument()
 
     const alertState = triggerBreach(createInitialPulseState('2026-12-03T12:00:00.000Z'), 'stress', '2026-12-03T12:00:00.000Z')
