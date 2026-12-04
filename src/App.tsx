@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { AccessPage } from './features/account-lifecycle/components/AccessPage.tsx'
 import { connectBrowserClient } from './features/account-lifecycle/create-client.ts'
+import { focusTarget } from './features/account-lifecycle/keyboard/useShortcuts.ts'
 import { isAccessRoute } from './features/account-lifecycle/route.ts'
 import { ChangelogPage } from './features/changelog/components/ChangelogPage.tsx'
 import { CockpitRoute } from './features/cockpit/CockpitRoute.tsx'
@@ -11,26 +12,52 @@ import { DecathlonPage } from './features/decathlon/DecathlonPage.tsx'
 import { JourneyPathView } from './features/namib-pulse/components/JourneyPathView.tsx'
 import { StarCommandLiveView } from './features/namib-pulse/components/StarCommandLiveView.tsx'
 import { WatchTwinView } from './features/namib-pulse/components/WatchTwinView.tsx'
+import { isInAppNavigation, navigateTo } from './lib/navigation.ts'
 
 function isRoute(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`)
 }
 
+/** Titre de l'onglet selon la page ; le cockpit sert pour toute autre adresse. */
+const TITLES: ReadonlyArray<readonly [prefix: string, title: string]> = [
+  ['/acces', 'Accès expédition'],
+  ['/log', 'Journal des déploiements'],
+  ['/decathlon', 'Équipement — Decathlon'],
+  ['/montre', 'Montre NamibPulse X1'],
+  ['/hq', 'Star Command — QG'],
+  ['/voyage', 'Voyage — NamibPulse'],
+]
+
+function titleOf(pathname: string): string {
+  return TITLES.find(([prefix]) => isRoute(pathname, prefix))?.[1] ?? 'Cockpit — NamibPulse'
+}
+
+interface Route {
+  readonly pathname: string
+  /** Vrai après une navigation de l'application, faux au chargement et après un retour arrière ou avant. */
+  readonly inApp: boolean
+}
+
 function App() {
-  const [pathname, setPathname] = useState(() => window.location.pathname)
+  const [route, setRoute] = useState<Route>(() => ({ pathname: window.location.pathname, inApp: false }))
+  const { pathname } = route
 
   useEffect(() => {
-    const onPopState = (): void => setPathname(window.location.pathname)
+    const onPopState = (event: PopStateEvent): void => setRoute({ pathname: window.location.pathname, inApp: isInAppNavigation(event) })
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
-  const navigate = useCallback((nextPath: string): void => {
-    if (nextPath !== window.location.pathname) {
-      window.history.pushState({}, '', nextPath)
-      setPathname(nextPath)
-    }
-  }, [])
+  useEffect(() => {
+    document.title = titleOf(pathname)
+  }, [pathname])
+
+  /** Nouvelle page : on repart du haut, sans défilement animé, et le focus va au contenu pour le clavier et les lecteurs d'écran. */
+  useEffect(() => {
+    if (!route.inApp) return
+    focusTarget('#contenu')
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [route])
 
   if (isAccessRoute(pathname)) {
     return <AccessPage connect={connectBrowserClient} />
@@ -55,7 +82,7 @@ function App() {
   if (isRoute(pathname, '/montre')) {
     return (
       <ErrorBoundary label="NamibPulse X1">
-        <WatchTwinView onNavigate={navigate} />
+        <WatchTwinView onNavigate={navigateTo} />
       </ErrorBoundary>
     )
   }
@@ -63,7 +90,7 @@ function App() {
   if (isRoute(pathname, '/hq')) {
     return (
       <ErrorBoundary label="Star Command">
-        <StarCommandLiveView onNavigate={navigate} connect={connectBrowserClient} liaison={<CurlLiaisonPanel />} />
+        <StarCommandLiveView onNavigate={navigateTo} connect={connectBrowserClient} liaison={<CurlLiaisonPanel />} />
       </ErrorBoundary>
     )
   }
@@ -72,7 +99,7 @@ function App() {
     return (
       <ErrorBoundary label="NamibPulse">
         <VoyageGate>
-          <JourneyPathView onNavigate={navigate} />
+          <JourneyPathView onNavigate={navigateTo} />
         </VoyageGate>
       </ErrorBoundary>
     )
@@ -80,7 +107,7 @@ function App() {
 
   return (
     <ErrorBoundary label="Cockpit d'expédition">
-      <CockpitRoute onNavigate={navigate} />
+      <CockpitRoute onNavigate={navigateTo} />
     </ErrorBoundary>
   )
 }
