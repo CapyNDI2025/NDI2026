@@ -2,6 +2,7 @@
 .wide { margin-top: 16px; }
 
 .typo {
+  font-family: var(--cockpit-font);
   min-width: 0;
   padding: 0;
   border: 0;
