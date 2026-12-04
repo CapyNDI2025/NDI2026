@@ -142,7 +142,7 @@ export function ChangelogPage({ fetchFn = fetch }: { readonly fetchFn?: FetchFn 
   }, [fetchFn])
   return (
     <div className={access.namibTheme} data-theme="namib">
-      <AppShell>
+      <AppShell current="log">
         <div className={access.page}>
           <div className={access.intro}>
             <h1 className={access.title}>Journal des déploiements</h1>

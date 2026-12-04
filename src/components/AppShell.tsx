@@ -1,13 +1,15 @@
 import { Compass } from 'lucide-react'
 import type { ReactNode } from 'react'
 import styles from './AppShell.module.css'
+import { ShellNav, type ShellPage } from './ShellNav.tsx'
 
 interface AppShellProps {
   readonly children: ReactNode
   readonly headerActions?: ReactNode
+  readonly current?: ShellPage
 }
 
-export function AppShell({ children, headerActions }: AppShellProps) {
+export function AppShell({ children, headerActions, current }: AppShellProps) {
   return (
     <div className={styles.shell}>
       <a className={styles.skipLink} href="#contenu">
@@ -20,6 +22,7 @@ export function AppShell({ children, headerActions }: AppShellProps) {
             <p className={styles.name}>Cockpit d'expédition</p>
             <p className={styles.tagline}>Assistance numérique de l'explorateur en conditions extrêmes</p>
           </div>
+          {current ? <ShellNav current={current} /> : null}
           {headerActions ? <div className={styles.actions}>{headerActions}</div> : null}
         </div>
       </header>

@@ -52,6 +52,7 @@ export function AccessPage({ connect }: { readonly connect: () => Promise<Lifecy
   return (
     <div className={styles.namibTheme} data-theme="namib">
       <AppShell
+        current="acces"
         headerActions={
           <>
             <ShortcutsButton onOpen={shortcuts.openHelp} />
